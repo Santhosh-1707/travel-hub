@@ -54,7 +54,10 @@ function showToast(message) {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
+  initAgentShowcase();
   initAuthTabs();
+  initPasswordToggles();
+  initAgentPasswordStrength();
   initDashboardTabs();
   initLeadFilters();
   await loadCatalogData();
@@ -64,6 +67,117 @@ document.addEventListener("DOMContentLoaded", async () => {
     await restoreSession();
   }
 });
+
+const AGENT_SHOWCASE_SPOTS = [
+  {
+    region: "Partner Feature",
+    stat: "0% Platform Fee",
+    title: "Instant Traveler Lead Pipeline",
+    desc: "Receive trip requests directly from travelers, reply on WhatsApp, and update booking statuses in real time."
+  },
+  {
+    region: "Verified Network",
+    stat: "11 Indian States",
+    title: "Stand Out to High-Intent Travelers",
+    desc: "Showcase your govt. credentials, specialty treks, and transparent daily ₹ rates in the Trip Planner."
+  },
+  {
+    region: "Direct Bookings",
+    stat: "Live Neon Sync",
+    title: "Your Profile Updates Go Live Instantly",
+    desc: "Edit pricing, languages, or availability anytime—changes appear immediately on the Traveler site."
+  },
+  {
+    region: "Built for Guides",
+    stat: "4.9★ Avg Rating",
+    title: "Keep 100% of Your Earnings",
+    desc: "Connect face-to-face over WhatsApp with couples, families, and adventure groups across India."
+  }
+];
+
+let agentSlideIdx = 0;
+let agentSlideTimer = null;
+
+function initAgentShowcase() {
+  const slides = document.querySelectorAll("#agent-bg-slides .auth-bg-slide");
+  const dots = document.querySelectorAll("#agent-slide-dots .auth-dot");
+  if (!slides.length) return;
+
+  function goToSlide(idx) {
+    agentSlideIdx = idx % slides.length;
+    slides.forEach((s, i) => s.classList.toggle("active", i === agentSlideIdx));
+    dots.forEach((d, i) => d.classList.toggle("active", i === agentSlideIdx));
+
+    const spot = AGENT_SHOWCASE_SPOTS[agentSlideIdx];
+    const card = document.getElementById("agent-spot-card");
+    if (spot && card) {
+      card.classList.remove("spot-swap");
+      void card.offsetWidth;
+      document.getElementById("agent-spot-region").textContent = spot.region;
+      document.getElementById("agent-spot-stat").textContent = spot.stat;
+      document.getElementById("agent-spot-title").textContent = spot.title;
+      document.getElementById("agent-spot-desc").textContent = spot.desc;
+      card.classList.add("spot-swap");
+    }
+  }
+
+  dots.forEach(dot => {
+    dot.addEventListener("click", () => {
+      const idx = parseInt(dot.getAttribute("data-agent-slide"), 10) || 0;
+      goToSlide(idx);
+      clearInterval(agentSlideTimer);
+      agentSlideTimer = setInterval(() => goToSlide(agentSlideIdx + 1), 4800);
+    });
+  });
+
+  agentSlideTimer = setInterval(() => goToSlide(agentSlideIdx + 1), 4800);
+}
+
+function initPasswordToggles() {
+  document.querySelectorAll("[data-toggle-pw]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const input = document.getElementById(btn.getAttribute("data-toggle-pw"));
+      if (!input) return;
+      const isHidden = input.type === "password";
+      input.type = isHidden ? "text" : "password";
+      btn.classList.toggle("revealed", isHidden);
+    });
+  });
+}
+
+function initAgentPasswordStrength() {
+  const input = document.getElementById("reg-password");
+  const bar = document.getElementById("agent-pw-meter-bar");
+  const label = document.getElementById("agent-pw-meter-label");
+  if (!input || !bar || !label) return;
+
+  input.addEventListener("input", () => {
+    const val = input.value;
+    let score = 0;
+    if (val.length >= 4) score += 1;
+    if (val.length >= 7) score += 1;
+    if (/[0-9]/.test(val)) score += 1;
+    if (/[A-Z!@#$%^&*]/.test(val)) score += 1;
+
+    bar.className = "pw-meter-bar";
+    if (!val) {
+      bar.style.width = "0%";
+      label.textContent = "Use 6+ characters with numbers for stronger security";
+    } else if (score <= 1) {
+      bar.style.width = "30%";
+      bar.classList.add("pw-weak");
+      label.textContent = "Weak — add a few more characters";
+    } else if (score <= 2) {
+      bar.style.width = "65%";
+      bar.classList.add("pw-fair");
+      label.textContent = "Good — add a number or symbol to strengthen";
+    } else {
+      bar.style.width = "100%";
+      bar.classList.add("pw-strong");
+      label.textContent = "Strong password";
+    }
+  });
+}
 
 async function loadCatalogData() {
   try {
@@ -105,18 +219,49 @@ function populateQuickAgentSelect(agents) {
   });
 }
 
-function initAuthTabs() {
-  const tabBtns = document.querySelectorAll(".auth-tab-btn");
+function setAgentAuthMode(mode) {
+  const slider = document.getElementById("agent-slider-tabs");
+  const tabBtns = document.querySelectorAll("[data-auth-tab]");
   const loginForm = document.getElementById("agent-login-form");
   const regForm = document.getElementById("agent-register-form");
+  const heading = document.getElementById("agent-auth-heading");
+  const sub = document.getElementById("agent-auth-sub");
 
-  tabBtns.forEach(btn => {
+  if (slider) slider.setAttribute("data-active", mode);
+  tabBtns.forEach(b => {
+    const isActive = b.getAttribute("data-auth-tab") === mode;
+    b.classList.toggle("active", isActive);
+    b.setAttribute("aria-selected", String(isActive));
+  });
+
+  if (mode === "register") {
+    loginForm.style.display = "none";
+    loginForm.classList.remove("active");
+    regForm.style.display = "flex";
+    void regForm.offsetWidth;
+    regForm.classList.add("active");
+    if (heading) heading.textContent = "Register as a Local Guide";
+    if (sub) sub.textContent = "Create your partner account to appear on Travel Hub and receive direct leads.";
+  } else {
+    regForm.style.display = "none";
+    regForm.classList.remove("active");
+    loginForm.style.display = "flex";
+    void loginForm.offsetWidth;
+    loginForm.classList.add("active");
+    if (heading) heading.textContent = "Partner Sign In";
+    if (sub) sub.textContent = "Access your incoming traveler leads, update rates, and manage bookings.";
+  }
+}
+
+function initAuthTabs() {
+  document.querySelectorAll("[data-auth-tab]").forEach(btn => {
     btn.addEventListener("click", () => {
-      tabBtns.forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      const mode = btn.getAttribute("data-auth-tab");
-      loginForm.style.display = mode === "login" ? "flex" : "none";
-      regForm.style.display = mode === "register" ? "flex" : "none";
+      setAgentAuthMode(btn.getAttribute("data-auth-tab") || "login");
+    });
+  });
+  document.querySelectorAll("[data-jump-agent]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      setAgentAuthMode(btn.getAttribute("data-jump-agent") || "login");
     });
   });
 }
@@ -143,7 +288,10 @@ function initDashboardTabs() {
       agentToken = "";
       currentAgent = null;
       agentLeads = [];
+      resetAgentAuthCard();
       document.getElementById("agent-dashboard-view").style.display = "none";
+      document.getElementById("agent-main-wrap").style.display = "none";
+      document.getElementById("agent-top-header").style.display = "none";
       document.getElementById("agent-auth-view").style.display = "grid";
       logoutBtn.style.display = "none";
       showToast("Signed out of Agent Portal.");
@@ -171,6 +319,30 @@ function initLeadFilters() {
   });
 }
 
+function resetAgentAuthCard() {
+  const successBox = document.getElementById("agent-auth-success");
+  const head = document.getElementById("agent-auth-head");
+  const slider = document.getElementById("agent-slider-tabs");
+  if (successBox) successBox.style.display = "none";
+  if (head) head.style.display = "block";
+  if (slider) slider.style.display = "grid";
+  setAgentAuthMode("login");
+}
+
+function showAgentAuthSuccess(name, isNew) {
+  document.getElementById("agent-login-form").style.display = "none";
+  document.getElementById("agent-register-form").style.display = "none";
+  document.getElementById("agent-slider-tabs").style.display = "none";
+  document.getElementById("agent-auth-head").style.display = "none";
+
+  const successBox = document.getElementById("agent-auth-success");
+  document.getElementById("agent-success-title").textContent = isNew
+    ? `Guide account live, ${name}!`
+    : `Welcome back, ${name}!`;
+  document.getElementById("agent-success-desc").textContent = "Opening your Partner Portal dashboard...";
+  successBox.style.display = "flex";
+}
+
 function initForms() {
   const loginForm = document.getElementById("agent-login-form");
   const regForm = document.getElementById("agent-register-form");
@@ -185,7 +357,7 @@ function initForms() {
     const password = document.getElementById("login-password").value;
     const btn = document.getElementById("login-submit-btn");
     btn.disabled = true;
-    btn.textContent = "Signing in...";
+    btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>Signing in...</span>`;
 
     try {
       const res = await fetch(`${API_BASE}/api/agent/login`, {
@@ -200,14 +372,17 @@ function initForms() {
       agentToken = data.token;
       localStorage.setItem(AGENT_TOKEN_KEY, agentToken);
       currentAgent = data.agent;
-      await enterDashboard();
-      showToast(`Welcome back, ${currentAgent.name}!`);
+      showAgentAuthSuccess(currentAgent.name, false);
+      setTimeout(async () => {
+        await enterDashboard();
+        showToast(`Welcome back, ${currentAgent.name}!`);
+      }, 900);
     } catch (err) {
       errBox.textContent = err.message;
       errBox.style.display = "block";
     } finally {
       btn.disabled = false;
-      btn.textContent = "Sign In to Portal";
+      btn.innerHTML = `<span>Sign In to Portal</span>`;
     }
   });
 
@@ -236,7 +411,7 @@ function initForms() {
 
     const btn = document.getElementById("register-submit-btn");
     btn.disabled = true;
-    btn.textContent = "Creating account...";
+    btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>Creating account...</span>`;
 
     try {
       const res = await fetch(`${API_BASE}/api/agent/register`, {
@@ -251,14 +426,17 @@ function initForms() {
       agentToken = data.token;
       localStorage.setItem(AGENT_TOKEN_KEY, agentToken);
       currentAgent = data.agent;
-      await enterDashboard();
-      showToast("Guide account created and live on Travel Hub!");
+      showAgentAuthSuccess(currentAgent.name, true);
+      setTimeout(async () => {
+        await enterDashboard();
+        showToast("Guide account created and live on Travel Hub!");
+      }, 900);
     } catch (err) {
       errBox.textContent = err.message;
       errBox.style.display = "block";
     } finally {
       btn.disabled = false;
-      btn.textContent = "Create Guide Account";
+      btn.innerHTML = `<span>Create Guide Account</span>`;
     }
   });
 
@@ -338,7 +516,10 @@ function initForms() {
         agentToken = "";
         currentAgent = null;
         agentLeads = [];
+        resetAgentAuthCard();
         document.getElementById("agent-dashboard-view").style.display = "none";
+        document.getElementById("agent-main-wrap").style.display = "none";
+        document.getElementById("agent-top-header").style.display = "none";
         document.getElementById("agent-auth-view").style.display = "grid";
         document.getElementById("agent-logout-btn").style.display = "none";
         await loadCatalogData();
@@ -365,6 +546,8 @@ async function restoreSession() {
 async function enterDashboard() {
   await loadAgentDashboard();
   document.getElementById("agent-auth-view").style.display = "none";
+  document.getElementById("agent-top-header").style.display = "block";
+  document.getElementById("agent-main-wrap").style.display = "block";
   document.getElementById("agent-dashboard-view").style.display = "block";
   document.getElementById("agent-logout-btn").style.display = "inline-flex";
 }

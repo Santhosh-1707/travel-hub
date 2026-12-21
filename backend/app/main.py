@@ -17,6 +17,8 @@ from .models import (
     AgentLoginRequest,
     AgentProfileUpdateRequest,
     EnquiryUpdateRequest,
+    UserRegisterRequest,
+    UserLoginRequest,
 )
 from .data import DESTINATIONS, AGENTS
 from .ai_service import get_travel_recommendation
@@ -36,6 +38,12 @@ from .db import (
     verify_agent_token,
     get_enquiries_for_agent,
     update_enquiry_status,
+    create_user_record,
+    authenticate_user,
+    get_user_record,
+    create_user_token,
+    verify_user_token,
+    get_enquiries_for_user,
 )
 
 # Initialize local DB if no external DB is needed at import time
@@ -88,6 +96,18 @@ def _require_authenticated_agent(x_agent_token: Optional[str]) -> dict:
     if not agent:
         raise HTTPException(status_code=404, detail="Agent account not found")
     return agent
+
+
+def _require_authenticated_user(x_user_token: Optional[str]) -> dict:
+    if not isinstance(x_user_token, str) or not x_user_token.strip():
+        raise HTTPException(status_code=401, detail="Traveler sign-in required")
+    user_id = verify_user_token(x_user_token.strip())
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Invalid or expired traveler session")
+    user = get_user_record(user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="Traveler account not found")
+    return user
 
 
 @app.get("/api/health")
@@ -200,7 +220,10 @@ def recommend_travel(
 
 
 @app.post("/api/enquiry")
-def submit_enquiry(enquiry: EnquiryRequest):
+def submit_enquiry(
+    enquiry: EnquiryRequest,
+    x_user_token: Optional[str] = Header(None, alias="X-User-Token"),
+):
     """Connects a traveler with a chosen local agent and registers a persistent lead."""
     row = get_agent_record(enquiry.agent_id)
     agent = _to_tourist_agent(row) if row else next((a for a in AGENTS if a.id == enquiry.agent_id), None)
@@ -208,6 +231,12 @@ def submit_enquiry(enquiry: EnquiryRequest):
 
     if not agent:
         raise HTTPException(status_code=404, detail="Agent not found")
+
+    user_id = ""
+    if isinstance(x_user_token, str) and x_user_token.strip():
+        resolved_user_id = verify_user_token(x_user_token.strip())
+        if resolved_user_id:
+            user_id = resolved_user_id
 
     dest_name = dest.name if dest else "India Tour"
 
@@ -235,6 +264,7 @@ def submit_enquiry(enquiry: EnquiryRequest):
         "notes": enquiry.notes or "Looking forward to customized packages and quotes.",
         "whatsapp_url": whatsapp_url,
         "status": "New Lead",
+        "user_id": user_id,
     }
     saved_record = save_enquiry(record)
 
@@ -250,6 +280,50 @@ def submit_enquiry(enquiry: EnquiryRequest):
             "badge": agent.badge,
         },
     }
+
+
+# ================= USER (TRAVELER) ACCOUNT API =================
+
+@app.post("/api/user/register")
+def register_user(req: UserRegisterRequest):
+    """Creates a traveler account and returns an authenticated session."""
+    try:
+        user = create_user_record(
+            name=req.name,
+            email=req.email,
+            phone=req.phone,
+            password=req.password,
+            home_city=req.home_city or "",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    token = create_user_token(user["id"])
+    return {"status": "success", "token": token, "user": user}
+
+
+@app.post("/api/user/login")
+def login_user(req: UserLoginRequest):
+    """Authenticates a traveler by email or phone + password."""
+    user = authenticate_user(req.identifier, req.password)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid email/phone or password")
+    token = create_user_token(user["id"])
+    return {"status": "success", "token": token, "user": user}
+
+
+@app.get("/api/user/me")
+def get_user_profile(x_user_token: Optional[str] = Header(None, alias="X-User-Token")):
+    """Returns the signed-in traveler's profile."""
+    user = _require_authenticated_user(x_user_token)
+    return {"user": user}
+
+
+@app.get("/api/user/enquiries")
+def list_my_user_enquiries(x_user_token: Optional[str] = Header(None, alias="X-User-Token")):
+    """Returns trip bookings/enquiries created by the signed-in traveler."""
+    user = _require_authenticated_user(x_user_token)
+    return get_enquiries_for_user(user["id"])
 
 
 # ================= AGENT PORTAL API =================

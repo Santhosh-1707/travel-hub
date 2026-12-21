@@ -1814,9 +1814,25 @@ img {
   }
 }
 
+.user-auth-btn {
+  background: var(--text-main);
+  border-color: var(--text-main);
+  color: #FFFFFF;
+}
+
+.user-auth-btn:hover {
+  background: #27272A;
+  border-color: #27272A;
+}
+
 @media (max-width: 420px) {
   .enquiries-label {
     display: none;
+  }
+
+  .partner-link {
+    padding: 6px 10px;
+    font-size: 12px;
   }
 
   .dest-meta-row {

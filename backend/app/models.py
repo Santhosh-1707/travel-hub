@@ -97,3 +97,14 @@ class AgentProfileUpdateRequest(BaseModel):
 class EnquiryUpdateRequest(BaseModel):
     status: str
     agent_notes: Optional[str] = None
+
+class UserRegisterRequest(BaseModel):
+    name: str
+    email: str
+    phone: str
+    home_city: Optional[str] = ""
+    password: str = Field(..., min_length=4)
+
+class UserLoginRequest(BaseModel):
+    identifier: str
+    password: str

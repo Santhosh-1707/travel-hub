@@ -50,15 +50,18 @@
 
         <div class="header-actions">
           <a href="./agent.html" class="partner-link" title="Local Guide & Partner Portal">For Agents</a>
-          <button class="enquiries-btn" id="leads-toggle-btn" title="View Your Trip Enquiries">
+          <button class="enquiries-btn" id="leads-toggle-btn" title="View Your Trip Bookings">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
               <polyline points="14 2 14 8 20 8"></polyline>
               <line x1="16" y1="13" x2="8" y2="13"></line>
               <line x1="16" y1="17" x2="8" y2="17"></line>
             </svg>
-            <span class="enquiries-label">Enquiries</span>
+            <span class="enquiries-label">Bookings</span>
             <span class="leads-count-pill" id="header-leads-count">0</span>
+          </button>
+          <button class="enquiries-btn user-auth-btn" id="user-auth-btn" title="Traveler Account">
+            <span id="user-auth-btn-label">Sign In</span>
           </button>
         </div>
       </div>
@@ -518,14 +521,14 @@
     </div>
   </div>
 
-  <!-- Enquiries History Modal -->
+  <!-- Trip Bookings History Modal -->
   <div class="modal-overlay" id="leads-modal" style="display: none;">
     <div class="modal-sheet">
       <div class="modal-drag-bar"></div>
       <div class="modal-header">
         <div>
-          <h3>Your Trip Enquiries</h3>
-          <p class="modal-subtitle">Recent requests sent to local guides</p>
+          <h3>Your Trip Bookings</h3>
+          <p class="modal-subtitle">Live status synced with your local guide</p>
         </div>
         <button class="close-modal-btn" id="close-leads-btn" aria-label="Close">&times;</button>
       </div>
@@ -533,6 +536,77 @@
       <div class="leads-modal-body" id="leads-modal-body">
         <div class="leads-list" id="leads-list-container">
           <!-- Dynamically populated -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Traveler Sign In / Create Account Modal -->
+  <div class="modal-overlay" id="user-auth-modal" style="display: none;">
+    <div class="modal-sheet modal-sheet-sm">
+      <div class="modal-drag-bar"></div>
+      <div class="modal-header">
+        <div>
+          <h3 id="user-auth-modal-title">Traveler Account</h3>
+          <p class="modal-subtitle" id="user-auth-modal-subtitle">Sign in or create an account to book trips</p>
+        </div>
+        <button class="close-modal-btn" id="close-user-auth-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <!-- Signed-out Auth Forms -->
+      <div id="user-auth-forms">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab-btn active" data-user-auth-tab="login">Sign In</button>
+          <button type="button" class="auth-tab-btn" data-user-auth-tab="register">Create Account</button>
+        </div>
+
+        <form id="user-login-form" class="modal-form">
+          <div class="form-group">
+            <label for="user-login-ident">Email or Phone Number *</label>
+            <input type="text" id="user-login-ident" required placeholder="e.g., rohit@example.com or 9876543210" class="form-input">
+          </div>
+          <div class="form-group">
+            <label for="user-login-pass">Password *</label>
+            <input type="password" id="user-login-pass" required placeholder="Enter your password" class="form-input">
+          </div>
+          <div id="user-login-error" class="form-error" style="display: none;"></div>
+          <button type="submit" class="btn-primary" id="user-login-submit">Sign In</button>
+        </form>
+
+        <form id="user-register-form" class="modal-form" style="display: none;">
+          <div class="form-group">
+            <label for="user-reg-name">Full Name *</label>
+            <input type="text" id="user-reg-name" required placeholder="e.g., Rohit Sharma" class="form-input">
+          </div>
+          <div class="form-group">
+            <label for="user-reg-email">Email Address *</label>
+            <input type="email" id="user-reg-email" required placeholder="e.g., rohit@example.com" class="form-input">
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="user-reg-phone">Phone / WhatsApp *</label>
+              <input type="tel" id="user-reg-phone" required placeholder="+91 98XXXXXXXX" class="form-input">
+            </div>
+            <div class="form-group">
+              <label for="user-reg-city">Home City</label>
+              <input type="text" id="user-reg-city" placeholder="e.g., Bengaluru" class="form-input">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="user-reg-pass">Password (min 4 chars) *</label>
+            <input type="password" id="user-reg-pass" required minlength="4" placeholder="Choose a password" class="form-input">
+          </div>
+          <div id="user-reg-error" class="form-error" style="display: none;"></div>
+          <button type="submit" class="btn-primary" id="user-reg-submit">Create Traveler Account</button>
+        </form>
+      </div>
+
+      <!-- Signed-in Account Summary -->
+      <div id="user-account-panel" style="display: none;">
+        <div class="modal-agent-preview" id="user-account-details"></div>
+        <div style="display:flex; gap:10px;">
+          <button type="button" class="btn-primary" id="user-view-bookings-btn" style="flex:1;">View My Bookings</button>
+          <button type="button" class="btn-contact" id="user-logout-btn">Sign Out</button>
         </div>
       </div>
     </div>

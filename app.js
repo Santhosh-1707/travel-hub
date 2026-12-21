@@ -1,7 +1,11 @@
 // Travel Hub Web & Mobile App Logic
 
 const API_BASE = window.location.origin;
+const USER_TOKEN_KEY = "travelhub_user_token";
 let currentCustomKey = localStorage.getItem("bharatyatra_gemini_key") || "";
+let userToken = localStorage.getItem(USER_TOKEN_KEY) || "";
+let currentUser = null;
+let pendingBookingContext = null;
 let allDestinations = [];
 let allAgents = [];
 let lastRecommendationData = null;
@@ -63,12 +67,14 @@ if ('serviceWorker' in navigator) {
 
 document.addEventListener("DOMContentLoaded", () => {
   initNavigation();
+  initUserAuth();
   initPlannerForm();
   initExploreTab();
   initAgentsTab();
   initModal();
   initLeadsTracker();
   initItineraryActions();
+  restoreUserSession();
   refreshPlatformStats();
 
   // Populate initial recommendation quietly without scrolling away from hero
@@ -98,7 +104,7 @@ async function refreshPlatformStats() {
 
   if (destEl) destEl.textContent = staticDestCount;
   if (agentEl) agentEl.textContent = `${staticAgentCount}+`;
-  if (leadsCount) leadsCount.textContent = localLeads.length;
+  if (!userToken && leadsCount) leadsCount.textContent = localLeads.length;
 
   try {
     const res = await fetch(`${API_BASE}/api/stats`);
@@ -146,7 +152,244 @@ function initNavigation() {
   }
 }
 
-// Enquiries History Modal
+// Traveler Account Auth (Register / Sign In / Restore)
+function initUserAuth() {
+  const authBtn = document.getElementById("user-auth-btn");
+  const modal = document.getElementById("user-auth-modal");
+  const closeBtn = document.getElementById("close-user-auth-btn");
+  const tabBtns = document.querySelectorAll("[data-user-auth-tab]");
+  const loginForm = document.getElementById("user-login-form");
+  const regForm = document.getElementById("user-register-form");
+  const logoutBtn = document.getElementById("user-logout-btn");
+  const viewBookingsBtn = document.getElementById("user-view-bookings-btn");
+
+  if (authBtn) {
+    authBtn.addEventListener("click", () => {
+      pendingBookingContext = null;
+      openUserAuthModal();
+    });
+  }
+
+  if (closeBtn) {
+    closeBtn.addEventListener("click", () => {
+      modal.style.display = "none";
+      pendingBookingContext = null;
+    });
+  }
+
+  if (modal) {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) {
+        modal.style.display = "none";
+        pendingBookingContext = null;
+      }
+    });
+  }
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      tabBtns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const mode = btn.getAttribute("data-user-auth-tab");
+      loginForm.style.display = mode === "login" ? "flex" : "none";
+      regForm.style.display = mode === "register" ? "flex" : "none";
+    });
+  });
+
+  if (loginForm) {
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("user-login-error");
+      const submitBtn = document.getElementById("user-login-submit");
+      errBox.style.display = "none";
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Signing in...";
+
+      try {
+        const res = await fetch(`${API_BASE}/api/user/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            identifier: document.getElementById("user-login-ident").value.trim(),
+            password: document.getElementById("user-login-pass").value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Sign in failed");
+
+        userToken = data.token;
+        currentUser = data.user;
+        localStorage.setItem(USER_TOKEN_KEY, userToken);
+        modal.style.display = "none";
+        loginForm.reset();
+        updateUserAuthUI();
+        await syncUserBookingCount();
+        showToast(`Welcome back, ${currentUser.name}!`);
+
+        if (pendingBookingContext) {
+          const ctx = pendingBookingContext;
+          pendingBookingContext = null;
+          window.openEnquiryModal(ctx.agentId, ctx.destId, ctx.agentName, ctx.agencyName, ctx.badge);
+        }
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Sign In";
+      }
+    });
+  }
+
+  if (regForm) {
+    regForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("user-reg-error");
+      const submitBtn = document.getElementById("user-reg-submit");
+      errBox.style.display = "none";
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Creating account...";
+
+      try {
+        const res = await fetch(`${API_BASE}/api/user/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: document.getElementById("user-reg-name").value.trim(),
+            email: document.getElementById("user-reg-email").value.trim(),
+            phone: document.getElementById("user-reg-phone").value.trim(),
+            home_city: document.getElementById("user-reg-city").value.trim(),
+            password: document.getElementById("user-reg-pass").value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Could not create account");
+
+        userToken = data.token;
+        currentUser = data.user;
+        localStorage.setItem(USER_TOKEN_KEY, userToken);
+        modal.style.display = "none";
+        regForm.reset();
+        updateUserAuthUI();
+        await syncUserBookingCount();
+        showToast(`Account created! Welcome, ${currentUser.name}.`);
+
+        if (pendingBookingContext) {
+          const ctx = pendingBookingContext;
+          pendingBookingContext = null;
+          window.openEnquiryModal(ctx.agentId, ctx.destId, ctx.agentName, ctx.agencyName, ctx.badge);
+        }
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = "block";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Create Traveler Account";
+      }
+    });
+  }
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", () => {
+      localStorage.removeItem(USER_TOKEN_KEY);
+      userToken = "";
+      currentUser = null;
+      modal.style.display = "none";
+      updateUserAuthUI();
+      refreshPlatformStats();
+      showToast("Signed out of Traveler account.");
+    });
+  }
+
+  if (viewBookingsBtn) {
+    viewBookingsBtn.addEventListener("click", () => {
+      modal.style.display = "none";
+      openLeadsModal();
+    });
+  }
+}
+
+function openUserAuthModal(customSubtitle = "") {
+  const modal = document.getElementById("user-auth-modal");
+  const formsWrap = document.getElementById("user-auth-forms");
+  const accountPanel = document.getElementById("user-account-panel");
+  const titleEl = document.getElementById("user-auth-modal-title");
+  const subEl = document.getElementById("user-auth-modal-subtitle");
+  const detailsEl = document.getElementById("user-account-details");
+
+  if (currentUser) {
+    titleEl.textContent = currentUser.name;
+    subEl.textContent = "Signed-in traveler account";
+    detailsEl.innerHTML = `
+      <strong>${escapeHtml(currentUser.name)}</strong><br>
+      <span style="color:var(--text-secondary);">${escapeHtml(currentUser.email)} • ${escapeHtml(currentUser.phone)}</span>
+      ${currentUser.home_city ? `<br><span style="color:var(--text-muted); font-size:12px;">From ${escapeHtml(currentUser.home_city)}</span>` : ""}
+    `;
+    formsWrap.style.display = "none";
+    accountPanel.style.display = "block";
+  } else {
+    titleEl.textContent = "Traveler Account";
+    subEl.textContent = customSubtitle || "Sign in or create a free account to book trips";
+    formsWrap.style.display = "block";
+    accountPanel.style.display = "none";
+  }
+
+  modal.style.display = "flex";
+}
+
+function updateUserAuthUI() {
+  const label = document.getElementById("user-auth-btn-label");
+  if (!label) return;
+  if (currentUser) {
+    const firstName = String(currentUser.name || "Account").trim().split(/\s+/)[0];
+    label.textContent = firstName;
+  } else {
+    label.textContent = "Sign In";
+  }
+}
+
+async function restoreUserSession() {
+  if (!userToken) {
+    updateUserAuthUI();
+    return;
+  }
+  try {
+    const res = await fetch(`${API_BASE}/api/user/me`, {
+      headers: { "X-User-Token": userToken }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      currentUser = data.user;
+      updateUserAuthUI();
+      await syncUserBookingCount();
+    } else {
+      localStorage.removeItem(USER_TOKEN_KEY);
+      userToken = "";
+      currentUser = null;
+      updateUserAuthUI();
+    }
+  } catch (err) {
+    // Offline fallback
+  }
+}
+
+async function syncUserBookingCount() {
+  if (!userToken) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/user/enquiries`, {
+      headers: { "X-User-Token": userToken }
+    });
+    if (res.ok) {
+      const list = await res.json();
+      const leadsCount = document.getElementById("header-leads-count");
+      if (leadsCount) leadsCount.textContent = list.length;
+    }
+  } catch (err) {
+    // Ignore offline error
+  }
+}
+
+// Trip Bookings History Modal
 function initLeadsTracker() {
   const leadsBtn = document.getElementById("leads-toggle-btn");
   const leadsModal = document.getElementById("leads-modal");
@@ -174,7 +417,21 @@ async function openLeadsModal() {
   const container = document.getElementById("leads-list-container");
   modal.style.display = "flex";
 
-  const combinedLeads = JSON.parse(localStorage.getItem("bharatyatra_leads") || "[]");
+  let combinedLeads = JSON.parse(localStorage.getItem("bharatyatra_leads") || "[]");
+
+  if (userToken) {
+    container.innerHTML = `<p style="padding:18px; color:var(--text-muted); font-size:13px; text-align:center;">Loading your trip bookings...</p>`;
+    try {
+      const res = await fetch(`${API_BASE}/api/user/enquiries`, {
+        headers: { "X-User-Token": userToken }
+      });
+      if (res.ok) {
+        combinedLeads = await res.json();
+      }
+    } catch (err) {
+      // Fallback to localStorage offline
+    }
+  }
 
   const leadsCount = document.getElementById("header-leads-count");
   if (leadsCount) leadsCount.textContent = combinedLeads.length;
@@ -182,28 +439,36 @@ async function openLeadsModal() {
   if (!combinedLeads || combinedLeads.length === 0) {
     container.innerHTML = `
       <div style="text-align:center; padding:32px 16px; color:var(--text-muted);">
-        <strong style="display:block; font-size:15px; color:var(--text-main); margin-bottom:6px;">No Enquiries Yet</strong>
-        <p style="font-size:13px;">Tap "Enquire" on any verified local guide to send a trip request and track it here.</p>
+        <strong style="display:block; font-size:15px; color:var(--text-main); margin-bottom:6px;">No Bookings Yet</strong>
+        <p style="font-size:13px;">${currentUser ? 'Tap "Book Trip" on any verified local guide to submit a booking request.' : 'Sign in or create a traveler account and tap "Book Trip" on any local guide.'}</p>
       </div>
     `;
     return;
   }
 
-  container.innerHTML = combinedLeads.map(l => `
-    <div class="lead-card">
-      <div class="lead-top">
-        <span class="lead-id">${escapeHtml(l.id)}</span>
-        <span class="lead-time">${escapeHtml(l.created_at || 'Recent')}</span>
+  container.innerHTML = combinedLeads.map(l => {
+    const statusText = l.status || "New Lead";
+    const statusClass = statusText.toLowerCase().replace(/\s+/g, "-");
+    return `
+      <div class="lead-card">
+        <div class="lead-top">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="lead-id">${escapeHtml(l.id)}</span>
+            <span class="status-pill status-${statusClass}">${escapeHtml(statusText)}</span>
+          </div>
+          <span class="lead-time">${escapeHtml(l.created_at || 'Recent')}</span>
+        </div>
+        <div class="lead-dest">${escapeHtml(l.destination_name)}</div>
+        <div class="lead-agent">Guide: ${escapeHtml(l.agent_name)} (${escapeHtml(l.agency_name)})</div>
+        <div class="lead-traveler">
+          <strong>${escapeHtml(l.traveler_name)}</strong> • ${escapeHtml(l.num_travelers)} Travelers<br>
+          ${escapeHtml(l.traveler_phone)} • ${escapeHtml(l.travel_dates || 'Flexible dates')}<br>
+          <span style="color:var(--text-muted);">"${escapeHtml(l.notes || 'Custom itinerary quote requested')}"</span>
+          ${l.agent_notes ? `<div style="margin-top:6px; color:var(--teal); font-weight:600;">Guide update: ${escapeHtml(l.agent_notes)}</div>` : ""}
+        </div>
       </div>
-      <div class="lead-dest">${escapeHtml(l.destination_name)}</div>
-      <div class="lead-agent">Guide: ${escapeHtml(l.agent_name)} (${escapeHtml(l.agency_name)})</div>
-      <div class="lead-traveler">
-        <strong>${escapeHtml(l.traveler_name)}</strong> • ${escapeHtml(l.num_travelers)} Travelers<br>
-        ${escapeHtml(l.traveler_phone)} • ${escapeHtml(l.travel_dates || 'Flexible dates')}<br>
-        <span style="color:var(--text-muted);">"${escapeHtml(l.notes || 'Custom itinerary quote requested')}"</span>
-      </div>
-    </div>
-  `).join("");
+    `;
+  }).join("");
 }
 
 // 1-Click WhatsApp Copy & Print Plan
@@ -621,7 +886,7 @@ function renderAgentCardHTML(agent, destinationId) {
         </div>
         <div class="agent-actions">
           <button class="btn-contact" data-agent-id="${safeAgentId}" data-dest-id="${safeDestId}" onclick="openEnquiryModalFromBtn(this)">
-            Enquire
+            Book Trip
           </button>
           <a class="btn-whatsapp-sm" href="https://wa.me/${encodeURIComponent(agent.whatsapp)}?text=${encodeURIComponent(`Namaste ${agent.name}! I found your profile on Travel Hub. Looking to plan an adventure tour.`)}" target="_blank" rel="noopener">
             ${ICONS.whatsapp}
@@ -782,9 +1047,13 @@ function initModal() {
     let enquiryId = `ENQ-${Math.floor(1000 + Math.random() * 9000)}`;
 
     try {
+      const headers = { "Content-Type": "application/json" };
+      if (userToken) {
+        headers["X-User-Token"] = userToken;
+      }
       const res = await fetch(`${API_BASE}/api/enquiry`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: headers,
         body: JSON.stringify({
           agent_id: agentId,
           destination_id: destId,
@@ -830,8 +1099,12 @@ function initModal() {
     modal.style.display = "none";
     form.reset();
     document.getElementById("enq-travelers").value = "2";
-    showToast(`Enquiry saved (${enquiryId}). Opening WhatsApp...`);
-    refreshPlatformStats();
+    showToast(`Trip booking saved (${enquiryId}). Opening WhatsApp...`);
+    if (userToken) {
+      syncUserBookingCount();
+    } else {
+      refreshPlatformStats();
+    }
 
     if (whatsappUrl) {
       window.open(whatsappUrl, "_blank", "noopener");
@@ -849,12 +1122,20 @@ window.openEnquiryModalFromBtn = function(btnEl) {
 };
 
 window.openEnquiryModal = function(agentId, destId, agentName, agencyName, badge) {
+  if (!currentUser) {
+    pendingBookingContext = { agentId, destId, agentName, agencyName, badge };
+    openUserAuthModal(`Sign in or create an account to book with ${agentName}`);
+    return;
+  }
+
   const modal = document.getElementById("enquiry-modal");
   const preview = document.getElementById("modal-agent-preview");
 
   document.getElementById("enq-agent-id").value = agentId;
   document.getElementById("enq-dest-id").value = destId || "all";
-  document.getElementById("modal-agent-name").textContent = `Message ${agentName}`;
+  document.getElementById("enq-name").value = currentUser.name || "";
+  document.getElementById("enq-phone").value = currentUser.phone || "";
+  document.getElementById("modal-agent-name").textContent = `Book Trip with ${agentName}`;
 
   preview.innerHTML = `
     <strong>${escapeHtml(agentName)}</strong> • ${escapeHtml(agencyName)}<br>

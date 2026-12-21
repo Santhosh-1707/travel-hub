@@ -42,7 +42,21 @@ CREATE TABLE IF NOT EXISTS enquiries (
     whatsapp_url TEXT,
     status TEXT DEFAULT 'New Lead',
     agent_notes TEXT DEFAULT '',
-    updated_at TEXT DEFAULT ''
+    updated_at TEXT DEFAULT '',
+    user_id TEXT DEFAULT ''
+)
+"""
+
+_USERS_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT UNIQUE NOT NULL,
+    phone TEXT NOT NULL,
+    home_city TEXT DEFAULT '',
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
 )
 """
 
@@ -144,10 +158,11 @@ def _ph() -> str:
 
 
 def _ensure_enquiries_columns(cursor, is_pg: bool) -> None:
-    """Safely add agent workflow columns to pre-existing enquiries tables."""
+    """Safely add agent and user workflow columns to pre-existing enquiries tables."""
     if is_pg:
         cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS agent_notes TEXT DEFAULT ''")
         cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS updated_at TEXT DEFAULT ''")
+        cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS user_id TEXT DEFAULT ''")
     else:
         cursor.execute("PRAGMA table_info(enquiries)")
         existing = {row[1] for row in cursor.fetchall()}
@@ -155,6 +170,8 @@ def _ensure_enquiries_columns(cursor, is_pg: bool) -> None:
             cursor.execute("ALTER TABLE enquiries ADD COLUMN agent_notes TEXT DEFAULT ''")
         if "updated_at" not in existing:
             cursor.execute("ALTER TABLE enquiries ADD COLUMN updated_at TEXT DEFAULT ''")
+        if "user_id" not in existing:
+            cursor.execute("ALTER TABLE enquiries ADD COLUMN user_id TEXT DEFAULT ''")
 
 
 def _seed_default_agents(cursor, is_pg: bool) -> None:
@@ -218,6 +235,7 @@ def init_db() -> None:
         cursor = conn.cursor()
         cursor.execute(_ENQUIRIES_SCHEMA_SQL)
         _ensure_enquiries_columns(cursor, is_pg)
+        cursor.execute(_USERS_SCHEMA_SQL)
         cursor.execute(_AGENTS_SCHEMA_SQL)
         _seed_default_agents(cursor, is_pg)
         conn.commit()
@@ -260,15 +278,18 @@ def _get_auth_secret() -> bytes:
     return hashlib.sha256(f"travel-hub-agent-auth:{db_seed}".encode("utf-8")).digest()
 
 
-def create_agent_token(agent_id: str, ttl_seconds: int = 7 * 24 * 3600) -> str:
-    payload = json.dumps({"sub": agent_id, "exp": int(time.time()) + ttl_seconds}, separators=(",", ":")).encode("utf-8")
+def _create_token(subject_id: str, role: str, ttl_seconds: int = 7 * 24 * 3600) -> str:
+    payload = json.dumps(
+        {"sub": subject_id, "role": role, "exp": int(time.time()) + ttl_seconds},
+        separators=(",", ":"),
+    ).encode("utf-8")
     payload_b64 = base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
     sig = hmac.new(_get_auth_secret(), payload_b64.encode("ascii"), hashlib.sha256).digest()
     sig_b64 = base64.urlsafe_b64encode(sig).decode("ascii").rstrip("=")
     return f"{payload_b64}.{sig_b64}"
 
 
-def verify_agent_token(token: str) -> Optional[str]:
+def _verify_token(token: str, expected_role: str) -> Optional[str]:
     if not token or "." not in token:
         return None
     try:
@@ -281,9 +302,119 @@ def verify_agent_token(token: str) -> Optional[str]:
         payload = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
         if int(payload.get("exp", 0)) < int(time.time()):
             return None
+        if payload.get("role", "agent") != expected_role:
+            return None
         return payload.get("sub")
     except Exception:
         return None
+
+
+def create_agent_token(agent_id: str, ttl_seconds: int = 7 * 24 * 3600) -> str:
+    return _create_token(agent_id, "agent", ttl_seconds)
+
+
+def verify_agent_token(token: str) -> Optional[str]:
+    return _verify_token(token, "agent")
+
+
+def create_user_token(user_id: str, ttl_seconds: int = 7 * 24 * 3600) -> str:
+    return _create_token(user_id, "user", ttl_seconds)
+
+
+def verify_user_token(token: str) -> Optional[str]:
+    return _verify_token(token, "user")
+
+
+# ---------- Traveler User Persistence ----------
+
+def _sanitize_user_row(row: Any) -> Dict[str, Any]:
+    data = dict(row)
+    data.pop("password_hash", None)
+    return data
+
+
+def get_user_record(user_id: str) -> Optional[Dict[str, Any]]:
+    _ensure_initialized()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"SELECT * FROM users WHERE id = {_ph()}", (user_id,))
+        row = cursor.fetchone()
+        return _sanitize_user_row(row) if row else None
+    finally:
+        conn.close()
+
+
+def create_user_record(
+    name: str,
+    email: str,
+    phone: str,
+    password: str,
+    home_city: str = "",
+) -> Dict[str, Any]:
+    """Create a traveler account in Postgres or SQLite."""
+    _ensure_initialized()
+    clean_email = (email or "").strip().lower()
+    if "@" not in clean_email or "." not in clean_email.split("@")[-1]:
+        raise ValueError("Please enter a valid email address.")
+
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"SELECT id FROM users WHERE LOWER(email) = {ph}", (clean_email,))
+        if cursor.fetchone():
+            raise ValueError("An account with this email already exists. Please sign in instead.")
+
+        now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        user_id = f"user_{uuid.uuid4().hex[:8]}"
+        cursor.execute(
+            f"""
+            INSERT INTO users (
+                id, name, email, phone, home_city, password_hash, created_at, updated_at
+            ) VALUES ({', '.join([ph] * 8)})
+            """,
+            (
+                user_id,
+                name.strip(),
+                clean_email,
+                phone.strip(),
+                (home_city or "").strip(),
+                hash_password(password),
+                now_str,
+                now_str,
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    return get_user_record(user_id)
+
+
+def authenticate_user(identifier: str, password: str) -> Optional[Dict[str, Any]]:
+    """Authenticate a traveler by email or phone number + password."""
+    _ensure_initialized()
+    ident_clean = (identifier or "").strip().lower()
+    ident_digits = _normalize_digits(ident_clean)
+    if not ident_clean:
+        return None
+
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM users")
+        for row in cursor.fetchall():
+            rec = dict(row)
+            matches_email = rec["email"].lower() == ident_clean
+            matches_phone = ident_digits and _normalize_digits(rec["phone"]).endswith(ident_digits[-10:])
+            if matches_email or matches_phone:
+                if verify_password(password, rec.get("password_hash", "")):
+                    return _sanitize_user_row(rec)
+                return None
+        return None
+    finally:
+        conn.close()
 
 
 # ---------- Agent Persistence ----------
@@ -539,6 +670,7 @@ def save_enquiry(record: Dict[str, Any]) -> Dict[str, Any]:
         record.get("status", "New Lead"),
         record.get("agent_notes", ""),
         created_at,
+        record.get("user_id", ""),
     )
 
     conn = get_connection()
@@ -551,8 +683,8 @@ def save_enquiry(record: Dict[str, Any]) -> Dict[str, Any]:
                     id, created_at, destination_id, destination_name, agent_id,
                     agent_name, agency_name, traveler_name, traveler_phone,
                     travel_dates, num_travelers, notes, whatsapp_url, status,
-                    agent_notes, updated_at
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    agent_notes, updated_at, user_id
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (id) DO UPDATE SET
                     created_at = EXCLUDED.created_at,
                     destination_id = EXCLUDED.destination_id,
@@ -568,7 +700,8 @@ def save_enquiry(record: Dict[str, Any]) -> Dict[str, Any]:
                     whatsapp_url = EXCLUDED.whatsapp_url,
                     status = EXCLUDED.status,
                     agent_notes = EXCLUDED.agent_notes,
-                    updated_at = EXCLUDED.updated_at
+                    updated_at = EXCLUDED.updated_at,
+                    user_id = EXCLUDED.user_id
                 """,
                 values,
             )
@@ -579,8 +712,8 @@ def save_enquiry(record: Dict[str, Any]) -> Dict[str, Any]:
                     id, created_at, destination_id, destination_name, agent_id,
                     agent_name, agency_name, traveler_name, traveler_phone,
                     travel_dates, num_travelers, notes, whatsapp_url, status,
-                    agent_notes, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    agent_notes, updated_at, user_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 values,
             )
@@ -615,6 +748,21 @@ def get_enquiries_for_agent(agent_id: str) -> List[Dict[str, Any]]:
         cursor.execute(
             f"SELECT * FROM enquiries WHERE agent_id = {_ph()} ORDER BY created_at DESC",
             (agent_id,),
+        )
+        return [dict(row) for row in cursor.fetchall()]
+    finally:
+        conn.close()
+
+
+def get_enquiries_for_user(user_id: str) -> List[Dict[str, Any]]:
+    """Return only trip bookings/enquiries created by a specific signed-in user."""
+    _ensure_initialized()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"SELECT * FROM enquiries WHERE user_id = {_ph()} ORDER BY created_at DESC",
+            (user_id,),
         )
         return [dict(row) for row in cursor.fetchall()]
     finally:

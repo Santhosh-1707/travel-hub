@@ -1,12 +1,13 @@
-// BharatYatra AI - PWA Service Worker for Offline Caching
-const CACHE_NAME = 'bharatyatra-cache-v1.2';
+// Travel Hub - PWA Service Worker for Offline Caching
+const CACHE_NAME = 'travelhub-cache-v2.3';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './static_data.js',
-  './manifest.json'
+  './manifest.json',
+  './logo.svg'
 ];
 
 self.addEventListener('install', (event) => {

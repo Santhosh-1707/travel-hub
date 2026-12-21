@@ -14,15 +14,19 @@ from .models import (
 )
 from .data import DESTINATIONS, AGENTS
 from .ai_service import get_travel_recommendation
-from .db import init_db, save_enquiry, get_all_enquiries, get_enquiries_count
+from .db import init_db, save_enquiry, get_all_enquiries, get_enquiries_count, get_database_info
 
-# Initialize SQLite database
-init_db()
+# Initialize local DB if no external DB is needed at import time
+try:
+    init_db()
+except Exception:
+    # Serverless cold starts / build steps will initialize lazily on first query
+    pass
 
 app = FastAPI(
-    title="BharatYatra AI - India Tourism & Local Guides Platform",
-    description="Intelligent destination recommendations and verified tourist agent connection across India.",
-    version="1.1.0"
+    title="Travel Hub — India Adventure & Local Guides Platform",
+    description="Curated destination recommendations and verified local guide connections across India.",
+    version="2.0.0"
 )
 
 # Enable CORS for mobile apps, emulators, and local web views
@@ -38,7 +42,8 @@ app.add_middleware(
 def health_check():
     return {
         "status": "healthy",
-        "app": "BharatYatra AI",
+        "app": "Travel Hub",
+        "database": get_database_info(),
         "gemini_api_configured": bool(os.environ.get("GEMINI_API_KEY")),
         "destinations_count": len(DESTINATIONS),
         "agents_count": len(AGENTS),
@@ -138,7 +143,7 @@ def submit_enquiry(enquiry: EnquiryRequest):
     
     # Generate pre-filled WhatsApp link
     msg = (
-        f"Namaste {agent.name}! I found your profile on BharatYatra AI.\n"
+        f"Namaste {agent.name}! I found your profile on Travel Hub.\n"
         f"I am planning a trip to *{dest_name}* for {enquiry.num_travelers} people.\n"
         f"Traveler Name: {enquiry.traveler_name}\n"
         f"Dates: {enquiry.travel_dates or 'Flexible'}\n"

@@ -1,10 +1,52 @@
-// BharatYatra AI Mobile App Logic
+// Travel Hub Web & Mobile App Logic
 
 const API_BASE = window.location.origin;
 let currentCustomKey = localStorage.getItem("bharatyatra_gemini_key") || "";
 let allDestinations = [];
 let allAgents = [];
 let lastRecommendationData = null;
+
+// Crisp inline SVG icon helpers
+const ICONS = {
+  verified: `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.39 1.76 2.97-.19.99 2.81 2.52 1.56-.55 2.93 1.4 2.63-1.88 2.31.1 2.98-2.85.9-1.64 2.47-2.92-.65L10 22l-2.31-1.88-2.98.1-.9-2.85-2.47-1.64.65-2.92L.59 10.2l1.88-2.31-.1-2.98 2.85-.9L6.86 1.54l2.92.65L12 2zm-1.2 13.4l5.2-5.2-1.4-1.4-3.8 3.8-1.8-1.8-1.4 1.4 3.2 3.2z"/></svg>`,
+  star: `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+  whatsapp: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>`,
+  arrowRight: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>`
+};
+
+const AVATAR_PALETTE = [
+  "#0F766E",
+  "#B45309",
+  "#1D4ED8",
+  "#BE123C",
+  "#4338CA",
+  "#0369A1",
+  "#15803D"
+];
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getInitials(name) {
+  const parts = String(name || "LG").trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function getAvatarColor(seedStr) {
+  let hash = 0;
+  const s = String(seedStr || "guide");
+  for (let i = 0; i < s.length; i++) {
+    hash = s.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length];
+}
 
 // Register PWA Service Worker for offline capability
 if ('serviceWorker' in navigator) {
@@ -20,7 +62,6 @@ if ('serviceWorker' in navigator) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  initClock();
   initNavigation();
   initPlannerForm();
   initExploreTab();
@@ -31,8 +72,8 @@ document.addEventListener("DOMContentLoaded", () => {
   initItineraryActions();
   refreshPlatformStats();
 
-  // Trigger initial default recommendation to delight user on first launch
-  triggerRecommendation();
+  // Populate initial recommendation quietly without scrolling away from hero
+  triggerRecommendation(false);
 });
 
 // Toast notification helper
@@ -46,22 +87,7 @@ function showToast(message) {
   }, 3200);
 }
 
-// Real-time simulated status bar clock
-function initClock() {
-  const timeEl = document.getElementById("status-time");
-  function updateTime() {
-    const now = new Date();
-    let hours = now.getHours();
-    let minutes = now.getMinutes();
-    hours = hours < 10 ? "0" + hours : hours;
-    minutes = minutes < 10 ? "0" + minutes : minutes;
-    if (timeEl) timeEl.textContent = `${hours}:${minutes}`;
-  }
-  updateTime();
-  setInterval(updateTime, 10000);
-}
-
-// Fetch live platform stats for header & trust bar (with static offline fallback)
+// Fetch live platform stats (with static offline fallback)
 async function refreshPlatformStats() {
   const destEl = document.getElementById("stat-dest-count");
   const agentEl = document.getElementById("stat-agent-count");
@@ -87,32 +113,46 @@ async function refreshPlatformStats() {
   }
 }
 
-// Navigation between bottom bar tabs
-function initNavigation() {
-  const navItems = document.querySelectorAll(".nav-item");
+// Synchronized desktop + mobile tab navigation
+function switchTab(targetId) {
+  const allNavBtns = document.querySelectorAll(".nav-item, .desktop-nav-item");
   const tabViews = document.querySelectorAll(".tab-view");
 
-  navItems.forEach(item => {
-    item.addEventListener("click", () => {
-      const targetId = item.getAttribute("data-target");
-      
-      navItems.forEach(n => n.classList.remove("active"));
-      tabViews.forEach(v => v.classList.remove("active"));
-
-      item.classList.add("active");
-      const targetView = document.getElementById(targetId);
-      if (targetView) targetView.classList.add("active");
-
-      // Scroll to top on tab change
-      document.getElementById("app-body").scrollTop = 0;
-    });
+  allNavBtns.forEach(btn => {
+    btn.classList.toggle("active", btn.getAttribute("data-target") === targetId);
   });
+
+  tabViews.forEach(view => {
+    view.classList.toggle("active", view.id === targetId);
+  });
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-// Settings & Optional Gemini API Key
+function initNavigation() {
+  const allNavBtns = document.querySelectorAll(".nav-item, .desktop-nav-item");
+  const brandHomeLink = document.getElementById("brand-home-link");
+
+  allNavBtns.forEach(item => {
+    item.addEventListener("click", () => {
+      const targetId = item.getAttribute("data-target");
+      if (targetId) switchTab(targetId);
+    });
+  });
+
+  if (brandHomeLink) {
+    brandHomeLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      switchTab("tab-planner");
+    });
+  }
+}
+
+// Preferences Modal (Optional Custom Gemini Key)
 function initSettings() {
   const toggleBtn = document.getElementById("api-key-toggle-btn");
-  const banner = document.getElementById("api-key-banner");
+  const modal = document.getElementById("settings-modal");
+  const closeBtn = document.getElementById("close-settings-btn");
   const keyInput = document.getElementById("user-gemini-key");
   const saveBtn = document.getElementById("save-key-btn");
 
@@ -120,20 +160,36 @@ function initSettings() {
     keyInput.value = currentCustomKey;
   }
 
-  toggleBtn.addEventListener("click", () => {
-    banner.style.display = banner.style.display === "none" ? "block" : "none";
-  });
+  if (toggleBtn && modal) {
+    toggleBtn.addEventListener("click", () => {
+      modal.style.display = "flex";
+    });
+  }
 
-  saveBtn.addEventListener("click", () => {
-    const val = keyInput.value.trim();
-    currentCustomKey = val;
-    localStorage.setItem("bharatyatra_gemini_key", val);
-    banner.style.display = "none";
-    showToast("Gemini API Key preference saved!");
-  });
+  if (closeBtn && modal) {
+    closeBtn.addEventListener("click", () => {
+      modal.style.display = "none";
+    });
+  }
+
+  if (modal) {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.style.display = "none";
+    });
+  }
+
+  if (saveBtn) {
+    saveBtn.addEventListener("click", () => {
+      const val = keyInput ? keyInput.value.trim() : "";
+      currentCustomKey = val;
+      localStorage.setItem("bharatyatra_gemini_key", val);
+      if (modal) modal.style.display = "none";
+      showToast("Planner preferences saved.");
+    });
+  }
 }
 
-// Leads & Bookings Tracker Drawer (SQLite backed)
+// Enquiries History Modal
 function initLeadsTracker() {
   const leadsBtn = document.getElementById("leads-toggle-btn");
   const leadsModal = document.getElementById("leads-modal");
@@ -160,7 +216,7 @@ async function openLeadsModal() {
   const modal = document.getElementById("leads-modal");
   const container = document.getElementById("leads-list-container");
   modal.style.display = "flex";
-  container.innerHTML = `<p style="padding:15px; color:#94A3B8; font-size:12px; text-align:center;">Loading live leads...</p>`;
+  container.innerHTML = `<p style="padding:18px; color:var(--text-muted); font-size:13px; text-align:center;">Loading enquiries...</p>`;
 
   let backendLeads = [];
   try {
@@ -169,22 +225,29 @@ async function openLeadsModal() {
       backendLeads = await res.json();
     }
   } catch (err) {
-    // Offline or GitHub Pages
+    // Offline or static hosting
   }
 
   const localLeads = JSON.parse(localStorage.getItem("bharatyatra_leads") || "[]");
-  const combinedLeads = [...localLeads, ...backendLeads];
-  
-  // Update count in header
+  const seenIds = new Set();
+  const combinedLeads = [];
+  [...localLeads, ...backendLeads].forEach(lead => {
+    if (lead && lead.id && !seenIds.has(lead.id)) {
+      seenIds.add(lead.id);
+      combinedLeads.push(lead);
+    } else if (lead && !lead.id) {
+      combinedLeads.push(lead);
+    }
+  });
+
   const leadsCount = document.getElementById("header-leads-count");
   if (leadsCount) leadsCount.textContent = combinedLeads.length;
 
   if (!combinedLeads || combinedLeads.length === 0) {
     container.innerHTML = `
-      <div style="text-align:center; padding:30px 10px; color:#64748B;">
-        <div style="font-size:32px; margin-bottom:8px;">📭</div>
-        <strong style="font-size:14px; color:#0F172A;">No Leads Captured Yet</strong>
-        <p style="font-size:12px; margin-top:4px;">Enquire with any verified guide on the platform to log a lead in real-time!</p>
+      <div style="text-align:center; padding:32px 16px; color:var(--text-muted);">
+        <strong style="display:block; font-size:15px; color:var(--text-main); margin-bottom:6px;">No Enquiries Yet</strong>
+        <p style="font-size:13px;">Tap "Enquire" on any verified local guide to send a trip request and track it here.</p>
       </div>
     `;
     return;
@@ -193,15 +256,15 @@ async function openLeadsModal() {
   container.innerHTML = combinedLeads.map(l => `
     <div class="lead-card">
       <div class="lead-top">
-        <span class="lead-id">⚡ ${l.id}</span>
-        <span class="lead-time">${l.created_at || 'Just now'}</span>
+        <span class="lead-id">${escapeHtml(l.id)}</span>
+        <span class="lead-time">${escapeHtml(l.created_at || 'Recent')}</span>
       </div>
-      <div class="lead-dest">📍 ${l.destination_name}</div>
-      <div class="lead-agent">🤝 Assigned: ${l.agent_name} (${l.agency_name})</div>
+      <div class="lead-dest">${escapeHtml(l.destination_name)}</div>
+      <div class="lead-agent">Guide: ${escapeHtml(l.agent_name)} (${escapeHtml(l.agency_name)})</div>
       <div class="lead-traveler">
-        👤 <strong>${l.traveler_name}</strong> • ${l.num_travelers} Travelers<br>
-        📞 ${l.traveler_phone} • 🗓️ ${l.travel_dates || 'Flexible'}<br>
-        <em style="color:#0284C7;">"${l.notes || 'Looking for tour quote'}"</em>
+        <strong>${escapeHtml(l.traveler_name)}</strong> • ${escapeHtml(l.num_travelers)} Travelers<br>
+        ${escapeHtml(l.traveler_phone)} • ${escapeHtml(l.travel_dates || 'Flexible dates')}<br>
+        <span style="color:var(--text-muted);">"${escapeHtml(l.notes || 'Custom itinerary quote requested')}"</span>
       </div>
     </div>
   `).join("");
@@ -225,7 +288,7 @@ function initItineraryActions() {
 
 function copyItineraryToWhatsApp() {
   if (!lastRecommendationData) {
-    showToast("Please generate a travel plan first!");
+    showToast("Build a trip plan first to copy it.");
     return;
   }
 
@@ -234,37 +297,37 @@ function copyItineraryToWhatsApp() {
   const duration = document.getElementById("ai-duration").value || 4;
   const companions = document.getElementById("ai-companions").value || "couple";
 
-  let msg = `🇮🇳 *BharatYatra AI Trip Plan: ${primary.name}*\n`;
-  msg += `📍 Region: ${primary.state} • ${primary.region} India\n`;
-  msg += `🗓️ Duration: ${duration} Days | Style: ${companions.toUpperCase()}\n`;
-  msg += `✨ Best Visiting Months: ${primary.best_time}\n\n`;
-  msg += `🗺️ *DAY-BY-DAY ITINERARY:*\n`;
+  let msg = `*Travel Hub Trip Plan: ${primary.name}*\n`;
+  msg += `Region: ${primary.state} • ${primary.region} India\n`;
+  msg += `Duration: ${duration} Days | Travelers: ${companions.toUpperCase()}\n`;
+  msg += `Best Season: ${primary.best_time}\n\n`;
+  msg += `*DAY-BY-DAY ITINERARY:*\n`;
 
   (lastRecommendationData.suggested_itinerary || []).forEach(item => {
-    msg += `\n*Day ${item.day}: ${item.title}*\n${item.activity}\n💡 Tip: ${item.tips}\n`;
+    msg += `\n*Day ${item.day}: ${item.title}*\n${item.activity}\nLocal Tip: ${item.tips}\n`;
   });
 
   if (agent) {
-    msg += `\n🤝 *VERIFIED LOCAL GUIDE:*\n`;
+    msg += `\n*VERIFIED LOCAL GUIDE:*\n`;
     msg += `• Name: ${agent.name} (${agent.agency_name})\n`;
-    msg += `• License/Badge: ${agent.badge} (Rating: ★${agent.rating})\n`;
+    msg += `• Credential: ${agent.badge} (Rating: ${agent.rating}★)\n`;
     msg += `• Direct WhatsApp: https://wa.me/${agent.whatsapp}\n`;
   }
 
-  msg += `\nGenerated with ❤️ on BharatYatra AI (Zero Commission Local Travel)`;
+  msg += `\nPlanned on Travel Hub (Direct Local Adventure Travel)`;
 
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(msg).then(() => {
-      showToast("📋 Plan copied! Ready to paste into WhatsApp.");
+      showToast("Trip summary copied for WhatsApp.");
     }).catch(() => {
-      showToast("📋 Plan ready for WhatsApp!");
+      showToast("Could not copy automatically.");
     });
   } else {
-    showToast("📋 Plan formatted!");
+    showToast("Trip summary formatted.");
   }
 }
 
-// AI Trip Planner & Form
+// Trip Planner & Form
 function initPlannerForm() {
   const durationSlider = document.getElementById("ai-duration");
   const durationVal = document.getElementById("duration-val");
@@ -296,16 +359,17 @@ function initPlannerForm() {
         durationVal.textContent = `${days} Days`;
       }
 
-      triggerRecommendation();
+      document.getElementById("ai-custom-prompt").value = "";
+      triggerRecommendation(true);
     });
   });
 
   findBtn.addEventListener("click", () => {
-    triggerRecommendation();
+    triggerRecommendation(true);
   });
 }
 
-async function triggerRecommendation() {
+async function triggerRecommendation(shouldScroll = true) {
   const resultsArea = document.getElementById("ai-results-area");
   const findBtn = document.getElementById("find-destinations-btn");
 
@@ -315,7 +379,7 @@ async function triggerRecommendation() {
   const budget = document.getElementById("ai-budget").value;
   const duration_days = parseInt(document.getElementById("ai-duration").value) || 4;
 
-  findBtn.innerHTML = `<span>⏳</span> AI is matching Indian destinations...`;
+  findBtn.innerHTML = `<span>Building your plan...</span>`;
   findBtn.disabled = true;
 
   let data = null;
@@ -342,10 +406,9 @@ async function triggerRecommendation() {
       data = await res.json();
     }
   } catch (err) {
-    // Backend offline or on GitHub Pages
+    // Backend offline or static hosting
   }
 
-  // Client-side fallback for GitHub Pages or offline usage
   if (!data) {
     data = generateClientSideRecommendation({ prompt, vibe, companions, budget, duration_days });
   }
@@ -355,14 +418,16 @@ async function triggerRecommendation() {
     renderAIResults(data);
     renderCostBreakdown(data);
     resultsArea.style.display = "block";
-    resultsArea.scrollIntoView({ behavior: "smooth" });
+    if (shouldScroll) {
+      resultsArea.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
-  findBtn.innerHTML = `<span class="btn-icon">⚡</span> Suggest Best Place & Local Agents`;
+  findBtn.innerHTML = `<span>Plan My Trip</span> ${ICONS.arrowRight}`;
   findBtn.disabled = false;
 }
 
-// Client-side heuristic recommendation generator for GitHub Pages & Offline
+// Client-side recommendation fallback for static hosting & offline
 function generateClientSideRecommendation({ prompt, vibe, companions, budget, duration_days }) {
   const destinations = (allDestinations && allDestinations.length > 0) ? allDestinations : (window.STATIC_DESTINATIONS || []);
   const agents = (allAgents && allAgents.length > 0) ? allAgents : (window.STATIC_AGENTS || []);
@@ -404,18 +469,18 @@ function generateClientSideRecommendation({ prompt, vibe, companions, budget, du
   for (let day = 1; day <= duration_days; day++) {
     let title, activity, tips;
     if (day === 1) {
-      title = `Arrival in ${primary.name.split('&')[0].trim()} & Scenic Welcome`;
-      activity = `Arrive and check in to your stay. Spend a relaxed afternoon exploring the local town center, taking in the atmosphere, and sampling authentic regional delicacies for ${companions} travelers.`;
-      tips = "Rest well to acclimatize and settle in.";
+      title = `Arrival in ${primary.name.split('&')[0].trim()} & Local Orientation`;
+      activity = `Arrive and check in to your stay. Spend a relaxed afternoon exploring the local neighborhood, taking in the scenery, and sampling regional dishes.`;
+      tips = "Keep Day 1 light so you can settle in comfortably.";
     } else if (day === duration_days) {
-      title = "Souvenir Shopping & Farewell Departure";
-      activity = `Morning visit to local markets for traditional handicrafts and spices. Enjoy a scenic farewell breakfast before heading for your return journey.`;
-      tips = "Coordinate with your local tourist agent for smooth departure transit.";
+      title = "Local Markets & Departure";
+      activity = `Morning stroll through local craft markets for regional souvenirs and spices, followed by a relaxed breakfast before your return journey.`;
+      tips = "Confirm airport or station transfer timings with your local guide a day earlier.";
     } else {
       const hl = highlights[(day - 2) % highlights.length];
-      title = `Day ${day}: Experience ${hl}`;
-      activity = `Full day guided exploration: Head out early to experience ${hl}. Engage with local culture and capture breathtaking memories suited for ${companions}.`;
-      tips = "Book through your verified local agent to avoid peak crowd lines.";
+      title = hl;
+      activity = `Full-day guided exploration featuring ${hl}. Enjoy authentic local viewpoints, cultural stops, and regional food curated for ${companions} travelers.`;
+      tips = "Start early with your local guide to enjoy quieter viewpoints.";
     }
     itinerary.push({ day, title, activity, tips });
   }
@@ -427,14 +492,15 @@ function generateClientSideRecommendation({ prompt, vibe, companions, budget, du
     suggested_itinerary: itinerary,
     recommended_agents: matchedAgents,
     alternative_destinations: alternatives,
-    ai_narrative: `Based on your choice for a ${duration_days}-day trip with ${companions} seeking ${vibe} vibes, ${primary.name} in ${primary.state} offers the optimal blend of activities, verified certified guides, and authentic Indian hospitality.`,
-    source: "BharatYatra Static Engine (GitHub Pages Ready)"
+    ai_narrative: `Tailored for a ${duration_days}-day ${companions} trip: ${primary.name} in ${primary.state} offers an ideal balance of scenic routes, vetted local guides, and authentic regional hospitality.`,
+    engine: "Personalized Match"
   };
 }
 
 function renderCostBreakdown(data) {
   const grid = document.getElementById("cost-items-grid");
   const totalBadge = document.getElementById("cost-total-badge");
+  const travelersLabel = document.getElementById("cost-travelers-label");
   if (!grid || !totalBadge) return;
 
   const budget = document.getElementById("ai-budget").value || "moderate";
@@ -472,23 +538,26 @@ function renderCostBreakdown(data) {
   const mealsCost = mealRatePerPerson * numPeople * duration;
   const totalCost = stayCost + cabCost + guideCost + mealsCost;
 
-  totalBadge.textContent = `₹${totalCost.toLocaleString('en-IN')} Total (${numPeople} Travelers)`;
+  if (travelersLabel) {
+    travelersLabel.textContent = `${duration} days • ${numPeople} ${numPeople === 1 ? "traveler" : "travelers"}`;
+  }
+  totalBadge.textContent = `₹${totalCost.toLocaleString('en-IN')}`;
 
   grid.innerHTML = `
-    <div class="cost-item-pill">
-      <span class="cost-label">🏨 Stay (${nights} nights, ${numRooms} room)</span>
+    <div class="cost-row">
+      <span class="cost-label">Accommodation (${nights} nights, ${numRooms} ${numRooms === 1 ? "room" : "rooms"})</span>
       <span class="cost-val">₹${stayCost.toLocaleString('en-IN')}</span>
     </div>
-    <div class="cost-item-pill">
-      <span class="cost-label">🚗 Private Cab & Sightseeing</span>
+    <div class="cost-row">
+      <span class="cost-label">Private Cab &amp; Transfers</span>
       <span class="cost-val">₹${cabCost.toLocaleString('en-IN')}</span>
     </div>
-    <div class="cost-item-pill">
-      <span class="cost-label">🤝 Certified Local Guide</span>
+    <div class="cost-row">
+      <span class="cost-label">Certified Local Guide</span>
       <span class="cost-val">₹${guideCost.toLocaleString('en-IN')}</span>
     </div>
-    <div class="cost-item-pill">
-      <span class="cost-label">🍲 Regional Meals & Passes</span>
+    <div class="cost-row">
+      <span class="cost-label">Meals &amp; Sightseeing Passes</span>
       <span class="cost-val">₹${mealsCost.toLocaleString('en-IN')}</span>
     </div>
   `;
@@ -511,55 +580,58 @@ function renderAIResults(data) {
 
   const primary = data.primary_destination;
 
-  // Engine & narrative
-  enginePill.textContent = `✨ ${data.engine}`;
-  narrativeText.innerHTML = data.ai_narrative.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  if (enginePill) {
+    enginePill.textContent = `Recommended for You • ${primary.state}`;
+  }
+  narrativeText.innerHTML = escapeHtml(data.ai_narrative).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
 
-  // Primary Destination Card
   destImg.src = primary.image_url;
+  destImg.alt = primary.name;
   destName.textContent = primary.name;
   destRegion.textContent = `${primary.state} • ${primary.region} India`;
   destTagline.textContent = primary.tagline;
   destSeason.textContent = primary.best_time;
   destBudget.textContent = primary.estimated_budget;
 
-  // Highlights
-  highlightsContainer.innerHTML = primary.highlights
-    .map(h => `<span class="highlight-pill">${h}</span>`)
+  highlightsContainer.innerHTML = (primary.highlights || [])
+    .map(h => `<span class="highlight-pill">${escapeHtml(h)}</span>`)
     .join("");
 
-  // Itinerary
-  itineraryList.innerHTML = data.suggested_itinerary
+  itineraryList.innerHTML = (data.suggested_itinerary || [])
     .map(item => `
       <div class="day-box">
-        <div class="day-num">DAY ${item.day}</div>
-        <div class="day-title">${item.title}</div>
-        <div class="day-desc">${item.activity}</div>
-        <div class="day-tip">💡 Tip: ${item.tips}</div>
+        <div class="day-node">${item.day}</div>
+        <div class="day-content-card">
+          <div class="day-num">Day ${item.day}</div>
+          <div class="day-title">${escapeHtml(item.title)}</div>
+          <div class="day-desc">${escapeHtml(item.activity)}</div>
+          <div class="day-tip">Local Tip: ${escapeHtml(item.tips)}</div>
+        </div>
       </div>
     `).join("");
 
-  // Recommended Agents
   const agents = data.recommended_agents || [];
-  agentCountBadge.textContent = `${agents.length} Verified in ${primary.name.split('&')[0].trim()}`;
-  
+  agentCountBadge.textContent = `${agents.length} Verified`;
+
   if (agents.length === 0) {
-    agentsList.innerHTML = `<p style="font-size:12px; color:#64748B;">No local agents registered yet for this spot. More being verified daily!</p>`;
+    agentsList.innerHTML = `<p style="font-size:13px; color:var(--text-muted);">No local guides listed yet for this destination.</p>`;
   } else {
     agentsList.innerHTML = agents.map(agent => renderAgentCardHTML(agent, primary.id)).join("");
   }
 
-  // Alternatives
   const alts = data.alternative_destinations || [];
   if (alts.length > 0) {
     altsGrid.innerHTML = alts.map(alt => `
-      <div class="dest-item-card" onclick="selectAlternativeDestination('${alt.id}')">
-        <img src="${alt.image_url}" alt="${alt.name}">
+      <div class="dest-item-card" onclick="selectAlternativeDestination('${escapeHtml(alt.id)}')">
+        <div class="dest-item-img-wrap">
+          <img src="${escapeHtml(alt.image_url)}" alt="${escapeHtml(alt.name)}">
+          <span class="dest-item-state-pill">${escapeHtml(alt.state)}</span>
+        </div>
         <div class="dest-item-info">
-          <div class="dest-item-title">${alt.name}</div>
+          <div class="dest-item-title">${escapeHtml(alt.name)}</div>
           <div class="dest-item-meta">
-            <span>📍 ${alt.state}</span>
-            <span>⭐ ${alt.best_time.split('(')[0].trim()}</span>
+            <span>Best: ${escapeHtml(alt.best_time.split('(')[0].trim())}</span>
+            <span class="dest-item-guides">${alt.agents_count || 2} Guides</span>
           </div>
         </div>
       </div>
@@ -571,38 +643,53 @@ function renderAIResults(data) {
 }
 
 function renderAgentCardHTML(agent, destinationId) {
+  const initials = getInitials(agent.name);
+  const avatarBg = getAvatarColor(agent.id || agent.name);
+  const safeName = escapeHtml(agent.name);
+  const safeAgency = escapeHtml(agent.agency_name);
+  const safeBadge = escapeHtml(agent.badge);
+  const safeAgentId = escapeHtml(agent.id);
+  const safeDestId = escapeHtml(destinationId);
+
   return `
     <div class="agent-card">
       <div class="agent-top-row">
-        <div>
-          <div class="agent-name">${agent.name}</div>
-          <div class="agent-agency">${agent.agency_name}</div>
+        <div class="agent-identity">
+          <div class="agent-avatar" style="background:${avatarBg};" aria-hidden="true">${initials}</div>
+          <div>
+            <div class="agent-name-row">
+              <span class="agent-name">${safeName}</span>
+              <span class="verified-check" title="Verified Local Guide">${ICONS.verified}</span>
+            </div>
+            <div class="agent-agency">${safeAgency}</div>
+          </div>
         </div>
-        <span class="agent-badge-pill">🛡️ ${agent.badge}</span>
+        <span class="agent-badge-pill">${safeBadge}</span>
       </div>
 
       <div class="agent-rating-row">
-        <span class="star-rating">★ ${agent.rating.toFixed(1)}</span>
-        <span style="color:var(--text-muted);">(${agent.review_count} reviews)</span>
+        <span class="star-rating">${ICONS.star} ${Number(agent.rating).toFixed(1)}</span>
+        <span>(${agent.review_count} reviews)</span>
         <span>•</span>
-        <span style="color:#0284C7; font-weight:600;">${agent.experience_years} yrs exp</span>
+        <span>${agent.experience_years} yrs experience</span>
       </div>
 
       <div class="agent-specs">
-        ${agent.specialties.map(s => `<span class="spec-chip">${s}</span>`).join("")}
+        ${(agent.specialties || []).map(s => `<span class="spec-chip">${escapeHtml(s)}</span>`).join("")}
       </div>
 
       <div class="agent-pricing-row">
         <div>
-          <div class="price-text">₹${agent.price_starts_from.toLocaleString('en-IN')}</div>
-          <div class="price-unit">${agent.price_unit}</div>
+          <div class="price-text">₹${Number(agent.price_starts_from).toLocaleString('en-IN')}</div>
+          <div class="price-unit">${escapeHtml(agent.price_unit)}</div>
         </div>
         <div class="agent-actions">
-          <button class="btn-contact" onclick="openEnquiryModal('${agent.id}', '${destinationId}', '${agent.name}', '${agent.agency_name}', '${agent.badge}')">
+          <button class="btn-contact" data-agent-id="${safeAgentId}" data-dest-id="${safeDestId}" onclick="openEnquiryModalFromBtn(this)">
             Enquire
           </button>
-          <a class="btn-whatsapp-sm" href="https://wa.me/${agent.whatsapp}?text=${encodeURIComponent(`Namaste ${agent.name}! I found your profile on BharatYatra AI. Looking to plan a tour.`)}" target="_blank">
-            💬 WhatsApp
+          <a class="btn-whatsapp-sm" href="https://wa.me/${encodeURIComponent(agent.whatsapp)}?text=${encodeURIComponent(`Namaste ${agent.name}! I found your profile on Travel Hub. Looking to plan an adventure tour.`)}" target="_blank" rel="noopener">
+            ${ICONS.whatsapp}
+            <span>WhatsApp</span>
           </a>
         </div>
       </div>
@@ -612,7 +699,6 @@ function renderAgentCardHTML(agent, destinationId) {
 
 // Explore Tab
 async function initExploreTab() {
-  const grid = document.getElementById("all-destinations-grid");
   const pills = document.querySelectorAll(".filter-scroll .filter-pill");
 
   try {
@@ -645,41 +731,42 @@ async function initExploreTab() {
 function renderDestinationsGrid(destinations) {
   const grid = document.getElementById("all-destinations-grid");
   grid.innerHTML = destinations.map(d => `
-    <div class="dest-item-card" onclick="showDestinationDetail('${d.id}')">
-      <img src="${d.image_url}" alt="${d.name}">
+    <div class="dest-item-card" onclick="showDestinationDetail('${escapeHtml(d.id)}')">
+      <div class="dest-item-img-wrap">
+        <img src="${escapeHtml(d.image_url)}" alt="${escapeHtml(d.name)}">
+        <span class="dest-item-state-pill">${escapeHtml(d.state)}</span>
+      </div>
       <div class="dest-item-info">
-        <div style="font-size:10px; font-weight:700; color:var(--primary); text-transform:uppercase;">${d.state}</div>
-        <div class="dest-item-title">${d.name}</div>
-        <p style="font-size:12px; color:#475569; margin-bottom:8px;">${d.tagline}</p>
+        <div class="dest-item-title">${escapeHtml(d.name)}</div>
+        <p class="dest-item-desc">${escapeHtml(d.tagline)}</p>
         <div class="dest-item-meta">
-          <span>🗓️ ${d.ideal_duration}</span>
-          <span style="color:#166534; font-weight:700;">🤝 ${d.agents_count} Verified Guides</span>
+          <span>${escapeHtml(d.ideal_duration)}</span>
+          <span class="dest-item-guides">${d.agents_count} Verified Guides</span>
         </div>
       </div>
     </div>
   `).join("");
 }
 
-// When an alternative destination is clicked from the AI tab
 window.selectAlternativeDestination = function(destId) {
-  const dest = allDestinations.find(d => d.id === destId);
+  const list = allDestinations.length ? allDestinations : (window.STATIC_DESTINATIONS || []);
+  const dest = list.find(d => d.id === destId);
   if (!dest) return;
   document.getElementById("ai-custom-prompt").value = `Trip to ${dest.name} in ${dest.state}`;
-  triggerRecommendation();
+  triggerRecommendation(true);
 };
 
 window.showDestinationDetail = function(destId) {
-  const dest = allDestinations.find(d => d.id === destId);
+  const list = allDestinations.length ? allDestinations : (window.STATIC_DESTINATIONS || []);
+  const dest = list.find(d => d.id === destId);
   if (!dest) return;
-  const plannerTabBtn = document.querySelector('.nav-item[data-target="tab-planner"]');
-  if (plannerTabBtn) plannerTabBtn.click();
+  switchTab("tab-planner");
   document.getElementById("ai-custom-prompt").value = `Complete plan for ${dest.name}`;
-  triggerRecommendation();
+  triggerRecommendation(true);
 };
 
-// Agents Tab
+// Local Guides Directory Tab
 async function initAgentsTab() {
-  const list = document.getElementById("all-agents-list");
   const searchInput = document.getElementById("agent-search-input");
 
   try {
@@ -700,7 +787,7 @@ async function initAgentsTab() {
       renderAllAgents(allAgents);
       return;
     }
-    const filtered = allAgents.filter(a => 
+    const filtered = allAgents.filter(a =>
       a.name.toLowerCase().includes(query) ||
       a.destination_name.toLowerCase().includes(query) ||
       a.state.toLowerCase().includes(query) ||
@@ -714,13 +801,13 @@ async function initAgentsTab() {
 function renderAllAgents(agents) {
   const list = document.getElementById("all-agents-list");
   if (agents.length === 0) {
-    list.innerHTML = `<p style="text-align:center; padding:20px; font-size:13px; color:var(--text-muted);">No verified agents found matching your query.</p>`;
+    list.innerHTML = `<p style="text-align:center; padding:24px; font-size:13.5px; color:var(--text-muted);">No verified guides found matching your search.</p>`;
     return;
   }
   list.innerHTML = agents.map(a => renderAgentCardHTML(a, a.destination_id)).join("");
 }
 
-// Modal handling
+// Enquiry Modal handling
 function initModal() {
   const modal = document.getElementById("enquiry-modal");
   const closeBtn = document.getElementById("close-modal-btn");
@@ -752,7 +839,7 @@ function initModal() {
 
     let whatsappUrl = "";
     if (agent.whatsapp) {
-      const rawMsg = `Namaste ${agent.name}! I am ${name}. Found your profile on BharatYatra AI.\nTrip: ${destName}\nTravelers: ${travelers}\nDates: ${date || 'Flexible'}\nNotes: ${notes || 'Looking for quote'}`;
+      const rawMsg = `Namaste ${agent.name}! I am ${name}. Found your profile on Travel Hub.\nTrip: ${destName}\nTravelers: ${travelers}\nDates: ${date || 'Flexible'}\nNotes: ${notes || 'Looking for quote'}`;
       whatsappUrl = `https://wa.me/${agent.whatsapp}?text=${encodeURIComponent(rawMsg)}`;
     }
 
@@ -781,10 +868,9 @@ function initModal() {
         }
       }
     } catch (err) {
-      console.info("Saved enquiry locally (backend offline or on GitHub Pages).");
+      console.info("Saved enquiry locally.");
     }
 
-    // Save lead locally so it persists and displays in Leads modal
     const localRecord = {
       id: enquiryId,
       destination_id: destId,
@@ -806,26 +892,37 @@ function initModal() {
     localStorage.setItem("bharatyatra_leads", JSON.stringify(existingLeads));
 
     modal.style.display = "none";
-    showToast(`Enquiry registered (${enquiryId})! Opening WhatsApp...`);
+    form.reset();
+    document.getElementById("enq-travelers").value = "2";
+    showToast(`Enquiry saved (${enquiryId}). Opening WhatsApp...`);
     refreshPlatformStats();
 
     if (whatsappUrl) {
-      window.open(whatsappUrl, "_blank");
+      window.open(whatsappUrl, "_blank", "noopener");
     }
   });
 }
 
+window.openEnquiryModalFromBtn = function(btnEl) {
+  const agentId = btnEl.getAttribute("data-agent-id");
+  const destId = btnEl.getAttribute("data-dest-id");
+  const agentList = (allAgents && allAgents.length > 0) ? allAgents : (window.STATIC_AGENTS || []);
+  const agent = agentList.find(a => a.id === agentId);
+  if (!agent) return;
+  window.openEnquiryModal(agent.id, destId, agent.name, agent.agency_name, agent.badge);
+};
+
 window.openEnquiryModal = function(agentId, destId, agentName, agencyName, badge) {
   const modal = document.getElementById("enquiry-modal");
   const preview = document.getElementById("modal-agent-preview");
-  
+
   document.getElementById("enq-agent-id").value = agentId;
   document.getElementById("enq-dest-id").value = destId || "all";
-  document.getElementById("modal-agent-name").textContent = `Connect with ${agentName}`;
+  document.getElementById("modal-agent-name").textContent = `Message ${agentName}`;
 
   preview.innerHTML = `
-    <strong>${agentName}</strong> (${agencyName})<br>
-    <span style="color:#0284C7; font-weight:600;">🛡️ ${badge}</span>
+    <strong>${escapeHtml(agentName)}</strong> • ${escapeHtml(agencyName)}<br>
+    <span style="color:var(--teal); font-weight:600; font-size:12px;">${escapeHtml(badge)}</span>
   `;
 
   modal.style.display = "flex";

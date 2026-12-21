@@ -2,362 +2,490 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>BharatYatra AI - India Tourism & Local Guides</title>
-  <meta name="theme-color" content="#FF6B35">
-  <meta name="description" content="AI-Powered Destination Discovery & Verified Local Tourist Guides Across Incredible India">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Travel Hub — India Adventure Trips &amp; Verified Local Guides</title>
+  <meta name="theme-color" content="#D94E28">
+  <meta name="description" content="Travel Hub connects travelers with curated India adventure routes and verified local guides with zero middleman fees.">
+  <link rel="icon" type="image/svg+xml" href="./logo.svg">
   <link rel="stylesheet" href="./styles.css">
   <link rel="manifest" href="./manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 
-  <!-- Outer wrapper with desktop mobile device frame support -->
-  <div class="device-container">
-    <div class="mobile-frame">
-      
-      <!-- Status bar simulation -->
-      <div class="status-bar">
-        <span class="status-time" id="status-time">09:41</span>
-        <div class="status-icons">
-          <span>📶</span>
-          <span>5G</span>
-          <span>🔋 98%</span>
-        </div>
-      </div>
-
-      <!-- App Header -->
-      <header class="app-header">
-        <div class="header-brand">
-          <div class="brand-icon">🇮🇳</div>
-          <div>
-            <h1 class="brand-title">BharatYatra <span class="ai-badge">AI</span></h1>
-            <p class="brand-subtitle">Smart Tourism & Verified Local Guides</p>
+  <div class="app-shell">
+    <!-- Sticky Top Navigation Bar -->
+    <header class="top-header">
+      <div class="header-inner">
+        <a href="#top" class="brand-link" id="brand-home-link">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="travelHubNavGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#E55B34"/>
+                  <stop offset="100%" stop-color="#B93815"/>
+                </linearGradient>
+              </defs>
+              <rect width="64" height="64" rx="16" fill="url(#travelHubNavGrad)"/>
+              <circle cx="44" cy="20" r="5" fill="#FDE68A"/>
+              <path d="M13 46L26.5 23.5L35 37L41.5 28.5L51 46H13Z" fill="#FFFFFF" fill-opacity="0.95"/>
+              <path d="M27.5 46C31.5 41 34 39.5 36.5 36.5C38.5 34 39.5 31.5 41.5 28.5" stroke="#B93815" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
           </div>
-        </div>
+          <div class="brand-text">
+            <span class="brand-name">Travel <span class="brand-dot">Hub</span></span>
+            <span class="brand-tag">Adventure India</span>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation Tabs -->
+        <nav class="desktop-nav" aria-label="Primary navigation">
+          <button class="desktop-nav-item active" data-target="tab-planner">Plan Trip</button>
+          <button class="desktop-nav-item" data-target="tab-explore">Explore</button>
+          <button class="desktop-nav-item" data-target="tab-agents">Local Guides</button>
+          <button class="desktop-nav-item" data-target="tab-tips">Travel Guide</button>
+        </nav>
+
         <div class="header-actions">
-          <button class="leads-btn" id="leads-toggle-btn" title="View Captured Leads">
-            <span>📋 Leads</span>
+          <button class="enquiries-btn" id="leads-toggle-btn" title="View Your Trip Enquiries">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            <span class="enquiries-label">Enquiries</span>
             <span class="leads-count-pill" id="header-leads-count">0</span>
           </button>
-          <button class="settings-btn" id="api-key-toggle-btn" title="AI Settings">⚙️</button>
-        </div>
-      </header>
-
-      <!-- Dynamic Platform Stats Ticker Bar -->
-      <div class="platform-stats-bar" id="platform-stats-bar">
-        <span>🇮🇳 <strong id="stat-dest-count">12</strong> Destinations</span>
-        <span class="dot">•</span>
-        <span>🛡️ <strong id="stat-agent-count">21+</strong> Verified Guides</span>
-        <span class="dot">•</span>
-        <span>💬 100% Direct WhatsApp</span>
-      </div>
-
-      <!-- Optional API Key Drawer/Modal -->
-      <div class="api-key-banner" id="api-key-banner" style="display: none;">
-        <div class="api-key-content">
-          <label for="user-gemini-key">Custom Gemini API Key (Optional):</label>
-          <div class="input-row">
-            <input type="password" id="user-gemini-key" placeholder="AIzaSy... (leave blank for local AI engine)">
-            <button id="save-key-btn" class="btn-sm">Save</button>
-          </div>
-          <p class="key-hint">Without a key, BharatYatra's built-in India Tourism AI heuristic engine runs instantly.</p>
+          <button class="icon-btn" id="api-key-toggle-btn" title="Planner Preferences" aria-label="Preferences">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+          </button>
         </div>
       </div>
+    </header>
 
-      <!-- Main Scrollable App Content -->
-      <main class="app-body" id="app-body">
-        
-        <!-- ================= TAB 1: AI TRIP PLANNER ================= -->
-        <section id="tab-planner" class="tab-view active">
-          
-          <!-- Hero Banner -->
-          <div class="hero-card">
-            <div class="hero-badge">✨ AI Destination Matcher</div>
-            <h2 class="hero-title">Where in India should you explore next?</h2>
-            <p class="hero-desc">Tell our AI your budget, travel style, and companions. We'll match the perfect place & connect you with certified local guides.</p>
+    <!-- Main Content Area -->
+    <main class="main-content" id="app-body">
+
+      <!-- ================= TAB 1: TRIP PLANNER ================= -->
+      <section id="tab-planner" class="tab-view active">
+
+        <!-- Editorial Photographic Hero -->
+        <div class="hero-banner">
+          <div class="hero-overlay"></div>
+          <div class="hero-content">
+            <div class="hero-kicker">Verified Local Experts Across India</div>
+            <h1 class="hero-title">Discover incredible places, guided by locals.</h1>
+            <p class="hero-desc">Build a personalized day-by-day India itinerary and connect directly with licensed local guides on WhatsApp — with zero middleman fees.</p>
+            <div class="hero-stats">
+              <div class="hero-stat">
+                <strong id="stat-dest-count">12</strong>
+                <span>Curated Regions</span>
+              </div>
+              <div class="hero-stat-divider"></div>
+              <div class="hero-stat">
+                <strong id="stat-agent-count">21+</strong>
+                <span>Certified Guides</span>
+              </div>
+              <div class="hero-stat-divider"></div>
+              <div class="hero-stat">
+                <strong>0%</strong>
+                <span>Platform Markup</span>
+              </div>
+            </div>
           </div>
+        </div>
 
-          <!-- Quick Prompts / Pills -->
-          <div class="quick-chips">
-            <span class="chip active" data-vibe="mountains" data-comp="couple" data-budget="moderate" data-days="5">❄️ Snow & Hills</span>
-            <span class="chip" data-vibe="nature" data-comp="family" data-budget="luxury" data-days="6">🌴 Kerala Backwaters</span>
-            <span class="chip" data-vibe="mountains" data-comp="couple" data-budget="luxury" data-days="6">🏔️ Kashmir Valley</span>
-            <span class="chip" data-vibe="beaches" data-comp="couple" data-budget="luxury" data-days="5">🤿 Andaman Scuba</span>
-            <span class="chip" data-vibe="heritage" data-comp="friends" data-budget="moderate" data-days="4">🐫 Thar Desert</span>
-            <span class="chip" data-vibe="heritage" data-comp="couple" data-budget="moderate" data-days="5">🏰 Royal Palaces</span>
-            <span class="chip" data-vibe="spiritual" data-comp="solo" data-budget="budget" data-days="4">🕉️ Sacred Ganga</span>
-            <span class="chip" data-vibe="beaches" data-comp="friends" data-budget="moderate" data-days="4">🏖️ Goa Coast</span>
-            <span class="chip" data-vibe="northeast" data-comp="friends" data-budget="moderate" data-days="6">☁️ Meghalaya Clouds</span>
-          </div>
+        <!-- Quick Theme Chips -->
+        <div class="section-label-row">
+          <span class="section-kicker">Popular getaways</span>
+        </div>
+        <div class="quick-chips" role="list">
+          <button class="chip active" data-vibe="mountains" data-comp="couple" data-budget="moderate" data-days="5">Snow &amp; Hills</button>
+          <button class="chip" data-vibe="nature" data-comp="family" data-budget="luxury" data-days="6">Kerala Backwaters</button>
+          <button class="chip" data-vibe="mountains" data-comp="couple" data-budget="luxury" data-days="6">Kashmir Valley</button>
+          <button class="chip" data-vibe="beaches" data-comp="couple" data-budget="luxury" data-days="5">Andaman Islands</button>
+          <button class="chip" data-vibe="heritage" data-comp="friends" data-budget="moderate" data-days="4">Thar Desert</button>
+          <button class="chip" data-vibe="heritage" data-comp="couple" data-budget="moderate" data-days="5">Royal Rajasthan</button>
+          <button class="chip" data-vibe="spiritual" data-comp="solo" data-budget="budget" data-days="4">Varanasi Ghats</button>
+          <button class="chip" data-vibe="beaches" data-comp="friends" data-budget="moderate" data-days="4">Goa Coast</button>
+          <button class="chip" data-vibe="northeast" data-comp="friends" data-budget="moderate" data-days="6">Meghalaya Clouds</button>
+        </div>
 
-          <!-- Interactive AI Preferences Form -->
-          <div class="planner-form-card">
+        <!-- Trip Search & Preferences Bar -->
+        <div class="planner-form-card">
+          <div class="planner-grid">
+            <div class="form-group planner-prompt-group">
+              <label for="ai-custom-prompt">Where or what kind of trip are you looking for?</label>
+              <div class="input-with-icon">
+                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="ai-custom-prompt" placeholder="e.g., Quiet tea estates in Munnar, snow in Kashmir, camel safari..." class="form-input has-icon">
+              </div>
+            </div>
+
             <div class="form-group">
-              <label>Custom Travel Prompt (Optional):</label>
-              <input type="text" id="ai-custom-prompt" placeholder="e.g., Peaceful romantic escape with tea estates and good food..." class="form-input">
+              <label for="ai-vibe">Travel Style</label>
+              <select id="ai-vibe" class="form-select">
+                <option value="any">Curated Mix</option>
+                <option value="mountains">Mountains &amp; Snow</option>
+                <option value="nature">Nature &amp; Tea Estates</option>
+                <option value="heritage">Heritage &amp; Palaces</option>
+                <option value="spiritual">Spiritual &amp; Culture</option>
+                <option value="beaches">Beaches &amp; Islands</option>
+                <option value="northeast">Northeast &amp; Waterfalls</option>
+              </select>
             </div>
 
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label>Vibe / Category:</label>
-                <select id="ai-vibe" class="form-select">
-                  <option value="any">✨ Surprise Me</option>
-                  <option value="mountains">🏔️ Mountains & Snow</option>
-                  <option value="nature">🌿 Nature & Tea Gardens</option>
-                  <option value="heritage">👑 Heritage & Royal Forts</option>
-                  <option value="spiritual">🕉️ Spiritual & Sacred</option>
-                  <option value="beaches">🏖️ Beaches & Coastal</option>
-                  <option value="northeast">☁️ Northeast & Waterfalls</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label>Traveling With:</label>
-                <select id="ai-companions" class="form-select">
-                  <option value="couple">👩‍❤️‍👨 Couple / Honeymoon</option>
-                  <option value="family">👨‍👩‍👧‍👦 Family</option>
-                  <option value="friends">🎒 Friends Group</option>
-                  <option value="solo">🚶 Solo Explorer</option>
-                </select>
-              </div>
+            <div class="form-group">
+              <label for="ai-companions">Travelers</label>
+              <select id="ai-companions" class="form-select">
+                <option value="couple">Couple</option>
+                <option value="family">Family</option>
+                <option value="friends">Friends Group</option>
+                <option value="solo">Solo Traveler</option>
+              </select>
             </div>
 
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label>Budget Level:</label>
-                <select id="ai-budget" class="form-select">
-                  <option value="budget">💰 Budget (₹10k - ₹20k)</option>
-                  <option value="moderate" selected>💳 Moderate (₹20k - ₹40k)</option>
-                  <option value="luxury">💎 Luxury / Heritage (₹40k+)</option>
-                </select>
-              </div>
+            <div class="form-group">
+              <label for="ai-budget">Comfort Tier</label>
+              <select id="ai-budget" class="form-select">
+                <option value="budget">Value (₹10k – ₹20k)</option>
+                <option value="moderate" selected>Comfort (₹20k – ₹40k)</option>
+                <option value="luxury">Luxury (₹40k+)</option>
+              </select>
+            </div>
 
-              <div class="form-group">
-                <label>Duration:</label>
-                <div class="duration-control">
-                  <input type="range" id="ai-duration" min="2" max="10" value="4" class="range-slider">
-                  <span id="duration-val" class="duration-label">4 Days</span>
-                </div>
+            <div class="form-group">
+              <label for="ai-duration">Duration</label>
+              <div class="duration-control">
+                <input type="range" id="ai-duration" min="2" max="10" value="4" class="range-slider">
+                <span id="duration-val" class="duration-label">4 Days</span>
               </div>
             </div>
 
-            <button id="find-destinations-btn" class="btn-primary">
-              <span class="btn-icon">⚡</span> Suggest Best Place & Local Agents
-            </button>
+            <div class="form-group planner-submit-group">
+              <label class="sr-only-desktop" aria-hidden="true">&nbsp;</label>
+              <button id="find-destinations-btn" class="btn-primary">
+                <span>Plan My Trip</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Trip Results Container -->
+        <div id="ai-results-area" class="results-area" style="display: none;">
+
+          <div class="results-top-bar">
+            <div>
+              <span class="match-tag" id="ai-engine-pill">Top Recommended Match</span>
+            </div>
           </div>
 
-          <!-- AI Results Container -->
-          <div id="ai-results-area" class="results-area" style="display: none;">
-            
-            <div class="results-header">
-              <div class="ai-status-pill" id="ai-engine-pill">AI Engine: Processing...</div>
-            </div>
+          <div class="results-layout">
+            <!-- Main Column: Destination + Itinerary -->
+            <div class="results-main-col">
+              <article class="recommendation-card" id="primary-dest-card">
+                <div class="card-img-wrapper">
+                  <img id="primary-dest-img" src="" alt="Destination">
+                  <div class="card-img-scrim"></div>
+                  <div class="card-img-caption">
+                    <span class="dest-badge" id="primary-dest-badge">Best Match</span>
+                    <div class="dest-region-tag" id="primary-dest-region">Himachal Pradesh • North India</div>
+                    <h2 class="dest-title" id="primary-dest-name">Manali &amp; Solang Valley</h2>
+                  </div>
+                </div>
 
-            <!-- Narrative Card -->
-            <div class="ai-narrative-box" id="ai-narrative-text"></div>
+                <div class="card-content">
+                  <p class="dest-tagline" id="primary-dest-tagline"></p>
 
-            <!-- Primary Recommended Destination Card -->
-            <div class="recommendation-card" id="primary-dest-card">
-              <div class="card-img-wrapper">
-                <img id="primary-dest-img" src="" alt="Destination">
-                <span class="dest-badge" id="primary-dest-badge">Best Match</span>
-              </div>
-              <div class="card-content">
-                <div class="dest-region-tag" id="primary-dest-region">Himachal Pradesh • North India</div>
-                <h3 class="dest-title" id="primary-dest-name">Manali & Solang Valley</h3>
-                <p class="dest-tagline" id="primary-dest-tagline"></p>
+                  <!-- Editorial summary -->
+                  <div class="trip-summary-note" id="ai-narrative-text"></div>
 
-                <div class="dest-meta-row">
-                  <div class="meta-item">
-                    <span class="meta-icon">🗓️</span>
-                    <div>
-                      <small>Best Season</small>
-                      <strong id="primary-dest-season">Oct - Jun</strong>
+                  <div class="dest-meta-row">
+                    <div class="meta-item">
+                      <span class="meta-icon-box">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                          <line x1="16" y1="2" x2="16" y2="6"></line>
+                          <line x1="8" y1="2" x2="8" y2="6"></line>
+                          <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                      </span>
+                      <div>
+                        <small>Best Time to Visit</small>
+                        <strong id="primary-dest-season">Oct - Jun</strong>
+                      </div>
+                    </div>
+                    <div class="meta-item">
+                      <span class="meta-icon-box">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M6 3h12"></path>
+                          <path d="M6 8h12"></path>
+                          <path d="m6 13 8.5 8"></path>
+                          <path d="M6 13h3"></path>
+                          <path d="M9 13c6.667 0 6.667-10 0-10"></path>
+                        </svg>
+                      </span>
+                      <div>
+                        <small>Typical Budget</small>
+                        <strong id="primary-dest-budget">₹18,000 - ₹35,000</strong>
+                      </div>
                     </div>
                   </div>
-                  <div class="meta-item">
-                    <span class="meta-icon">💰</span>
-                    <div>
-                      <small>Est. Budget</small>
-                      <strong id="primary-dest-budget">₹18,000 - ₹35,000</strong>
+
+                  <!-- Highlights -->
+                  <div class="highlights-container" id="primary-dest-highlights"></div>
+
+                  <!-- Day-by-Day Itinerary -->
+                  <div class="itinerary-section">
+                    <div class="itinerary-header">
+                      <h3>Day-by-Day Itinerary</h3>
+                      <div class="itinerary-actions-inline">
+                        <button class="btn-action-sm" id="btn-copy-itinerary">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                          </svg>
+                          <span>Copy for WhatsApp</span>
+                        </button>
+                        <button class="btn-action-sm" id="btn-print-itinerary">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                            <rect x="6" y="14" width="12" height="8"></rect>
+                          </svg>
+                          <span>Print / PDF</span>
+                        </button>
+                      </div>
                     </div>
+                    <div class="itinerary-list" id="itinerary-list"></div>
                   </div>
                 </div>
+              </article>
+            </div>
 
-                <!-- Highlights Chips -->
-                <div class="highlights-container" id="primary-dest-highlights"></div>
-
-                <!-- Itinerary Accordion -->
-                <div class="itinerary-section">
-                  <div class="itinerary-header">
-                    <h4>🗓️ Suggested Day-by-Day Itinerary</h4>
-                    <span class="toggle-itinerary-icon">▼</span>
+            <!-- Side Column: Budget Breakdown + Local Guides -->
+            <aside class="results-side-col">
+              <!-- Cost Breakdown Card -->
+              <div class="cost-breakdown-card" id="cost-breakdown-card">
+                <div class="cost-header">
+                  <div>
+                    <h3>Estimated Trip Cost</h3>
+                    <span class="cost-subtitle" id="cost-travelers-label">For 2 travelers</span>
                   </div>
-                  <div class="itinerary-list" id="itinerary-list"></div>
-                  
-                  <!-- Itinerary Action Buttons -->
-                  <div class="itinerary-actions-row">
-                    <button class="btn-action-sm" id="btn-copy-itinerary">
-                      <span>📋</span> Copy WhatsApp Summary
-                    </button>
-                    <button class="btn-action-sm" id="btn-print-itinerary">
-                      <span>🖨️</span> Save / Print Plan
-                    </button>
-                  </div>
+                  <span class="cost-total-badge" id="cost-total-badge">₹28,000</span>
                 </div>
-
-                <!-- Estimated Cost Breakdown Card -->
-                <div class="cost-breakdown-card" id="cost-breakdown-card">
-                  <div class="cost-header">
-                    <h4>💰 Estimated Trip Cost Breakdown</h4>
-                    <span class="cost-total-badge" id="cost-total-badge">₹28,000 Total</span>
-                  </div>
-                  <div class="cost-items-grid" id="cost-items-grid">
-                    <!-- Populated dynamically based on duration and travelers -->
-                  </div>
-                  <div class="cost-disclaimer">⚡ Transparent estimates without middleman commissions. Confirm directly with your local agent.</div>
+                <div class="cost-items-list" id="cost-items-grid">
+                  <!-- Populated dynamically -->
                 </div>
-
-                <!-- Verified Agents for this Destination -->
-                <div class="agents-section">
-                  <div class="agents-header">
-                    <h4>🤝 Top Verified Local Agents in this Area</h4>
-                    <span class="badge-count" id="agent-count-badge">3 Available</span>
-                  </div>
-                  <p class="agents-subtext">Directly connect with certified guides & local tour operators for transparent rates.</p>
-                  <div class="agents-list" id="recommended-agents-list"></div>
+                <div class="cost-disclaimer">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                  </svg>
+                  <span>0% platform fee. Confirm exact rates directly with your local guide.</span>
                 </div>
-
               </div>
-            </div>
 
-            <!-- Alternative Destinations -->
-            <div class="alternatives-section" id="alternatives-wrapper">
-              <h4 class="subhead">✨ Alternative Destinations You Might Love</h4>
-              <div class="alternatives-grid" id="alternatives-grid"></div>
-            </div>
-
-          </div>
-        </section>
-
-        <!-- ================= TAB 2: EXPLORE INDIA ================= -->
-        <section id="tab-explore" class="tab-view">
-          <div class="view-header">
-            <h2>Explore Incredible India</h2>
-            <p>Hand-picked top destinations with verified local guide networks</p>
-          </div>
-
-          <!-- Category Filter Scroll -->
-          <div class="filter-scroll">
-            <button class="filter-pill active" data-cat="all">All</button>
-            <button class="filter-pill" data-cat="mountains">🏔️ Mountains</button>
-            <button class="filter-pill" data-cat="nature">🌿 Nature & Tea</button>
-            <button class="filter-pill" data-cat="heritage">👑 Heritage</button>
-            <button class="filter-pill" data-cat="spiritual">🕉️ Spiritual</button>
-            <button class="filter-pill" data-cat="beaches">🏖️ Beaches</button>
-            <button class="filter-pill" data-cat="northeast">☁️ Northeast</button>
-          </div>
-
-          <div class="destinations-grid" id="all-destinations-grid">
-            <!-- Dynamically populated -->
-          </div>
-        </section>
-
-        <!-- ================= TAB 3: VERIFIED AGENTS ================= -->
-        <section id="tab-agents" class="tab-view">
-          <div class="view-header">
-            <h2>Verified Local Agents</h2>
-            <p>Govt-certified guides, trek leaders & authentic travel planners</p>
-          </div>
-
-          <div class="search-filter-box">
-            <input type="text" id="agent-search-input" placeholder="Search by name, state, or specialty (e.g., Manali, Houseboat, Trek)..." class="form-input">
-          </div>
-
-          <div class="trust-banner">
-            <div class="trust-item">
-              <span class="trust-icon">🛡️</span>
-              <div>
-                <strong>100% Verified Identities</strong>
-                <small>Local government & tourism department registered</small>
+              <!-- Recommended Local Guides -->
+              <div class="agents-section">
+                <div class="agents-header">
+                  <h3>Verified Local Guides</h3>
+                  <span class="badge-count" id="agent-count-badge">3 Available</span>
+                </div>
+                <p class="agents-subtext">Licensed guides &amp; regional specialists for this route.</p>
+                <div class="agents-list" id="recommended-agents-list"></div>
               </div>
-            </div>
-            <div class="trust-item">
-              <span class="trust-icon">💬</span>
-              <div>
-                <strong>Direct WhatsApp & Call</strong>
-                <small>No middleman platform commissions</small>
-              </div>
-            </div>
+            </aside>
           </div>
 
-          <div class="agents-full-list" id="all-agents-list">
-            <!-- Dynamically populated -->
-          </div>
-        </section>
-
-        <!-- ================= TAB 4: ABOUT & TIPS ================= -->
-        <section id="tab-tips" class="tab-view">
-          <div class="view-header">
-            <h2>India Travel Smart Guide</h2>
-            <p>Essential advice for seamless journeys across India</p>
+          <!-- Alternative Destinations -->
+          <div class="alternatives-section" id="alternatives-wrapper">
+            <h3 class="subhead">More Destinations You Might Like</h3>
+            <div class="alternatives-grid" id="alternatives-grid"></div>
           </div>
 
-          <div class="tips-accordion">
-            <div class="tip-card">
-              <h3>🧭 How does BharatYatra AI work?</h3>
-              <p>BharatYatra AI uses Google Gemini models and deep Indian tourism knowledge to match your travel party (family, couple, friends, solo), season, and budget to the best destinations in India, and pairs you directly with licensed local guides.</p>
-            </div>
+        </div>
+      </section>
 
-            <div class="tip-card">
-              <h3>🛡️ Why book with verified local agents?</h3>
-              <p>Local guides know hidden scenic spots, local festivals, authentic food joints, and safe driving routes. Booking locally supports native communities and avoids paying 20-30% middleman markups.</p>
-            </div>
+      <!-- ================= TAB 2: EXPLORE INDIA ================= -->
+      <section id="tab-explore" class="tab-view">
+        <div class="view-header">
+          <h2>Explore Destinations</h2>
+          <p>Handpicked regions across India with verified local guides</p>
+        </div>
 
-            <div class="tip-card">
-              <h3>📱 How to install this on your phone</h3>
-              <p>Open this URL on your phone's browser (Safari or Chrome), tap the browser Share / Menu icon, and select <strong>"Add to Home Screen"</strong>. It installs as a full-screen mobile app!</p>
+        <div class="filter-scroll">
+          <button class="filter-pill active" data-cat="all">All Places</button>
+          <button class="filter-pill" data-cat="mountains">Mountains</button>
+          <button class="filter-pill" data-cat="nature">Nature &amp; Tea</button>
+          <button class="filter-pill" data-cat="heritage">Heritage</button>
+          <button class="filter-pill" data-cat="spiritual">Spiritual</button>
+          <button class="filter-pill" data-cat="beaches">Beaches</button>
+          <button class="filter-pill" data-cat="northeast">Northeast</button>
+        </div>
+
+        <div class="destinations-grid" id="all-destinations-grid">
+          <!-- Dynamically populated -->
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: LOCAL GUIDES ================= -->
+      <section id="tab-agents" class="tab-view">
+        <div class="view-header">
+          <h2>Verified Local Guides</h2>
+          <p>Government-registered guides, trek leaders, and regional travel specialists</p>
+        </div>
+
+        <div class="search-filter-box">
+          <div class="input-with-icon">
+            <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="agent-search-input" placeholder="Search by name, destination, state, or specialty..." class="form-input has-icon">
+          </div>
+        </div>
+
+        <div class="trust-banner">
+          <div class="trust-item">
+            <div class="trust-icon-box">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <polyline points="9 12 11 14 15 10"></polyline>
+              </svg>
+            </div>
+            <div>
+              <strong>Licensed &amp; Verified</strong>
+              <small>Registered with state tourism boards &amp; local bodies</small>
             </div>
           </div>
-        </section>
+          <div class="trust-item">
+            <div class="trust-icon-box">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+            <div>
+              <strong>Direct WhatsApp Booking</strong>
+              <small>Zero middleman markups or hidden platform commissions</small>
+            </div>
+          </div>
+        </div>
 
-      </main>
+        <div class="agents-full-list" id="all-agents-list">
+          <!-- Dynamically populated -->
+        </div>
+      </section>
 
-      <!-- Bottom Navigation Bar -->
-      <nav class="bottom-nav">
-        <button class="nav-item active" data-target="tab-planner">
-          <span class="nav-icon">🤖</span>
-          <span class="nav-label">AI Matcher</span>
-        </button>
-        <button class="nav-item" data-target="tab-explore">
-          <span class="nav-icon">🗺️</span>
-          <span class="nav-label">Explore</span>
-        </button>
-        <button class="nav-item" data-target="tab-agents">
-          <span class="nav-icon">🤝</span>
-          <span class="nav-label">Agents</span>
-        </button>
-        <button class="nav-item" data-target="tab-tips">
-          <span class="nav-icon">💡</span>
-          <span class="nav-label">Tips</span>
-        </button>
-      </nav>
+      <!-- ================= TAB 4: TRAVEL GUIDE & TIPS ================= -->
+      <section id="tab-tips" class="tab-view">
+        <div class="view-header">
+          <h2>Traveler Guide</h2>
+          <p>How Travel Hub works and tips for smooth adventure travel across India</p>
+        </div>
 
-    </div>
+        <div class="tips-grid">
+          <div class="tip-card">
+            <div class="tip-icon-box">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+              </svg>
+            </div>
+            <h3>Tailored Routes in Seconds</h3>
+            <p>Pick your travel style, group size, budget tier, and trip duration to get a practical day-by-day itinerary with seasonal timing and estimated local costs.</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon-box">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+            </div>
+            <h3>Direct Local Pricing</h3>
+            <p>Traditional portals often add 20–30% aggregator commissions. On Travel Hub, you speak directly with licensed local guides and operators over WhatsApp.</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon-box">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+              </svg>
+            </div>
+            <h3>Works Offline on the Road</h3>
+            <p>Save this web app to your phone home screen via Safari or Chrome ("Add to Home Screen") to access your destinations and saved enquiries even in low-network mountain areas.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+      <button class="nav-item active" data-target="tab-planner">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+        </svg>
+        <span class="nav-label">Plan</span>
+      </button>
+      <button class="nav-item" data-target="tab-explore">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+          <line x1="8" y1="2" x2="8" y2="18"></line>
+          <line x1="16" y1="6" x2="16" y2="22"></line>
+        </svg>
+        <span class="nav-label">Explore</span>
+      </button>
+      <button class="nav-item" data-target="tab-agents">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        <span class="nav-label">Guides</span>
+      </button>
+      <button class="nav-item" data-target="tab-tips">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="16" x2="12" y2="12"></line>
+          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+        </svg>
+        <span class="nav-label">Guide</span>
+      </button>
+    </nav>
   </div>
 
-  <!-- Enquiry / Contact Modal -->
+  <!-- Enquiry Modal -->
   <div class="modal-overlay" id="enquiry-modal" style="display: none;">
     <div class="modal-sheet">
       <div class="modal-drag-bar"></div>
       <div class="modal-header">
-        <h3 id="modal-agent-name">Contact Local Agent</h3>
-        <button class="close-modal-btn" id="close-modal-btn">&times;</button>
+        <h3 id="modal-agent-name">Message Local Guide</h3>
+        <button class="close-modal-btn" id="close-modal-btn" aria-label="Close">&times;</button>
       </div>
-      
+
       <div class="modal-agent-preview" id="modal-agent-preview"></div>
 
       <form id="enquiry-form" class="modal-form">
@@ -365,62 +493,87 @@
         <input type="hidden" id="enq-dest-id">
 
         <div class="form-group">
-          <label>Your Name *</label>
+          <label for="enq-name">Your Name *</label>
           <input type="text" id="enq-name" required placeholder="e.g., Rohit Sharma" class="form-input">
         </div>
 
         <div class="form-group">
-          <label>Phone / WhatsApp Number *</label>
+          <label for="enq-phone">WhatsApp / Phone Number *</label>
           <input type="tel" id="enq-phone" required placeholder="e.g., +91 9876543210" class="form-input">
         </div>
 
         <div class="form-grid-2">
           <div class="form-group">
-            <label>Travel Date</label>
+            <label for="enq-date">Travel Date</label>
             <input type="date" id="enq-date" class="form-input">
           </div>
           <div class="form-group">
-            <label>Travelers</label>
+            <label for="enq-travelers">Travelers</label>
             <input type="number" id="enq-travelers" value="2" min="1" max="20" class="form-input">
           </div>
         </div>
 
         <div class="form-group">
-          <label>Special Requests or Requirements</label>
-          <textarea id="enq-notes" rows="2" placeholder="e.g., Need private AC cab, senior citizen friendly, snow adventure..." class="form-input"></textarea>
+          <label for="enq-notes">Trip Notes or Special Requests</label>
+          <textarea id="enq-notes" rows="2" placeholder="e.g., Private AC cab, family-friendly hotels, local food tour..." class="form-input"></textarea>
         </div>
 
         <div class="modal-actions">
           <button type="submit" class="btn-whatsapp">
-            <span>💬</span> Send Enquiry via WhatsApp
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+            </svg>
+            <span>Continue to WhatsApp</span>
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Real-Time Leads & Bookings Drawer / Modal -->
+  <!-- Enquiries History Modal -->
   <div class="modal-overlay" id="leads-modal" style="display: none;">
     <div class="modal-sheet">
       <div class="modal-drag-bar"></div>
       <div class="modal-header">
         <div>
-          <h3>📋 Live Captured Leads & Enquiries</h3>
-          <p style="font-size:11px; color:#64748B; margin-top:2px;">Saved persistently in SQLite database</p>
+          <h3>Your Trip Enquiries</h3>
+          <p class="modal-subtitle">Recent requests sent to local guides</p>
         </div>
-        <button class="close-modal-btn" id="close-leads-btn">&times;</button>
+        <button class="close-modal-btn" id="close-leads-btn" aria-label="Close">&times;</button>
       </div>
 
       <div class="leads-modal-body" id="leads-modal-body">
         <div class="leads-list" id="leads-list-container">
-          <!-- Dynamically populated from /api/enquiries -->
+          <!-- Dynamically populated -->
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Toast Notification Box -->
-  <div class="toast" id="toast-notification">Notification message</div>
+  <!-- Preferences Modal (Optional Gemini Key) -->
+  <div class="modal-overlay" id="settings-modal" style="display: none;">
+    <div class="modal-sheet modal-sheet-sm">
+      <div class="modal-drag-bar"></div>
+      <div class="modal-header">
+        <div>
+          <h3>Planner Preferences</h3>
+          <p class="modal-subtitle">Optional custom API configuration</p>
+        </div>
+        <button class="close-modal-btn" id="close-settings-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-form">
+        <div class="form-group">
+          <label for="user-gemini-key">Custom Gemini API Key (Optional)</label>
+          <input type="password" id="user-gemini-key" placeholder="AIzaSy... (leave blank for built-in planner)" class="form-input">
+          <p class="key-hint">Saved only in your browser. When blank, Travel Hub uses the built-in regional planner.</p>
+        </div>
+        <button id="save-key-btn" class="btn-primary">Save Preferences</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast-notification" role="status" aria-live="polite"></div>
 
   <script src="./static_data.js"></script>
   <script src="./app.js"></script>

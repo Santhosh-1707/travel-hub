@@ -2,6 +2,7 @@
 
 const API_BASE = window.location.origin;
 const USER_TOKEN_KEY = "travelhub_user_token";
+const PENDING_BOOKING_KEY = "travelhub_pending_booking";
 let currentCustomKey = localStorage.getItem("bharatyatra_gemini_key") || "";
 let userToken = localStorage.getItem(USER_TOKEN_KEY) || "";
 let currentUser = null;
@@ -165,6 +166,11 @@ function initUserAuth() {
 
   if (authBtn) {
     authBtn.addEventListener("click", () => {
+      if (!currentUser) {
+        sessionStorage.removeItem(PENDING_BOOKING_KEY);
+        window.location.href = "./auth.html";
+        return;
+      }
       pendingBookingContext = null;
       openUserAuthModal();
     });
@@ -362,6 +368,19 @@ async function restoreUserSession() {
       currentUser = data.user;
       updateUserAuthUI();
       await syncUserBookingCount();
+
+      const pendingRaw = sessionStorage.getItem(PENDING_BOOKING_KEY);
+      if (pendingRaw) {
+        sessionStorage.removeItem(PENDING_BOOKING_KEY);
+        try {
+          const ctx = JSON.parse(pendingRaw);
+          if (ctx && ctx.agentId) {
+            window.openEnquiryModal(ctx.agentId, ctx.destId, ctx.agentName, ctx.agencyName, ctx.badge);
+          }
+        } catch (err) {
+          // Ignore invalid pending booking
+        }
+      }
     } else {
       localStorage.removeItem(USER_TOKEN_KEY);
       userToken = "";
@@ -1123,8 +1142,15 @@ window.openEnquiryModalFromBtn = function(btnEl) {
 
 window.openEnquiryModal = function(agentId, destId, agentName, agencyName, badge) {
   if (!currentUser) {
-    pendingBookingContext = { agentId, destId, agentName, agencyName, badge };
-    openUserAuthModal(`Sign in or create an account to book with ${agentName}`);
+    try {
+      sessionStorage.setItem(
+        PENDING_BOOKING_KEY,
+        JSON.stringify({ agentId, destId, agentName, agencyName, badge })
+      );
+    } catch (err) {
+      // Ignore storage quota error
+    }
+    window.location.href = "./auth.html?mode=register";
     return;
   }
 

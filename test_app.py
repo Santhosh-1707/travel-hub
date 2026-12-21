@@ -170,6 +170,10 @@ def run_tests():
     print(f"✓ [9/10] Agent Lead Pipeline Passed: {created_enq_id} scoped & updated to Contacted")
 
     # 10. Test Traveler (User) Account Register, Login, Authenticated Booking & Live Status Sync
+    login_page = client.get("/login")
+    assert login_page.status_code == 200
+    assert "auth-slider-tabs" in login_page.text
+
     import uuid as _uuid
     test_email = f"traveler_{_uuid.uuid4().hex[:6]}@example.com"
     u_reg = client.post("/api/user/register", json={

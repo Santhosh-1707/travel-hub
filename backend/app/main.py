@@ -445,6 +445,16 @@ def serve_agent_portal():
     raise HTTPException(status_code=404, detail="Agent portal not found")
 
 
+@app.get("/login")
+@app.get("/signup")
+@app.get("/auth.html")
+def serve_user_auth_page():
+    auth_file = os.path.join(frontend_dir, "auth.html")
+    if os.path.exists(auth_file):
+        return FileResponse(auth_file)
+    raise HTTPException(status_code=404, detail="Auth page not found")
+
+
 @app.get("/service-worker.js")
 def serve_service_worker():
     sw_path = os.path.join(frontend_dir, "service-worker.js")

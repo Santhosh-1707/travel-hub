@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Sign In &amp; Create Account — Travel Hub</title>
+  <meta name="theme-color" content="#0F3D3E">
+  <meta name="description" content="Sign in or create your Travel Hub traveler account to book trips with verified local guides across India.">
+  <link rel="icon" type="image/svg+xml" href="./logo.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="auth-page-body">
+
+  <div class="auth-viewport">
+    <!-- Left Animated Adventure Showcase -->
+    <aside class="auth-showcase" aria-label="Featured India destinations">
+      <div class="auth-bg-slides" id="auth-bg-slides">
+        <div class="auth-bg-slide active" style="background-image: url('https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=1400&q=80');"></div>
+        <div class="auth-bg-slide" style="background-image: url('https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=1400&q=80');"></div>
+        <div class="auth-bg-slide" style="background-image: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1400&q=80');"></div>
+        <div class="auth-bg-slide" style="background-image: url('https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=1400&q=80');"></div>
+      </div>
+
+      <div class="auth-showcase-scrim"></div>
+
+      <!-- Subtle Animated Topographic & Orb Layer -->
+      <div class="auth-ambient-layer" aria-hidden="true">
+        <div class="auth-orb auth-orb-1"></div>
+        <div class="auth-orb auth-orb-2"></div>
+        <svg class="auth-contours" viewBox="0 0 600 600" fill="none">
+          <path d="M-40 180 C120 120, 260 260, 440 170 C540 120, 620 160, 660 200" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+          <path d="M-60 250 C110 190, 270 330, 460 235 C560 185, 630 225, 680 265" stroke="rgba(255,255,255,0.09)" stroke-width="1.5"/>
+          <path d="M-20 330 C150 270, 300 390, 480 305 C575 260, 640 295, 690 335" stroke="rgba(255,255,255,0.07)" stroke-width="1.5"/>
+        </svg>
+      </div>
+
+      <div class="auth-showcase-inner">
+        <div class="auth-showcase-top">
+          <a href="./" class="auth-brand-pill">
+            <svg width="26" height="26" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="authLogoGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#E55B34"/>
+                  <stop offset="100%" stop-color="#B93815"/>
+                </linearGradient>
+              </defs>
+              <rect width="64" height="64" rx="16" fill="url(#authLogoGrad)"/>
+              <circle cx="44" cy="20" r="5" fill="#FDE68A"/>
+              <path d="M13 46L26.5 23.5L35 37L41.5 28.5L51 46H13Z" fill="#FFFFFF" fill-opacity="0.95"/>
+              <path d="M27.5 46C31.5 41 34 39.5 36.5 36.5C38.5 34 39.5 31.5 41.5 28.5" stroke="#B93815" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+            <span>Travel Hub</span>
+          </a>
+
+          <a href="./agent.html" class="auth-agent-shortcut">Agent Portal &rarr;</a>
+        </div>
+
+        <div class="auth-showcase-bottom">
+          <div class="auth-floating-badges">
+            <span class="auth-glass-pill">0% Commission</span>
+            <span class="auth-glass-pill">Verified Local Guides</span>
+            <span class="auth-glass-pill">Live Trip Tracking</span>
+          </div>
+
+          <h2 class="auth-showcase-title">Your next Indian adventure starts with a local.</h2>
+
+          <div class="auth-spot-card" id="auth-spot-card">
+            <div class="auth-spot-meta">
+              <span class="auth-spot-region" id="auth-spot-region">Jammu &amp; Kashmir</span>
+              <span class="auth-spot-guides" id="auth-spot-guides">2 Verified Guides</span>
+            </div>
+            <div class="auth-spot-name" id="auth-spot-name">Srinagar, Gulmarg &amp; Pahalgam</div>
+            <div class="auth-spot-tagline" id="auth-spot-tagline">Floating houseboats, saffron valleys, and snow-dusted gondola rides.</div>
+          </div>
+
+          <div class="auth-slide-dots" id="auth-slide-dots" aria-label="Slide controls">
+            <button type="button" class="auth-dot active" data-slide="0" aria-label="Kashmir"></button>
+            <button type="button" class="auth-dot" data-slide="1" aria-label="Munnar"></button>
+            <button type="button" class="auth-dot" data-slide="2" aria-label="Andaman"></button>
+            <button type="button" class="auth-dot" data-slide="3" aria-label="Manali"></button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Interactive Auth Panel -->
+    <main class="auth-form-panel">
+      <div class="auth-panel-top">
+        <a href="./" class="auth-back-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span>Back to Explore</span>
+        </a>
+      </div>
+
+      <div class="auth-card-shell" id="auth-card-shell">
+        <div class="auth-card-head">
+          <h1 class="auth-heading" id="auth-heading">Welcome back, traveler</h1>
+          <p class="auth-sub" id="auth-sub">Sign in to book trips with verified guides and track your booking status.</p>
+        </div>
+
+        <!-- Optional Pending Booking Banner -->
+        <div class="auth-pending-banner" id="auth-pending-banner" style="display: none;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span id="auth-pending-text">Complete sign-in to finish booking with your guide.</span>
+        </div>
+
+        <!-- Sliding Pill Switcher -->
+        <div class="auth-slider-tabs" role="tablist" data-active="login" id="auth-slider-tabs">
+          <div class="auth-slider-thumb" aria-hidden="true"></div>
+          <button type="button" class="auth-slider-btn active" data-mode="login" role="tab" aria-selected="true">Sign In</button>
+          <button type="button" class="auth-slider-btn" data-mode="register" role="tab" aria-selected="false">Create Account</button>
+        </div>
+
+        <!-- Sign In Form -->
+        <form id="page-login-form" class="auth-animated-form active">
+          <div class="auth-field">
+            <label for="page-login-ident">Email or Phone Number</label>
+            <div class="auth-input-wrap">
+              <svg class="auth-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+              <input type="text" id="page-login-ident" required placeholder="rohit@example.com or 9876543210" class="auth-input">
+            </div>
+          </div>
+
+          <div class="auth-field">
+            <label for="page-login-pass">Password</label>
+            <div class="auth-input-wrap">
+              <svg class="auth-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <input type="password" id="page-login-pass" required placeholder="Enter your password" class="auth-input has-toggle">
+              <button type="button" class="auth-eye-btn" data-toggle-pw="page-login-pass" aria-label="Show password">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div id="page-login-error" class="form-error" style="display: none;"></div>
+
+          <button type="submit" class="btn-primary auth-submit-btn" id="page-login-submit">
+            <span>Sign In to Travel Hub</span>
+          </button>
+
+          <p class="auth-switch-hint">New to Travel Hub? <button type="button" class="auth-inline-link" data-jump-mode="register">Create a free account</button></p>
+        </form>
+
+        <!-- Create Account Form -->
+        <form id="page-register-form" class="auth-animated-form" style="display: none;">
+          <div class="auth-field">
+            <label for="page-reg-name">Full Name</label>
+            <div class="auth-input-wrap">
+              <svg class="auth-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <input type="text" id="page-reg-name" required placeholder="e.g., Rohit Sharma" class="auth-input">
+            </div>
+          </div>
+
+          <div class="auth-field">
+            <label for="page-reg-email">Email Address</label>
+            <div class="auth-input-wrap">
+              <svg class="auth-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+              <input type="email" id="page-reg-email" required placeholder="rohit@example.com" class="auth-input">
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="auth-field">
+              <label for="page-reg-phone">WhatsApp / Phone</label>
+              <div class="auth-input-wrap">
+                <svg class="auth-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+                <input type="tel" id="page-reg-phone" required placeholder="+91 98XXXXXXXX" class="auth-input">
+              </div>
+            </div>
+
+            <div class="auth-field">
+              <label for="page-reg-city">Home City (Optional)</label>
+              <div class="auth-input-wrap">
+                <svg class="auth-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+                <input type="text" id="page-reg-city" placeholder="e.g., Bengaluru" class="auth-input">
+              </div>
+            </div>
+          </div>
+
+          <div class="auth-field">
+            <label for="page-reg-pass">Create Password</label>
+            <div class="auth-input-wrap">
+              <svg class="auth-input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <input type="password" id="page-reg-pass" required minlength="4" placeholder="At least 4 characters" class="auth-input has-toggle">
+              <button type="button" class="auth-eye-btn" data-toggle-pw="page-reg-pass" aria-label="Show password">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+            <div class="pw-meter">
+              <div class="pw-meter-bar" id="pw-meter-bar"></div>
+            </div>
+            <span class="pw-meter-label" id="pw-meter-label">Use 6+ characters with numbers for stronger security</span>
+          </div>
+
+          <div id="page-reg-error" class="form-error" style="display: none;"></div>
+
+          <button type="submit" class="btn-primary auth-submit-btn" id="page-reg-submit">
+            <span>Create Free Account</span>
+          </button>
+
+          <p class="auth-switch-hint">Already have an account? <button type="button" class="auth-inline-link" data-jump-mode="login">Sign in</button></p>
+        </form>
+
+        <!-- Success Animated Overlay -->
+        <div class="auth-success-state" id="auth-success-state" style="display: none;">
+          <div class="success-ring">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <polyline class="success-check-path" points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <h2 id="auth-success-title">You're signed in!</h2>
+          <p id="auth-success-desc">Taking you back to Travel Hub...</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="./auth.js"></script>
+</body>
+</html>

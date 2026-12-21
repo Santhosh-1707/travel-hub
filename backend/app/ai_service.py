@@ -3,6 +3,7 @@ import json
 from typing import Dict, Any, List
 from .models import AIRecommendationRequest, Destination, TouristAgent
 from .data import DESTINATIONS, AGENTS
+from .db import get_all_agents_records
 
 def _load_env_file():
     """Auto-load variables from .env in project root if present."""
@@ -25,6 +26,15 @@ def _load_env_file():
 _load_env_file()
 
 def get_agents_for_destination(destination_id: str) -> List[TouristAgent]:
+    try:
+        rows = get_all_agents_records(destination_id=destination_id)
+        if rows:
+            return [
+                TouristAgent(**{k: r[k] for k in TouristAgent.model_fields if k in r})
+                for r in rows
+            ]
+    except Exception:
+        pass
     return [agent for agent in AGENTS if agent.destination_id == destination_id]
 
 def get_destination_by_id(dest_id: str) -> Destination:
@@ -160,7 +170,7 @@ def generate_gemini_recommendations(req: AIRecommendationRequest, api_key: str) 
         ]
 
         prompt_text = f"""
-You are BharatYatra AI, the premier expert on travel in India.
+You are Travel Hub AI, the premier expert on travel in India.
 Analyze this user request:
 - User Prompt: "{req.prompt or 'Find me the best destination in India'}"
 - Travel Vibe: {req.vibe}

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Travel Hub Partner — Local Guide &amp; Operator Portal</title>
+  <meta name="theme-color" content="#115E59">
+  <meta name="description" content="Manage traveler enquiries, update booking status, and keep your local guide profile updated on Travel Hub.">
+  <link rel="icon" type="image/svg+xml" href="./logo.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Top Sticky Bar -->
+    <header class="top-header">
+      <div class="header-inner">
+        <a href="./agent.html" class="brand-link">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="partnerLogoGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#E55B34"/>
+                  <stop offset="100%" stop-color="#B93815"/>
+                </linearGradient>
+              </defs>
+              <rect width="64" height="64" rx="16" fill="url(#partnerLogoGrad)"/>
+              <circle cx="44" cy="20" r="5" fill="#FDE68A"/>
+              <path d="M13 46L26.5 23.5L35 37L41.5 28.5L51 46H13Z" fill="#FFFFFF" fill-opacity="0.95"/>
+              <path d="M27.5 46C31.5 41 34 39.5 36.5 36.5C38.5 34 39.5 31.5 41.5 28.5" stroke="#B93815" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">Travel <span class="brand-dot">Hub</span></span>
+            <span class="brand-tag">Agent Portal</span>
+          </div>
+        </a>
+
+        <div class="header-actions">
+          <a href="./" class="partner-link">
+            <span>Traveler Site</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="7" y1="17" x2="17" y2="7"></line>
+              <polyline points="7 7 17 7 17 17"></polyline>
+            </svg>
+          </a>
+          <button class="enquiries-btn" id="agent-logout-btn" style="display: none;">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+
+      <!-- ================= AUTH VIEW (SIGNED OUT) ================= -->
+      <section id="agent-auth-view" class="agent-auth-grid">
+        <div class="agent-pitch-col">
+          <span class="match-tag">Partner Portal • 0% Commission</span>
+          <h1 class="agent-hero-heading">Manage your leads and connect directly with travelers.</h1>
+          <p class="agent-hero-sub">Sign in to view trip enquiries sent to your agency, track quote status, and update your live profile and daily rates.</p>
+
+          <div class="agent-benefits-list">
+            <div class="agent-benefit-item">
+              <div class="trust-icon-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                </svg>
+              </div>
+              <div>
+                <strong>Direct Traveler Enquiries</strong>
+                <p>Every enquiry made from the Traveler app appears immediately in your pipeline with 1-click WhatsApp reply.</p>
+              </div>
+            </div>
+
+            <div class="agent-benefit-item">
+              <div class="trust-icon-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+              </div>
+              <div>
+                <strong>Lead Status Tracking</strong>
+                <p>Move enquiries from New Lead to Contacted, Quoted, and Booked with private notes stored in PostgreSQL.</p>
+              </div>
+            </div>
+
+            <div class="agent-benefit-item">
+              <div class="trust-icon-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+              </div>
+              <div>
+                <strong>Live Profile &amp; Pricing Sync</strong>
+                <p>Register as a new guide or update your rates and specialties—changes appear immediately for travelers.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="agent-auth-card">
+          <div class="auth-tabs" role="tablist">
+            <button type="button" class="auth-tab-btn active" data-auth-tab="login">Agent Sign In</button>
+            <button type="button" class="auth-tab-btn" data-auth-tab="register">Register as Guide</button>
+          </div>
+
+          <!-- Login Form -->
+          <form id="agent-login-form" class="modal-form">
+            <div class="form-group">
+              <label for="login-quick-pick">Quick Select Listed Guide (Optional)</label>
+              <select id="login-quick-pick" class="form-select">
+                <option value="">Choose a guide to autofill ID...</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="login-identifier">Agent ID or WhatsApp / Phone *</label>
+              <input type="text" id="login-identifier" required placeholder="e.g., agent_ks1 or 9816023451" class="form-input">
+            </div>
+
+            <div class="form-group">
+              <label for="login-password">Password *</label>
+              <input type="password" id="login-password" required placeholder="Enter your password" class="form-input">
+              <p class="key-hint">Pre-listed guides use demo passcode <code>agent123</code> until they set a private password in Profile.</p>
+            </div>
+
+            <div id="login-error-box" class="form-error" style="display: none;"></div>
+
+            <button type="submit" class="btn-primary" id="login-submit-btn">Sign In to Portal</button>
+          </form>
+
+          <!-- Register Form -->
+          <form id="agent-register-form" class="modal-form" style="display: none;">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="reg-name">Your Full Name *</label>
+                <input type="text" id="reg-name" required placeholder="e.g., Vikram Negi" class="form-input">
+              </div>
+              <div class="form-group">
+                <label for="reg-agency">Agency / Operator Name *</label>
+                <input type="text" id="reg-agency" required placeholder="e.g., Himalayan Trails Co." class="form-input">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="reg-destination">Primary Destination *</label>
+              <select id="reg-destination" required class="form-select"></select>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="reg-phone">Phone / WhatsApp *</label>
+                <input type="tel" id="reg-phone" required placeholder="+91 98XXXXXXXX" class="form-input">
+              </div>
+              <div class="form-group">
+                <label for="reg-exp">Experience (Years)</label>
+                <input type="number" id="reg-exp" value="3" min="1" max="50" class="form-input">
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label for="reg-price">Starting Rate (₹) *</label>
+                <input type="number" id="reg-price" value="2500" min="500" step="100" required class="form-input">
+              </div>
+              <div class="form-group">
+                <label for="reg-unit">Rate Unit</label>
+                <input type="text" id="reg-unit" value="per day (Full Guide Service)" class="form-input">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="reg-specialties">Specialties (comma-separated)</label>
+              <input type="text" id="reg-specialties" placeholder="e.g., Mountain Treks, Local Food Walks, Photography" class="form-input">
+            </div>
+
+            <div class="form-group">
+              <label for="reg-bio">Short Bio</label>
+              <textarea id="reg-bio" rows="2" placeholder="Tell travelers about your certifications and local experience..." class="form-input"></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="reg-password">Create Password (min 4 chars) *</label>
+              <input type="password" id="reg-password" required minlength="4" placeholder="Choose a secure password" class="form-input">
+            </div>
+
+            <div id="register-error-box" class="form-error" style="display: none;"></div>
+
+            <button type="submit" class="btn-primary" id="register-submit-btn">Create Guide Account</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ================= DASHBOARD VIEW (SIGNED IN) ================= -->
+      <section id="agent-dashboard-view" style="display: none;">
+        <div class="agent-dash-banner">
+          <div class="agent-dash-identity">
+            <div class="agent-avatar agent-avatar-lg" id="dash-avatar">LG</div>
+            <div>
+              <div class="agent-name-row">
+                <h1 class="agent-dash-name" id="dash-agent-name">Guide Name</h1>
+                <span class="agent-badge-pill" id="dash-agent-badge">Verified Partner</span>
+              </div>
+              <p class="agent-dash-meta" id="dash-agent-meta">Agency • Destination • Agent ID</p>
+            </div>
+          </div>
+
+          <div class="agent-dash-tabs">
+            <button type="button" class="desktop-nav-item active" data-dash-tab="leads">Incoming Leads</button>
+            <button type="button" class="desktop-nav-item" data-dash-tab="profile">My Profile &amp; Pricing</button>
+          </div>
+        </div>
+
+        <!-- KPI Metrics -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Enquiries</span>
+            <strong class="kpi-val" id="kpi-total">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">New Leads</span>
+            <strong class="kpi-val kpi-accent" id="kpi-new">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Contacted / Quoted</span>
+            <strong class="kpi-val" id="kpi-progress">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Booked Trips</span>
+            <strong class="kpi-val kpi-success" id="kpi-booked">0</strong>
+          </div>
+        </div>
+
+        <!-- Tab 1: Incoming Leads -->
+        <div id="agent-tab-leads" class="dash-tab-panel active">
+          <div class="leads-toolbar">
+            <div class="filter-scroll" id="lead-status-filters" style="margin-bottom: 0;">
+              <button type="button" class="filter-pill active" data-status="all">All Leads</button>
+              <button type="button" class="filter-pill" data-status="New Lead">New Lead</button>
+              <button type="button" class="filter-pill" data-status="Contacted">Contacted</button>
+              <button type="button" class="filter-pill" data-status="Quoted">Quoted</button>
+              <button type="button" class="filter-pill" data-status="Booked">Booked</button>
+              <button type="button" class="filter-pill" data-status="Archived">Archived</button>
+            </div>
+            <button type="button" class="btn-action-sm" id="refresh-leads-btn">Refresh</button>
+          </div>
+
+          <div class="agent-leads-grid" id="agent-leads-list"></div>
+        </div>
+
+        <!-- Tab 2: Profile & Pricing -->
+        <div id="agent-tab-profile" class="dash-tab-panel" style="display: none;">
+          <div class="planner-form-card">
+            <div class="view-header">
+              <h2>Guide Profile &amp; Pricing</h2>
+              <p>Updates save directly to the database and appear immediately on the Traveler site.</p>
+            </div>
+
+            <form id="agent-profile-form" class="modal-form">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="prof-name">Guide Name *</label>
+                  <input type="text" id="prof-name" required class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="prof-agency">Agency / Business Name *</label>
+                  <input type="text" id="prof-agency" required class="form-input">
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="prof-destination">Primary Destination *</label>
+                  <select id="prof-destination" required class="form-select"></select>
+                </div>
+                <div class="form-group">
+                  <label for="prof-exp">Experience (Years)</label>
+                  <input type="number" id="prof-exp" min="1" max="60" class="form-input">
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="prof-phone">Display Phone *</label>
+                  <input type="tel" id="prof-phone" required class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="prof-whatsapp">WhatsApp Number (with country code) *</label>
+                  <input type="text" id="prof-whatsapp" required class="form-input">
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="prof-price">Starting Rate (₹) *</label>
+                  <input type="number" id="prof-price" min="500" step="100" required class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="prof-unit">Rate Unit *</label>
+                  <input type="text" id="prof-unit" required class="form-input">
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="prof-languages">Languages (comma-separated)</label>
+                  <input type="text" id="prof-languages" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="prof-specialties">Specialties (comma-separated)</label>
+                  <input type="text" id="prof-specialties" class="form-input">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="prof-bio">Bio</label>
+                <textarea id="prof-bio" rows="3" class="form-input"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="prof-new-password">Set / Change Password (optional)</label>
+                <input type="password" id="prof-new-password" minlength="4" placeholder="Leave blank to keep current password" class="form-input">
+              </div>
+
+              <div>
+                <button type="submit" class="btn-primary" id="save-profile-btn" style="max-width: 240px;">Save Profile Changes</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast-notification" role="status" aria-live="polite"></div>
+
+  <script src="./static_data.js"></script>
+  <script src="./agent.js"></script>
+</body>
+</html>

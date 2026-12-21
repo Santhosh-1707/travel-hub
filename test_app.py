@@ -1,5 +1,5 @@
 """
-BharatYatra AI - End-to-End Application Test Suite
+Travel Hub - End-to-End Application Test Suite
 Tests all FastAPI endpoints, SQLite persistence, AI matcher, and WhatsApp generation.
 """
 
@@ -24,7 +24,7 @@ from backend.app.db import get_all_enquiries
 
 def run_tests():
     print("=" * 60)
-    print("🚀 Running BharatYatra AI Full Integration Tests")
+    print("🚀 Running Travel Hub Full Integration Tests")
     print("=" * 60)
 
     # 1. Test Health Endpoint
@@ -106,10 +106,71 @@ def run_tests():
     # 7. Test Frontend Static Asset Route
     static_res = serve_mobile_app()
     assert static_res is not None
-    print("✓ [7/7] Frontend Static App Routing Passed: Mobile-first responsive UI ready")
+    print("✓ [7/9] Frontend Static App Routing Passed: User UI ready")
+
+    # 8. Test Agent Portal Routes & Workflow (Register, Login, Profile, Scoped Leads)
+    from fastapi.testclient import TestClient
+    client = TestClient(app)
+
+    agent_html = client.get("/agent")
+    assert agent_html.status_code == 200
+    assert "Agent Portal" in agent_html.text
+
+    reg_res = client.post("/api/agent/register", json={
+        "name": "Test Guide",
+        "agency_name": "Test Alpine Tours",
+        "destination_id": "manali",
+        "phone": "+919900112233",
+        "experience_years": 4,
+        "price_starts_from": 2400,
+        "password": "secret123"
+    })
+    assert reg_res.status_code == 200
+    reg_data = reg_res.json()
+    new_agent_id = reg_data["agent"]["id"]
+    token = reg_data["token"]
+
+    login_res = client.post("/api/agent/login", json={
+        "identifier": new_agent_id,
+        "password": "secret123"
+    })
+    assert login_res.status_code == 200
+
+    prof_res = client.put("/api/agent/profile", headers={"X-Agent-Token": token}, json={
+        "price_starts_from": 2800
+    })
+    assert prof_res.status_code == 200
+    assert prof_res.json()["agent"]["price_starts_from"] == 2800
+    print(f"✓ [8/9] Agent Portal Auth & Profile Passed: {new_agent_id} registered, authenticated & updated")
+
+    # 9. Test Scoped Enquiry Creation & Status Update
+    new_enq = client.post("/api/enquiry", json={
+        "destination_id": "manali",
+        "agent_id": new_agent_id,
+        "traveler_name": "Rohan Kapoor",
+        "traveler_phone": "+919811223344",
+        "travel_dates": "2027-01-10",
+        "num_travelers": 3,
+        "notes": "Snow trek package"
+    })
+    assert new_enq.status_code == 200
+    created_enq_id = new_enq.json()["enquiry_id"]
+
+    agent_leads_res = client.get("/api/agent/enquiries", headers={"X-Agent-Token": token})
+    assert agent_leads_res.status_code == 200
+    leads = agent_leads_res.json()
+    assert any(l["id"] == created_enq_id for l in leads)
+
+    patch_res = client.patch(f"/api/agent/enquiries/{created_enq_id}", headers={"X-Agent-Token": token}, json={
+        "status": "Contacted",
+        "agent_notes": "Sent quote on WhatsApp"
+    })
+    assert patch_res.status_code == 200
+    assert patch_res.json()["enquiry"]["status"] == "Contacted"
+    print(f"✓ [9/9] Agent Lead Pipeline Passed: {created_enq_id} scoped & updated to Contacted")
 
     print("\n" + "=" * 60)
-    print("🎉 ALL 7 SYSTEM TESTS PASSED CLEANLY! DEMO READY!")
+    print("🎉 ALL 9 SYSTEM TESTS PASSED CLEANLY! USER + AGENT PORTALS READY!")
     print("=" * 60)
 
 if __name__ == "__main__":

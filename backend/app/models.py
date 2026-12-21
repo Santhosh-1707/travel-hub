@@ -61,3 +61,39 @@ class EnquiryRequest(BaseModel):
     travel_dates: Optional[str] = None
     num_travelers: int = 2
     notes: Optional[str] = None
+
+class AgentRegisterRequest(BaseModel):
+    name: str
+    agency_name: str
+    destination_id: str
+    phone: str
+    whatsapp: Optional[str] = None
+    experience_years: int = 2
+    price_starts_from: int = 2000
+    price_unit: str = "per day (Full Guide Service)"
+    languages: List[str] = Field(default_factory=lambda: ["English", "Hindi"])
+    specialties: List[str] = Field(default_factory=lambda: ["Local Guided Tours", "Custom Itineraries"])
+    bio: Optional[str] = None
+    password: str = Field(..., min_length=4)
+
+class AgentLoginRequest(BaseModel):
+    identifier: str
+    password: str
+
+class AgentProfileUpdateRequest(BaseModel):
+    name: Optional[str] = None
+    agency_name: Optional[str] = None
+    destination_id: Optional[str] = None
+    phone: Optional[str] = None
+    whatsapp: Optional[str] = None
+    experience_years: Optional[int] = None
+    price_starts_from: Optional[int] = None
+    price_unit: Optional[str] = None
+    languages: Optional[List[str]] = None
+    specialties: Optional[List[str]] = None
+    bio: Optional[str] = None
+    new_password: Optional[str] = Field(default=None, min_length=4)
+
+class EnquiryUpdateRequest(BaseModel):
+    status: str
+    agent_notes: Optional[str] = None

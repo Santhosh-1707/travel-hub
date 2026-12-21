@@ -1,5 +1,12 @@
+import base64
+import hashlib
+import hmac
+import json
 import os
+import secrets
 import sqlite3
+import time
+import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
@@ -10,10 +17,15 @@ except ImportError:
     psycopg = None
     dict_row = None
 
+from .data import AGENTS, DESTINATIONS
+
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bharatyatra.db")
 _ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-_SCHEMA_SQL = """
+DEFAULT_DEMO_AGENT_PASSCODE = "agent123"
+ALLOWED_LEAD_STATUSES = {"New Lead", "Contacted", "Quoted", "Booked", "Archived"}
+
+_ENQUIRIES_SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS enquiries (
     id TEXT PRIMARY KEY,
     created_at TEXT NOT NULL,
@@ -28,7 +40,34 @@ CREATE TABLE IF NOT EXISTS enquiries (
     num_travelers INTEGER DEFAULT 2,
     notes TEXT,
     whatsapp_url TEXT,
-    status TEXT DEFAULT 'New Lead'
+    status TEXT DEFAULT 'New Lead',
+    agent_notes TEXT DEFAULT '',
+    updated_at TEXT DEFAULT ''
+)
+"""
+
+_AGENTS_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS agents (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    agency_name TEXT NOT NULL,
+    destination_id TEXT NOT NULL,
+    destination_name TEXT NOT NULL,
+    state TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    whatsapp TEXT NOT NULL,
+    rating REAL DEFAULT 4.8,
+    review_count INTEGER DEFAULT 0,
+    badge TEXT DEFAULT 'Verified Partner',
+    languages TEXT NOT NULL,
+    specialties TEXT NOT NULL,
+    price_starts_from INTEGER DEFAULT 2000,
+    price_unit TEXT DEFAULT 'per day (Full Guide Service)',
+    bio TEXT DEFAULT '',
+    experience_years INTEGER DEFAULT 1,
+    password_hash TEXT DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
 )
 """
 
@@ -100,13 +139,87 @@ def _is_postgres() -> bool:
     return _get_postgres_url() is not None
 
 
+def _ph() -> str:
+    return "%s" if _is_postgres() else "?"
+
+
+def _ensure_enquiries_columns(cursor, is_pg: bool) -> None:
+    """Safely add agent workflow columns to pre-existing enquiries tables."""
+    if is_pg:
+        cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS agent_notes TEXT DEFAULT ''")
+        cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS updated_at TEXT DEFAULT ''")
+    else:
+        cursor.execute("PRAGMA table_info(enquiries)")
+        existing = {row[1] for row in cursor.fetchall()}
+        if "agent_notes" not in existing:
+            cursor.execute("ALTER TABLE enquiries ADD COLUMN agent_notes TEXT DEFAULT ''")
+        if "updated_at" not in existing:
+            cursor.execute("ALTER TABLE enquiries ADD COLUMN updated_at TEXT DEFAULT ''")
+
+
+def _seed_default_agents(cursor, is_pg: bool) -> None:
+    """Populate initial verified agents if not already stored."""
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    sql = (
+        """
+        INSERT INTO agents (
+            id, name, agency_name, destination_id, destination_name, state,
+            phone, whatsapp, rating, review_count, badge, languages, specialties,
+            price_starts_from, price_unit, bio, experience_years, password_hash,
+            created_at, updated_at
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        ON CONFLICT (id) DO NOTHING
+        """
+        if is_pg
+        else """
+        INSERT OR IGNORE INTO agents (
+            id, name, agency_name, destination_id, destination_name, state,
+            phone, whatsapp, rating, review_count, badge, languages, specialties,
+            price_starts_from, price_unit, bio, experience_years, password_hash,
+            created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """
+    )
+    for agent in AGENTS:
+        cursor.execute(
+            sql,
+            (
+                agent.id,
+                agent.name,
+                agent.agency_name,
+                agent.destination_id,
+                agent.destination_name,
+                agent.state,
+                agent.phone,
+                agent.whatsapp,
+                agent.rating,
+                agent.review_count,
+                agent.badge,
+                json.dumps(agent.languages),
+                json.dumps(agent.specialties),
+                agent.price_starts_from,
+                agent.price_unit,
+                agent.bio,
+                agent.experience_years,
+                "",
+                now_str,
+                now_str,
+            ),
+        )
+
+
 def init_db() -> None:
-    """Create the enquiries table if it does not already exist."""
-    target_key = _get_postgres_url() or DB_PATH
+    """Create and seed tables if they do not already exist."""
+    pg_url = _get_postgres_url()
+    is_pg = pg_url is not None
+    target_key = pg_url or DB_PATH
     conn = get_connection()
     try:
         cursor = conn.cursor()
-        cursor.execute(_SCHEMA_SQL)
+        cursor.execute(_ENQUIRIES_SCHEMA_SQL)
+        _ensure_enquiries_columns(cursor, is_pg)
+        cursor.execute(_AGENTS_SCHEMA_SQL)
+        _seed_default_agents(cursor, is_pg)
         conn.commit()
         _initialized_targets.add(target_key)
     finally:
@@ -118,6 +231,276 @@ def _ensure_initialized() -> None:
     if target_key not in _initialized_targets:
         init_db()
 
+
+# ---------- Password & Token Helpers ----------
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000)
+    return f"pbkdf2_sha256${salt}${dk.hex()}"
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    if not stored_hash:
+        return hmac.compare_digest(password, DEFAULT_DEMO_AGENT_PASSCODE)
+    parts = stored_hash.split("$")
+    if len(parts) != 3 or parts[0] != "pbkdf2_sha256":
+        return False
+    _, salt, expected_hex = parts
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000)
+    return hmac.compare_digest(dk.hex(), expected_hex)
+
+
+def _get_auth_secret() -> bytes:
+    _load_local_env()
+    configured = (os.environ.get("AGENT_AUTH_SECRET") or "").strip()
+    if configured:
+        return configured.encode("utf-8")
+    db_seed = _get_postgres_url() or DB_PATH
+    return hashlib.sha256(f"travel-hub-agent-auth:{db_seed}".encode("utf-8")).digest()
+
+
+def create_agent_token(agent_id: str, ttl_seconds: int = 7 * 24 * 3600) -> str:
+    payload = json.dumps({"sub": agent_id, "exp": int(time.time()) + ttl_seconds}, separators=(",", ":")).encode("utf-8")
+    payload_b64 = base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
+    sig = hmac.new(_get_auth_secret(), payload_b64.encode("ascii"), hashlib.sha256).digest()
+    sig_b64 = base64.urlsafe_b64encode(sig).decode("ascii").rstrip("=")
+    return f"{payload_b64}.{sig_b64}"
+
+
+def verify_agent_token(token: str) -> Optional[str]:
+    if not token or "." not in token:
+        return None
+    try:
+        payload_b64, sig_b64 = token.split(".", 1)
+        expected_sig = hmac.new(_get_auth_secret(), payload_b64.encode("ascii"), hashlib.sha256).digest()
+        expected_b64 = base64.urlsafe_b64encode(expected_sig).decode("ascii").rstrip("=")
+        if not hmac.compare_digest(sig_b64, expected_b64):
+            return None
+        padded = payload_b64 + "=" * (-len(payload_b64) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+        if int(payload.get("exp", 0)) < int(time.time()):
+            return None
+        return payload.get("sub")
+    except Exception:
+        return None
+
+
+# ---------- Agent Persistence ----------
+
+def _normalize_digits(phone_str: str) -> str:
+    return "".join(ch for ch in str(phone_str or "") if ch.isdigit())
+
+
+def _parse_json_list(raw_val: Any, fallback: List[str]) -> List[str]:
+    if isinstance(raw_val, list):
+        return raw_val
+    if isinstance(raw_val, str):
+        try:
+            parsed = json.loads(raw_val)
+            if isinstance(parsed, list):
+                return [str(x) for x in parsed]
+        except Exception:
+            pass
+    return fallback
+
+
+def _sanitize_agent_row(row: Any) -> Dict[str, Any]:
+    data = dict(row)
+    has_custom_password = bool(data.pop("password_hash", ""))
+    data["languages"] = _parse_json_list(data.get("languages"), ["English", "Hindi"])
+    data["specialties"] = _parse_json_list(data.get("specialties"), ["Local Guided Tours"])
+    data["has_custom_password"] = has_custom_password
+    return data
+
+
+def get_all_agents_records(destination_id: Optional[str] = None, state: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Fetch all verified/registered agents from Postgres or SQLite."""
+    _ensure_initialized()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        clauses = []
+        params: List[Any] = []
+        ph = _ph()
+        if destination_id and isinstance(destination_id, str) and destination_id.lower() != "all":
+            clauses.append(f"destination_id = {ph}")
+            params.append(destination_id)
+        if state and isinstance(state, str) and state.lower() != "all":
+            clauses.append(f"LOWER(state) = {ph}")
+            params.append(state.lower())
+
+        where_sql = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+        cursor.execute(f"SELECT * FROM agents{where_sql} ORDER BY rating DESC, review_count DESC", tuple(params))
+        return [_sanitize_agent_row(r) for r in cursor.fetchall()]
+    finally:
+        conn.close()
+
+
+def get_agent_record(agent_id: str) -> Optional[Dict[str, Any]]:
+    _ensure_initialized()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"SELECT * FROM agents WHERE id = {_ph()}", (agent_id,))
+        row = cursor.fetchone()
+        return _sanitize_agent_row(row) if row else None
+    finally:
+        conn.close()
+
+
+def authenticate_agent(identifier: str, password: str) -> Optional[Dict[str, Any]]:
+    """Authenticate an agent by agent ID, phone, or WhatsApp digits."""
+    _ensure_initialized()
+    ident_clean = (identifier or "").strip()
+    ident_digits = _normalize_digits(ident_clean)
+    if not ident_clean:
+        return None
+
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM agents")
+        for row in cursor.fetchall():
+            rec = dict(row)
+            matches_id = rec["id"].lower() == ident_clean.lower()
+            matches_phone = ident_digits and (
+                _normalize_digits(rec["phone"]).endswith(ident_digits[-10:])
+                or _normalize_digits(rec["whatsapp"]).endswith(ident_digits[-10:])
+            )
+            if matches_id or matches_phone:
+                if verify_password(password, rec.get("password_hash", "")):
+                    return _sanitize_agent_row(rec)
+                return None
+        return None
+    finally:
+        conn.close()
+
+
+def create_agent_record(payload: Dict[str, Any], password: str) -> Dict[str, Any]:
+    """Register a new local guide/agent account in Postgres or SQLite."""
+    _ensure_initialized()
+    dest = next((d for d in DESTINATIONS if d.id == payload["destination_id"]), None)
+    if not dest:
+        raise ValueError("Selected destination was not found.")
+
+    phone = payload["phone"].strip()
+    whatsapp_digits = _normalize_digits(payload.get("whatsapp") or phone)
+    if len(whatsapp_digits) == 10:
+        whatsapp_digits = f"91{whatsapp_digits}"
+
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    agent_id = f"agent_{uuid.uuid4().hex[:6]}"
+    pw_hash = hash_password(password)
+    languages = payload.get("languages") or ["English", "Hindi"]
+    specialties = payload.get("specialties") or ["Local Guided Tours", "Custom Itineraries"]
+    bio = (payload.get("bio") or "").strip() or (
+        f"Verified local travel specialist in {dest.name}, {dest.state}."
+    )
+
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"""
+            INSERT INTO agents (
+                id, name, agency_name, destination_id, destination_name, state,
+                phone, whatsapp, rating, review_count, badge, languages, specialties,
+                price_starts_from, price_unit, bio, experience_years, password_hash,
+                created_at, updated_at
+            ) VALUES ({', '.join([ph] * 20)})
+            """,
+            (
+                agent_id,
+                payload["name"].strip(),
+                payload["agency_name"].strip(),
+                dest.id,
+                dest.name,
+                dest.state,
+                phone,
+                whatsapp_digits,
+                4.9,
+                1,
+                "Verified Partner",
+                json.dumps(languages),
+                json.dumps(specialties),
+                int(payload.get("price_starts_from") or 2000),
+                payload.get("price_unit") or "per day (Full Guide Service)",
+                bio,
+                int(payload.get("experience_years") or 1),
+                pw_hash,
+                now_str,
+                now_str,
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    return get_agent_record(agent_id)
+
+
+def update_agent_profile(agent_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Update an existing agent's profile, pricing, or password."""
+    _ensure_initialized()
+    current = get_agent_record(agent_id)
+    if not current:
+        return None
+
+    dest_id = updates.get("destination_id") or current["destination_id"]
+    dest = next((d for d in DESTINATIONS if d.id == dest_id), None)
+    if not dest:
+        raise ValueError("Selected destination was not found.")
+
+    phone = (updates.get("phone") or current["phone"]).strip()
+    whatsapp_raw = updates.get("whatsapp")
+    if whatsapp_raw:
+        whatsapp = _normalize_digits(whatsapp_raw)
+        if len(whatsapp) == 10:
+            whatsapp = f"91{whatsapp}"
+    else:
+        whatsapp = current["whatsapp"]
+
+    languages = updates.get("languages") if updates.get("languages") is not None else current["languages"]
+    specialties = updates.get("specialties") if updates.get("specialties") is not None else current["specialties"]
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+    fields = [
+        ("name", (updates.get("name") or current["name"]).strip()),
+        ("agency_name", (updates.get("agency_name") or current["agency_name"]).strip()),
+        ("destination_id", dest.id),
+        ("destination_name", dest.name),
+        ("state", dest.state),
+        ("phone", phone),
+        ("whatsapp", whatsapp),
+        ("experience_years", int(updates["experience_years"]) if updates.get("experience_years") is not None else current["experience_years"]),
+        ("price_starts_from", int(updates["price_starts_from"]) if updates.get("price_starts_from") is not None else current["price_starts_from"]),
+        ("price_unit", (updates.get("price_unit") or current["price_unit"]).strip()),
+        ("languages", json.dumps(languages)),
+        ("specialties", json.dumps(specialties)),
+        ("bio", (updates.get("bio") if updates.get("bio") is not None else current["bio"]).strip()),
+        ("updated_at", now_str),
+    ]
+    if updates.get("new_password"):
+        fields.append(("password_hash", hash_password(updates["new_password"])))
+
+    ph = _ph()
+    set_clause = ", ".join(f"{col} = {ph}" for col, _ in fields)
+    params = [val for _, val in fields] + [agent_id]
+
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"UPDATE agents SET {set_clause} WHERE id = {ph}", tuple(params))
+        conn.commit()
+    finally:
+        conn.close()
+
+    return get_agent_record(agent_id)
+
+
+# ---------- Enquiry Persistence ----------
 
 def save_enquiry(record: Dict[str, Any]) -> Dict[str, Any]:
     """Persist a traveler enquiry in Vercel Neon Postgres or local SQLite."""
@@ -138,6 +521,8 @@ def save_enquiry(record: Dict[str, Any]) -> Dict[str, Any]:
         record.get("notes", ""),
         record.get("whatsapp_url", ""),
         record.get("status", "New Lead"),
+        record.get("agent_notes", ""),
+        created_at,
     )
 
     conn = get_connection()
@@ -149,8 +534,9 @@ def save_enquiry(record: Dict[str, Any]) -> Dict[str, Any]:
                 INSERT INTO enquiries (
                     id, created_at, destination_id, destination_name, agent_id,
                     agent_name, agency_name, traveler_name, traveler_phone,
-                    travel_dates, num_travelers, notes, whatsapp_url, status
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    travel_dates, num_travelers, notes, whatsapp_url, status,
+                    agent_notes, updated_at
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (id) DO UPDATE SET
                     created_at = EXCLUDED.created_at,
                     destination_id = EXCLUDED.destination_id,
@@ -164,7 +550,9 @@ def save_enquiry(record: Dict[str, Any]) -> Dict[str, Any]:
                     num_travelers = EXCLUDED.num_travelers,
                     notes = EXCLUDED.notes,
                     whatsapp_url = EXCLUDED.whatsapp_url,
-                    status = EXCLUDED.status
+                    status = EXCLUDED.status,
+                    agent_notes = EXCLUDED.agent_notes,
+                    updated_at = EXCLUDED.updated_at
                 """,
                 values,
             )
@@ -174,8 +562,9 @@ def save_enquiry(record: Dict[str, Any]) -> Dict[str, Any]:
                 INSERT OR REPLACE INTO enquiries (
                     id, created_at, destination_id, destination_name, agent_id,
                     agent_name, agency_name, traveler_name, traveler_phone,
-                    travel_dates, num_travelers, notes, whatsapp_url, status
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    travel_dates, num_travelers, notes, whatsapp_url, status,
+                    agent_notes, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 values,
             )
@@ -184,6 +573,7 @@ def save_enquiry(record: Dict[str, Any]) -> Dict[str, Any]:
         conn.close()
 
     record["created_at"] = created_at
+    record["updated_at"] = created_at
     return record
 
 
@@ -196,6 +586,59 @@ def get_all_enquiries() -> List[Dict[str, Any]]:
         cursor.execute("SELECT * FROM enquiries ORDER BY created_at DESC")
         rows = cursor.fetchall()
         return [dict(row) for row in rows]
+    finally:
+        conn.close()
+
+
+def get_enquiries_for_agent(agent_id: str) -> List[Dict[str, Any]]:
+    """Return only enquiries assigned to a specific agent."""
+    _ensure_initialized()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"SELECT * FROM enquiries WHERE agent_id = {_ph()} ORDER BY created_at DESC",
+            (agent_id,),
+        )
+        return [dict(row) for row in cursor.fetchall()]
+    finally:
+        conn.close()
+
+
+def update_enquiry_status(
+    enquiry_id: str,
+    agent_id: str,
+    status: str,
+    agent_notes: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Update status and notes for an enquiry owned by agent_id."""
+    if status not in ALLOWED_LEAD_STATUSES:
+        raise ValueError(f"Invalid status. Must be one of: {', '.join(sorted(ALLOWED_LEAD_STATUSES))}")
+
+    _ensure_initialized()
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"SELECT * FROM enquiries WHERE id = {ph} AND agent_id = {ph}",
+            (enquiry_id, agent_id),
+        )
+        existing = cursor.fetchone()
+        if not existing:
+            return None
+
+        existing_dict = dict(existing)
+        new_notes = agent_notes if agent_notes is not None else (existing_dict.get("agent_notes") or "")
+        cursor.execute(
+            f"UPDATE enquiries SET status = {ph}, agent_notes = {ph}, updated_at = {ph} WHERE id = {ph} AND agent_id = {ph}",
+            (status, new_notes, now_str, enquiry_id, agent_id),
+        )
+        conn.commit()
+        cursor.execute(f"SELECT * FROM enquiries WHERE id = {ph}", (enquiry_id,))
+        updated = cursor.fetchone()
+        return dict(updated) if updated else None
     finally:
         conn.close()
 

@@ -107,7 +107,6 @@ async function refreshPlatformStats() {
     const stats = await res.json();
     if (destEl) destEl.textContent = stats.total_destinations;
     if (agentEl) agentEl.textContent = `${stats.total_verified_agents}+`;
-    if (leadsCount) leadsCount.textContent = (stats.enquiries_captured || 0) + localLeads.length;
   } catch (err) {
     // Gracefully use static numbers already populated
   }
@@ -216,29 +215,8 @@ async function openLeadsModal() {
   const modal = document.getElementById("leads-modal");
   const container = document.getElementById("leads-list-container");
   modal.style.display = "flex";
-  container.innerHTML = `<p style="padding:18px; color:var(--text-muted); font-size:13px; text-align:center;">Loading enquiries...</p>`;
 
-  let backendLeads = [];
-  try {
-    const res = await fetch(`${API_BASE}/api/enquiries`);
-    if (res.ok) {
-      backendLeads = await res.json();
-    }
-  } catch (err) {
-    // Offline or static hosting
-  }
-
-  const localLeads = JSON.parse(localStorage.getItem("bharatyatra_leads") || "[]");
-  const seenIds = new Set();
-  const combinedLeads = [];
-  [...localLeads, ...backendLeads].forEach(lead => {
-    if (lead && lead.id && !seenIds.has(lead.id)) {
-      seenIds.add(lead.id);
-      combinedLeads.push(lead);
-    } else if (lead && !lead.id) {
-      combinedLeads.push(lead);
-    }
-  });
+  const combinedLeads = JSON.parse(localStorage.getItem("bharatyatra_leads") || "[]");
 
   const leadsCount = document.getElementById("header-leads-count");
   if (leadsCount) leadsCount.textContent = combinedLeads.length;

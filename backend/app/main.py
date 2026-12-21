@@ -1,5 +1,7 @@
+import hmac
 import os
 import urllib.parse
+import uuid
 from typing import List, Optional
 from fastapi import FastAPI, HTTPException, Header, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -69,8 +71,13 @@ def platform_stats():
     }
 
 @app.get("/api/enquiries")
-def list_enquiries():
-    """Returns persistent booking enquiries & operator leads captured."""
+def list_enquiries(x_admin_key: Optional[str] = Header(None, alias="X-Admin-Key")):
+    """Returns captured enquiries for authorized operators (blocked publicly in production)."""
+    admin_key = os.environ.get("ADMIN_API_KEY", "").strip()
+    is_deployed = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+    if is_deployed or admin_key:
+        if not admin_key or not isinstance(x_admin_key, str) or not hmac.compare_digest(x_admin_key, admin_key):
+            raise HTTPException(status_code=403, detail="Admin authorization required")
     return get_all_enquiries()
 
 @app.get("/api/destinations", response_model=List[Destination])
@@ -152,9 +159,8 @@ def submit_enquiry(enquiry: EnquiryRequest):
     encoded_msg = urllib.parse.quote(msg)
     whatsapp_url = f"https://wa.me/{agent.whatsapp}?text={encoded_msg}"
     
-    enq_count = get_enquiries_count()
     record = {
-        "id": f"ENQ-{enq_count + 1:04d}",
+        "id": f"ENQ-{uuid.uuid4().hex[:6].upper()}",
         "destination_id": enquiry.destination_id,
         "destination_name": dest_name,
         "agent_id": agent.id,
@@ -193,7 +199,7 @@ def serve_mobile_app():
     index_file = os.path.join(frontend_dir, "index.html")
     if os.path.exists(index_file):
         return FileResponse(index_file)
-    return {"message": "BharatYatra AI Backend running. Static frontend not yet compiled."}
+    return {"message": "Travel Hub Backend running. Static frontend not yet compiled."}
 
 @app.get("/service-worker.js")
 def serve_service_worker():

@@ -66,7 +66,6 @@ document.addEventListener("DOMContentLoaded", () => {
   initPlannerForm();
   initExploreTab();
   initAgentsTab();
-  initSettings();
   initModal();
   initLeadsTracker();
   initItineraryActions();
@@ -143,47 +142,6 @@ function initNavigation() {
     brandHomeLink.addEventListener("click", (e) => {
       e.preventDefault();
       switchTab("tab-planner");
-    });
-  }
-}
-
-// Preferences Modal (Optional Custom Gemini Key)
-function initSettings() {
-  const toggleBtn = document.getElementById("api-key-toggle-btn");
-  const modal = document.getElementById("settings-modal");
-  const closeBtn = document.getElementById("close-settings-btn");
-  const keyInput = document.getElementById("user-gemini-key");
-  const saveBtn = document.getElementById("save-key-btn");
-
-  if (currentCustomKey && keyInput) {
-    keyInput.value = currentCustomKey;
-  }
-
-  if (toggleBtn && modal) {
-    toggleBtn.addEventListener("click", () => {
-      modal.style.display = "flex";
-    });
-  }
-
-  if (closeBtn && modal) {
-    closeBtn.addEventListener("click", () => {
-      modal.style.display = "none";
-    });
-  }
-
-  if (modal) {
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal) modal.style.display = "none";
-    });
-  }
-
-  if (saveBtn) {
-    saveBtn.addEventListener("click", () => {
-      const val = keyInput ? keyInput.value.trim() : "";
-      currentCustomKey = val;
-      localStorage.setItem("bharatyatra_gemini_key", val);
-      if (modal) modal.style.display = "none";
-      showToast("Planner preferences saved.");
     });
   }
 }

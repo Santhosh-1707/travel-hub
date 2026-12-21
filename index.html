@@ -60,19 +60,6 @@
             <span class="enquiries-label">Enquiries</span>
             <span class="leads-count-pill" id="header-leads-count">0</span>
           </button>
-          <button class="icon-btn" id="api-key-toggle-btn" title="Planner Preferences" aria-label="Preferences">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="4" y1="21" x2="4" y2="14"></line>
-              <line x1="4" y1="10" x2="4" y2="3"></line>
-              <line x1="12" y1="21" x2="12" y2="12"></line>
-              <line x1="12" y1="8" x2="12" y2="3"></line>
-              <line x1="20" y1="21" x2="20" y2="16"></line>
-              <line x1="20" y1="12" x2="20" y2="3"></line>
-              <line x1="1" y1="14" x2="7" y2="14"></line>
-              <line x1="9" y1="8" x2="15" y2="8"></line>
-              <line x1="17" y1="16" x2="23" y2="16"></line>
-            </svg>
-          </button>
         </div>
       </div>
     </header>
@@ -547,28 +534,6 @@
         <div class="leads-list" id="leads-list-container">
           <!-- Dynamically populated -->
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Preferences Modal (Optional Gemini Key) -->
-  <div class="modal-overlay" id="settings-modal" style="display: none;">
-    <div class="modal-sheet modal-sheet-sm">
-      <div class="modal-drag-bar"></div>
-      <div class="modal-header">
-        <div>
-          <h3>Planner Preferences</h3>
-          <p class="modal-subtitle">Optional custom API configuration</p>
-        </div>
-        <button class="close-modal-btn" id="close-settings-btn" aria-label="Close">&times;</button>
-      </div>
-      <div class="modal-form">
-        <div class="form-group">
-          <label for="user-gemini-key">Custom Gemini API Key (Optional)</label>
-          <input type="password" id="user-gemini-key" placeholder="AIzaSy... (leave blank for built-in planner)" class="form-input">
-          <p class="key-hint">Saved only in your browser. When blank, Travel Hub uses the built-in regional planner.</p>
-        </div>
-        <button id="save-key-btn" class="btn-primary">Save Preferences</button>
       </div>
     </div>
   </div>

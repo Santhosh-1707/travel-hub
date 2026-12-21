@@ -287,10 +287,27 @@ img {
   display: flex;
   align-items: flex-end;
   background-color: #1F2937;
+  box-shadow: var(--shadow-md);
+}
+
+.hero-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background-image: url('https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1600&q=80');
   background-size: cover;
   background-position: center 42%;
-  box-shadow: var(--shadow-md);
+  animation: heroZoom 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes heroZoom {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.07);
+  }
 }
 
 .hero-overlay {
@@ -2860,8 +2877,172 @@ img {
   .auth-animated-form,
   .auth-slider-thumb,
   .success-ring,
-  .success-check-path {
+  .success-check-path,
+  .hero-banner::before,
+  .hero-kicker,
+  .hero-title,
+  .hero-desc,
+  .hero-stats,
+  .planner-form-card,
+  .stagger-item,
+  .modal-overlay,
+  .modal-sheet {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* ================= SITE-WIDE MOTION & INTERACTIONS ================= */
+.top-header {
+  transition: box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.top-header.scrolled {
+  box-shadow: 0 6px 22px rgba(24, 24, 27, 0.08);
+  border-bottom-color: var(--border-strong);
+}
+
+.hero-kicker {
+  animation: fadeUpSpring 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.hero-title {
+  animation: fadeUpSpring 0.55s 0.07s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.hero-desc {
+  animation: fadeUpSpring 0.55s 0.14s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.hero-stats {
+  animation: fadeUpSpring 0.6s 0.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.planner-form-card {
+  animation: fadeUpSpring 0.55s 0.18s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.chip,
+.filter-pill,
+.btn-primary,
+.btn-contact,
+.btn-whatsapp-sm,
+.btn-action-sm,
+.partner-link,
+.enquiries-btn {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease, color 0.16s ease;
+}
+
+.chip:hover,
+.filter-pill:hover {
+  transform: translateY(-1px);
+}
+
+.chip:active,
+.filter-pill:active,
+.btn-contact:active,
+.btn-whatsapp-sm:active,
+.btn-action-sm:active {
+  transform: scale(0.97);
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(217, 78, 40, 0.26);
+}
+
+.dest-item-card,
+.agent-card,
+.tip-card,
+.kpi-card,
+.agent-lead-card {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.2s ease;
+}
+
+.agent-card:hover,
+.tip-card:hover,
+.kpi-card:hover,
+.agent-lead-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.dest-item-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+
+.card-img-wrapper img {
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.recommendation-card:hover .card-img-wrapper img {
+  transform: scale(1.03);
+}
+
+.day-content-card {
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.day-box:hover .day-content-card {
+  transform: translateX(3px);
+  border-color: var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.day-node {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, color 0.2s ease;
+}
+
+.day-box:hover .day-node {
+  transform: scale(1.12);
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+/* Staggered Reveal */
+@keyframes staggerRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stagger-item {
+  opacity: 0;
+  animation: staggerRise 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--stagger-i, 0) * 55ms);
+}
+
+/* Modal Backdrop & Dialog Spring */
+.modal-overlay {
+  animation: backdropFade 0.2s ease-out;
+}
+
+@keyframes backdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal-sheet {
+  animation: modalSpring 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes modalSpring {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }

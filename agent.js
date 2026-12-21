@@ -584,11 +584,37 @@ function renderAgentHeader() {
     `${currentAgent.agency_name} • ${currentAgent.destination_name} • ID: ${currentAgent.id}`;
 }
 
+function animateMetricValue(el, target) {
+  if (!el) return;
+  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const end = parseInt(target || 0, 10) || 0;
+  if (prefersReduced || end === 0) {
+    el.textContent = String(end);
+    return;
+  }
+  const start = performance.now();
+  const duration = 360;
+  function step(now) {
+    const p = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = String(Math.round(end * eased));
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
 function renderMetrics(metrics) {
-  document.getElementById("kpi-total").textContent = metrics.total_leads || 0;
-  document.getElementById("kpi-new").textContent = metrics.new_leads || 0;
-  document.getElementById("kpi-progress").textContent = metrics.in_progress || 0;
-  document.getElementById("kpi-booked").textContent = metrics.booked_leads || 0;
+  animateMetricValue(document.getElementById("kpi-total"), metrics.total_leads || 0);
+  animateMetricValue(document.getElementById("kpi-new"), metrics.new_leads || 0);
+  animateMetricValue(document.getElementById("kpi-progress"), metrics.in_progress || 0);
+  animateMetricValue(document.getElementById("kpi-booked"), metrics.booked_leads || 0);
+
+  document.querySelectorAll(".kpi-card").forEach((card, idx) => {
+    card.classList.remove("stagger-item");
+    void card.offsetWidth;
+    card.style.setProperty("--stagger-i", String(idx));
+    card.classList.add("stagger-item");
+  });
 }
 
 function populateProfileForm() {
@@ -662,6 +688,13 @@ function renderLeads() {
       </article>
     `;
   }).join("");
+
+  container.querySelectorAll(".agent-lead-card").forEach((card, idx) => {
+    card.classList.remove("stagger-item");
+    void card.offsetWidth;
+    card.style.setProperty("--stagger-i", String(Math.min(idx, 10)));
+    card.classList.add("stagger-item");
+  });
 }
 
 window.saveLeadUpdate = async function(enquiryId) {

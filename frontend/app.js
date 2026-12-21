@@ -68,6 +68,7 @@ if ('serviceWorker' in navigator) {
 
 document.addEventListener("DOMContentLoaded", () => {
   initNavigation();
+  initScrollEffects();
   initUserAuth();
   initPlannerForm();
   initExploreTab();
@@ -81,6 +82,53 @@ document.addEventListener("DOMContentLoaded", () => {
   // Populate initial recommendation quietly without scrolling away from hero
   triggerRecommendation(false);
 });
+
+function initScrollEffects() {
+  const header = document.querySelector(".top-header");
+  if (header) {
+    const syncHeader = () => {
+      header.classList.toggle("scrolled", window.scrollY > 10);
+    };
+    syncHeader();
+    window.addEventListener("scroll", syncHeader, { passive: true });
+  }
+}
+
+function applyStaggerAnimation(container, selector) {
+  if (!container) return;
+  const items = container.querySelectorAll(selector);
+  items.forEach((el, idx) => {
+    el.classList.remove("stagger-item");
+    void el.offsetWidth;
+    el.style.setProperty("--stagger-i", String(Math.min(idx, 10)));
+    el.classList.add("stagger-item");
+  });
+}
+
+function animateCurrencyTotal(el, targetAmount) {
+  if (!el) return;
+  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const prevAmount = parseInt(el.getAttribute("data-amount") || "0", 10) || 0;
+  el.setAttribute("data-amount", String(targetAmount));
+
+  if (prefersReduced || prevAmount === targetAmount) {
+    el.textContent = `₹${targetAmount.toLocaleString("en-IN")}`;
+    return;
+  }
+
+  const startTime = performance.now();
+  const duration = 380;
+  function tick(now) {
+    const progress = Math.min(1, (now - startTime) / duration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const val = Math.round(prevAmount + (targetAmount - prevAmount) * eased);
+    el.textContent = `₹${val.toLocaleString("en-IN")}`;
+    if (progress < 1) {
+      requestAnimationFrame(tick);
+    }
+  }
+  requestAnimationFrame(tick);
+}
 
 // Toast notification helper
 function showToast(message) {
@@ -761,7 +809,7 @@ function renderCostBreakdown(data) {
   if (travelersLabel) {
     travelersLabel.textContent = `${duration} days • ${numPeople} ${numPeople === 1 ? "traveler" : "travelers"}`;
   }
-  totalBadge.textContent = `₹${totalCost.toLocaleString('en-IN')}`;
+  animateCurrencyTotal(totalBadge, totalCost);
 
   grid.innerHTML = `
     <div class="cost-row">
@@ -829,6 +877,7 @@ function renderAIResults(data) {
         </div>
       </div>
     `).join("");
+  applyStaggerAnimation(itineraryList, ".day-box");
 
   const agents = data.recommended_agents || [];
   agentCountBadge.textContent = `${agents.length} Verified`;
@@ -837,6 +886,7 @@ function renderAIResults(data) {
     agentsList.innerHTML = `<p style="font-size:13px; color:var(--text-muted);">No local guides listed yet for this destination.</p>`;
   } else {
     agentsList.innerHTML = agents.map(agent => renderAgentCardHTML(agent, primary.id)).join("");
+    applyStaggerAnimation(agentsList, ".agent-card");
   }
 
   const alts = data.alternative_destinations || [];
@@ -856,6 +906,7 @@ function renderAIResults(data) {
         </div>
       </div>
     `).join("");
+    applyStaggerAnimation(altsGrid, ".dest-item-card");
     document.getElementById("alternatives-wrapper").style.display = "block";
   } else {
     document.getElementById("alternatives-wrapper").style.display = "none";
@@ -966,6 +1017,7 @@ function renderDestinationsGrid(destinations) {
       </div>
     </div>
   `).join("");
+  applyStaggerAnimation(grid, ".dest-item-card");
 }
 
 window.selectAlternativeDestination = function(destId) {
@@ -1025,6 +1077,7 @@ function renderAllAgents(agents) {
     return;
   }
   list.innerHTML = agents.map(a => renderAgentCardHTML(a, a.destination_id)).join("");
+  applyStaggerAnimation(list, ".agent-card");
 }
 
 // Enquiry Modal handling

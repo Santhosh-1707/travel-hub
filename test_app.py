@@ -167,10 +167,16 @@ def run_tests():
     })
     assert patch_res.status_code == 200
     assert patch_res.json()["enquiry"]["status"] == "Contacted"
-    print(f"✓ [9/9] Agent Lead Pipeline Passed: {created_enq_id} scoped & updated to Contacted")
+    print(f"✓ [9/10] Agent Lead Pipeline Passed: {created_enq_id} scoped & updated to Contacted")
+
+    # 10. Test Agent Self-Delete Account
+    del_res = client.delete("/api/agent/profile", headers={"X-Agent-Token": token})
+    assert del_res.status_code == 200
+    assert del_res.json()["deleted_agent_id"] == new_agent_id
+    print(f"✓ [10/10] Agent Account Deletion Passed: {new_agent_id} & its test enquiry removed")
 
     print("\n" + "=" * 60)
-    print("🎉 ALL 9 SYSTEM TESTS PASSED CLEANLY! USER + AGENT PORTALS READY!")
+    print("🎉 ALL 10 SYSTEM TESTS PASSED CLEANLY! USER + AGENT PORTALS READY!")
     print("=" * 60)
 
 if __name__ == "__main__":

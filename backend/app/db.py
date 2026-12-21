@@ -500,6 +500,22 @@ def update_agent_profile(agent_id: str, updates: Dict[str, Any]) -> Optional[Dic
     return get_agent_record(agent_id)
 
 
+def delete_agent_record(agent_id: str) -> bool:
+    """Delete an agent account and any enquiries assigned to it."""
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"DELETE FROM enquiries WHERE agent_id = {ph}", (agent_id,))
+        cursor.execute(f"DELETE FROM agents WHERE id = {ph}", (agent_id,))
+        deleted = cursor.rowcount > 0
+        conn.commit()
+        return deleted
+    finally:
+        conn.close()
+
+
 # ---------- Enquiry Persistence ----------
 
 def save_enquiry(record: Dict[str, Any]) -> Dict[str, Any]:

@@ -313,6 +313,44 @@ function initForms() {
       btn.textContent = "Save Profile Changes";
     }
   });
+
+  const deleteBtn = document.getElementById("delete-account-btn");
+  if (deleteBtn) {
+    deleteBtn.addEventListener("click", async () => {
+      if (!currentAgent) return;
+      const confirmed = window.confirm(
+        `Permanently delete agent account "${currentAgent.name}" (${currentAgent.id}) and its enquiries? This cannot be undone.`
+      );
+      if (!confirmed) return;
+
+      deleteBtn.disabled = true;
+      deleteBtn.textContent = "Deleting...";
+      try {
+        const res = await fetch(`${API_BASE}/api/agent/profile`, {
+          method: "DELETE",
+          headers: { "X-Agent-Token": agentToken }
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Could not delete account");
+        }
+        localStorage.removeItem(AGENT_TOKEN_KEY);
+        agentToken = "";
+        currentAgent = null;
+        agentLeads = [];
+        document.getElementById("agent-dashboard-view").style.display = "none";
+        document.getElementById("agent-auth-view").style.display = "grid";
+        document.getElementById("agent-logout-btn").style.display = "none";
+        await loadCatalogData();
+        showToast("Agent account deleted.");
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        deleteBtn.disabled = false;
+        deleteBtn.textContent = "Delete Agent Account";
+      }
+    });
+  }
 }
 
 async function restoreSession() {

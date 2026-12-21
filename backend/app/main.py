@@ -31,6 +31,7 @@ from .db import (
     authenticate_agent,
     create_agent_record,
     update_agent_profile,
+    delete_agent_record,
     create_agent_token,
     verify_agent_token,
     get_enquiries_for_agent,
@@ -308,6 +309,16 @@ def update_my_agent_profile(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"status": "success", "agent": updated}
+
+
+@app.delete("/api/agent/profile")
+def delete_my_agent_account(x_agent_token: Optional[str] = Header(None, alias="X-Agent-Token")):
+    """Deletes the signed-in agent's account and assigned enquiries."""
+    agent = _require_authenticated_agent(x_agent_token)
+    deleted = delete_agent_record(agent["id"])
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Agent account not found")
+    return {"status": "success", "deleted_agent_id": agent["id"]}
 
 
 @app.get("/api/agent/enquiries")

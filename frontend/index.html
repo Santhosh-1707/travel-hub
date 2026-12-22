@@ -81,114 +81,188 @@
       <!-- ================= TAB 1: TRIP PLANNER ================= -->
       <section id="tab-planner" class="tab-view active">
 
-        <!-- Editorial Photographic Hero -->
-        <div class="hero-banner">
-          <div class="hero-overlay"></div>
-          <div class="hero-content">
-            <div class="hero-kicker">Verified Local Experts Across India</div>
-            <h1 class="hero-title">Discover incredible places, guided by locals.</h1>
-            <p class="hero-desc">Build a personalized day-by-day India itinerary and connect directly with licensed local guides on WhatsApp — with zero middleman fees.</p>
-            <div class="hero-stats">
-              <div class="hero-stat">
-                <strong id="stat-dest-count">12</strong>
-                <span>Curated Regions</span>
-              </div>
-              <div class="hero-stat-divider"></div>
-              <div class="hero-stat">
-                <strong id="stat-agent-count">21+</strong>
-                <span>Certified Guides</span>
-              </div>
-              <div class="hero-stat-divider"></div>
-              <div class="hero-stat">
-                <strong>0%</strong>
-                <span>Platform Markup</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        <!-- Editorial Centered Masthead + Floating Command Bar (Template B) -->
+        <section class="editorial-hero">
+          <div class="editorial-hero-bg" aria-hidden="true"></div>
+          <div class="editorial-hero-inner">
+            <div class="editorial-kicker">12 Curated Regions &bull; 21+ Verified Guides &bull; 0% Markup</div>
+            <h1 class="editorial-title">India, unscripted. <span class="txt-purple">Guided</span> by <span class="txt-green">locals</span>.</h1>
+            <p class="editorial-desc">Build a personalized day-by-day India itinerary and connect directly with licensed local guides on WhatsApp — with zero middleman fees.</p>
 
-        <!-- Quick Theme Chips -->
-        <div class="section-label-row">
-          <span class="section-kicker">Popular getaways</span>
-        </div>
-        <div class="quick-chips" role="list">
-          <button class="chip active" data-vibe="mountains" data-comp="couple" data-budget="moderate" data-days="5">Snow &amp; Hills</button>
-          <button class="chip" data-vibe="nature" data-comp="family" data-budget="luxury" data-days="6">Kerala Backwaters</button>
-          <button class="chip" data-vibe="mountains" data-comp="couple" data-budget="luxury" data-days="6">Kashmir Valley</button>
-          <button class="chip" data-vibe="beaches" data-comp="couple" data-budget="luxury" data-days="5">Andaman Islands</button>
-          <button class="chip" data-vibe="heritage" data-comp="friends" data-budget="moderate" data-days="4">Thar Desert</button>
-          <button class="chip" data-vibe="heritage" data-comp="couple" data-budget="moderate" data-days="5">Royal Rajasthan</button>
-          <button class="chip" data-vibe="spiritual" data-comp="solo" data-budget="budget" data-days="4">Varanasi Ghats</button>
-          <button class="chip" data-vibe="beaches" data-comp="friends" data-budget="moderate" data-days="4">Goa Coast</button>
-          <button class="chip" data-vibe="northeast" data-comp="friends" data-budget="moderate" data-days="6">Meghalaya Clouds</button>
-        </div>
-
-        <!-- Trip Search & Preferences Bar -->
-        <div class="planner-form-card">
-          <div class="planner-grid">
-            <div class="form-group planner-prompt-group">
-              <label for="ai-custom-prompt">Where or what kind of trip are you looking for?</label>
-              <div class="input-with-icon">
-                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Floating Pill Command Bar -->
+            <div class="command-bar">
+              <div class="command-search input-with-icon">
+                <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <circle cx="11" cy="11" r="8"></circle>
                   <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
-                <input type="text" id="ai-custom-prompt" placeholder="e.g., Quiet tea estates in Munnar, snow in Kashmir, camel safari..." class="form-input has-icon">
+                <input type="text" id="ai-custom-prompt" placeholder="Kashmir snow, Munnar tea estates, Hampi ruins..." class="command-input has-icon">
               </div>
-            </div>
 
-            <div class="form-group">
-              <label for="ai-vibe">Travel Style</label>
-              <select id="ai-vibe" class="form-select">
-                <option value="any">Curated Mix</option>
-                <option value="mountains">Mountains &amp; Snow</option>
-                <option value="nature">Nature &amp; Tea Estates</option>
-                <option value="heritage">Heritage &amp; Palaces</option>
-                <option value="spiritual">Spiritual &amp; Culture</option>
-                <option value="beaches">Beaches &amp; Islands</option>
-                <option value="northeast">Northeast &amp; Waterfalls</option>
-              </select>
-            </div>
+              <div class="command-controls">
+                <select id="ai-vibe" class="command-select" aria-label="Travel Style">
+                  <option value="any">Curated Mix</option>
+                  <option value="mountains">Mountains &amp; Snow</option>
+                  <option value="nature">Nature &amp; Tea</option>
+                  <option value="heritage">Heritage &amp; Palaces</option>
+                  <option value="spiritual">Spiritual &amp; Culture</option>
+                  <option value="beaches">Beaches &amp; Islands</option>
+                  <option value="northeast">Northeast &amp; Falls</option>
+                </select>
 
-            <div class="form-group">
-              <label for="ai-companions">Travelers</label>
-              <select id="ai-companions" class="form-select">
-                <option value="couple">Couple</option>
-                <option value="family">Family</option>
-                <option value="friends">Friends Group</option>
-                <option value="solo">Solo Traveler</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="ai-budget">Comfort Tier</label>
-              <select id="ai-budget" class="form-select">
-                <option value="budget">Value (₹10k – ₹20k)</option>
-                <option value="moderate" selected>Comfort (₹20k – ₹40k)</option>
-                <option value="luxury">Luxury (₹40k+)</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="ai-duration">Duration</label>
-              <div class="duration-control">
-                <input type="range" id="ai-duration" min="2" max="10" value="4" class="range-slider">
-                <span id="duration-val" class="duration-label">4 Days</span>
+                <div class="command-duration" title="Trip Duration">
+                  <input type="range" id="ai-duration" min="2" max="10" value="4" class="range-slider" aria-label="Trip Duration">
+                  <span id="duration-val" class="duration-label">4 Days</span>
+                </div>
               </div>
-            </div>
 
-            <div class="form-group planner-submit-group">
-              <label class="sr-only-desktop" aria-hidden="true">&nbsp;</label>
-              <button id="find-destinations-btn" class="btn-primary">
+              <button id="find-destinations-btn" class="btn-primary command-submit">
                 <span>Plan My Trip</span>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <line x1="5" y1="12" x2="19" y2="12"></line>
                   <polyline points="12 5 19 12 12 19"></polyline>
                 </svg>
               </button>
             </div>
           </div>
-        </div>
+        </section>
+
+        <!-- Split-Hero Explorer Section (Template A) -->
+        <section class="split-explorer">
+          <!-- Left: Tailor Your Escape Card + KPIs -->
+          <div class="tailor-card">
+            <div class="tailor-head">
+              <div>
+                <span class="section-kicker">Tailor Your Escape</span>
+                <h2 class="tailor-title">Pick a vibe &amp; comfort tier</h2>
+              </div>
+              <span class="ai-ready-pill">AI Ready</span>
+            </div>
+
+            <div class="quick-chips tailor-chips" role="list">
+              <button class="chip active" data-vibe="mountains" data-comp="couple" data-budget="moderate" data-days="5">Snow &amp; Hills</button>
+              <button class="chip" data-vibe="nature" data-comp="family" data-budget="luxury" data-days="6">Kerala Backwaters</button>
+              <button class="chip" data-vibe="mountains" data-comp="couple" data-budget="luxury" data-days="6">Kashmir Valley</button>
+              <button class="chip" data-vibe="beaches" data-comp="couple" data-budget="luxury" data-days="5">Andaman Islands</button>
+              <button class="chip" data-vibe="heritage" data-comp="friends" data-budget="moderate" data-days="4">Thar Desert</button>
+              <button class="chip" data-vibe="heritage" data-comp="couple" data-budget="moderate" data-days="5">Royal Rajasthan</button>
+              <button class="chip" data-vibe="spiritual" data-comp="solo" data-budget="budget" data-days="4">Varanasi Ghats</button>
+              <button class="chip" data-vibe="beaches" data-comp="friends" data-budget="moderate" data-days="4">Goa Coast</button>
+              <button class="chip" data-vibe="northeast" data-comp="friends" data-budget="moderate" data-days="6">Meghalaya Clouds</button>
+            </div>
+
+            <div class="form-grid-2 tailor-selects">
+              <div class="form-group">
+                <label for="ai-budget">Comfort Tier</label>
+                <select id="ai-budget" class="form-select">
+                  <option value="budget">Value (₹10k – ₹20k)</option>
+                  <option value="moderate" selected>Comfort (₹20k – ₹40k)</option>
+                  <option value="luxury">Luxury (₹40k+)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="ai-companions">Travelers</label>
+                <select id="ai-companions" class="form-select">
+                  <option value="couple">Couple</option>
+                  <option value="family">Family</option>
+                  <option value="friends">Friends Group</option>
+                  <option value="solo">Solo Traveler</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="tailor-kpis">
+              <div class="tailor-kpi">
+                <strong id="stat-dest-count" class="txt-green">12</strong>
+                <span>Curated Regions</span>
+              </div>
+              <div class="tailor-kpi">
+                <strong id="stat-agent-count" class="txt-cyan">21+</strong>
+                <span>Certified Guides</span>
+              </div>
+              <div class="tailor-kpi">
+                <strong class="txt-purple">0%</strong>
+                <span>Platform Markup</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Interactive 3-Card Destination Mosaic -->
+          <div class="mosaic-grid">
+            <button type="button" class="mosaic-card mosaic-featured" onclick="showDestinationDetail('kashmir')">
+              <img src="https://images.unsplash.com/photo-1595815771614-ade9d652a65d?auto=format&fit=crop&w=800&q=80" alt="Kashmir Valley" loading="lazy">
+              <div class="mosaic-scrim"></div>
+              <div class="mosaic-caption">
+                <span class="mosaic-pill">North &bull; Best Match</span>
+                <strong>Kashmir Valley</strong>
+                <small>Dal Lake, Gulmarg &amp; Pahalgam &bull; 2 Guides</small>
+              </div>
+            </button>
+
+            <button type="button" class="mosaic-card" onclick="showDestinationDetail('munnar')">
+              <img src="https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800&q=80" alt="Munnar & Alleppey" loading="lazy">
+              <div class="mosaic-scrim"></div>
+              <div class="mosaic-caption">
+                <span class="mosaic-label txt-green">Kerala</span>
+                <strong>Munnar Hills</strong>
+              </div>
+            </button>
+
+            <button type="button" class="mosaic-card" onclick="showDestinationDetail('hampi')">
+              <img src="https://images.unsplash.com/photo-1670165184224-85d9145f614f?auto=format&fit=crop&w=800&q=80" alt="Hampi & Gokarna" loading="lazy">
+              <div class="mosaic-scrim"></div>
+              <div class="mosaic-caption">
+                <span class="mosaic-label txt-cyan">Karnataka</span>
+                <strong>Hampi Ruins</strong>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Editorial Featured Routes Strip (Template B) -->
+        <section class="featured-strip-section">
+          <div class="featured-strip-head">
+            <h2 class="featured-strip-title">Featured Routes &amp; Guides</h2>
+            <button type="button" class="featured-strip-link" onclick="switchTab('tab-explore')">Explore All 12 &rarr;</button>
+          </div>
+          <div class="featured-strip-grid">
+            <button type="button" class="featured-route-card" onclick="showDestinationDetail('andaman')">
+              <div class="featured-route-img">
+                <img src="https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&w=800&q=80" alt="Andaman Islands" loading="lazy">
+                <div class="featured-route-scrim"></div>
+                <span class="featured-tag tag-cyan">Beaches &amp; Diving</span>
+              </div>
+              <div class="featured-route-body">
+                <strong>Andaman Islands</strong>
+                <span class="txt-cyan">Plan &rarr;</span>
+              </div>
+            </button>
+
+            <button type="button" class="featured-route-card" onclick="showDestinationDetail('jaipur_udaipur')">
+              <div class="featured-route-img">
+                <img src="https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=800&q=80" alt="Jaipur & Udaipur" loading="lazy">
+                <div class="featured-route-scrim"></div>
+                <span class="featured-tag tag-purple">Palaces &amp; Desert</span>
+              </div>
+              <div class="featured-route-body">
+                <strong>Royal Rajasthan</strong>
+                <span class="txt-purple">Plan &rarr;</span>
+              </div>
+            </button>
+
+            <button type="button" class="featured-route-card" onclick="showDestinationDetail('meghalaya')">
+              <div class="featured-route-img">
+                <img src="https://images.unsplash.com/photo-1598091383021-15ddea10925d?auto=format&fit=crop&w=800&q=80" alt="Shillong & Cherrapunji" loading="lazy">
+                <div class="featured-route-scrim"></div>
+                <span class="featured-tag tag-green">Waterfalls &amp; Caves</span>
+              </div>
+              <div class="featured-route-body">
+                <strong>Meghalaya Clouds</strong>
+                <span class="txt-green">Plan &rarr;</span>
+              </div>
+            </button>
+          </div>
+        </section>
 
         <!-- Trip Results Container -->
         <div id="ai-results-area" class="results-area" style="display: none;">

@@ -4,8 +4,8 @@
   "description": "Curated India Adventure Trips & Verified Local Guides",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#F7F6F2",
-  "theme_color": "#D94E28",
+  "background_color": "#000000",
+  "theme_color": "#2CFF05",
   "icons": [
     {
       "src": "./logo.svg",

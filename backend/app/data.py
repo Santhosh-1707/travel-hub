@@ -158,7 +158,7 @@ DESTINATIONS: List[Destination] = [
         estimated_budget="₹15,000 - ₹30,000 per person",
         highlights=["Virupaksha Temple & Vijayanagara Stone Chariot", "Om Beach & Kudle Beach Sunset Hikes", "Tungabhadra River Coracle Boat Ride", "Matanga Hill Sunrise Trek", "Hippie Island Bouldering & Cafes"],
         overview="A mesmerizing journey through time and coastline. Explore surreal monolithic ruins of the 14th-century Vijayanagara Empire in Hampi, followed by peaceful cliffside beach walks along Gokarna's sacred coastline.",
-        image_url="https://images.unsplash.com/photo-1600100397608-f010f443b785?auto=format&fit=crop&w=800&q=80",
+        image_url="https://images.unsplash.com/photo-1670165184224-85d9145f614f?auto=format&fit=crop&w=800&q=80",
         weather_summary="Warm and sunny (18°C - 32°C)",
         agents_count=2
     ),

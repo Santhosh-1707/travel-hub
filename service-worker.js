@@ -1,5 +1,5 @@
 // Travel Hub - PWA Service Worker for Offline Caching
-const CACHE_NAME = 'travelhub-cache-v3.2';
+const CACHE_NAME = 'travelhub-cache-v3.3';
 const STATIC_ASSETS = [
   './',
   './index.html',

@@ -2,7 +2,7 @@
   "name": "Travel Hub — India Adventure & Local Guides",
   "short_name": "Travel Hub",
   "description": "Curated India Adventure Trips & Verified Local Guides",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#F7F6F2",
   "theme_color": "#D94E28",

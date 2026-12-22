@@ -1,4 +1,4 @@
-# 🇮🇳 BharatYatra AI - India Tourism & Local Guides Platform
+# 🇮🇳 Travel Hub - India Tourism & Local Guides Platform
 
 An AI-powered mobile web application (PWA) that empowers tourists to discover the best destinations across India and instantly connects them directly with verified, licensed local tour guides and operators with zero middleman commissions.
 
@@ -37,9 +37,9 @@ An AI-powered mobile web application (PWA) that empowers tourists to discover th
 
 ## 🌐 Live GitHub Pages & Web Deployment
 
-BharatYatra AI includes a static offline fallback mode, allowing it to run directly on **GitHub Pages** without requiring an active Python server:
+Travel Hub includes a static offline fallback mode, allowing it to run directly on **GitHub Pages** without requiring an active Python server:
 
-1. **GitHub Pages URL**: `https://<your-username>.github.io/bharatyatra-ai/`
+1. **GitHub Pages URL**: `https://<your-username>.github.io/travel-hub/`
 2. **Setup**:
    - Go to your repository on GitHub: `Settings` > `Pages`.
    - Under **Build and deployment**:
@@ -62,7 +62,7 @@ python run_app.py
 
 ### Step 2: Open in Browser
 - **On Laptop / Presentation Screen**: [http://localhost:8000](http://localhost:8000)
-- **On Phone **: https://santhosh-1707.github.io/bharatyatra-ai/
+- **On Phone **: https://santhosh-1707.github.io/travel-hub/
 - **API Documentation (Swagger)**: [http://localhost:8000/docs](http://localhost:8000/docs)
 - **Live Leads JSON**: [http://localhost:8000/api/enquiries](http://localhost:8000/api/enquiries)
 

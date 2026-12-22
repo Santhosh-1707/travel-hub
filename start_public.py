@@ -31,7 +31,7 @@ def is_port_open(port):
         return s.connect_ex(('127.0.0.1', port)) == 0
 
 def start_server():
-    print(f"[*] Starting BharatYatra AI server on 127.0.0.1:{PORT}...", flush=True)
+    print(f"[*] Starting Travel Hub server on 127.0.0.1:{PORT}...", flush=True)
     uvicorn.run("backend.app.main:app", host="127.0.0.1", port=PORT, log_level="warning")
 
 def run_tunnel():

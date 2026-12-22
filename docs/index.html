@@ -6,6 +6,13 @@
   <title>Travel Hub — India Adventure Trips &amp; Verified Local Guides</title>
   <meta name="theme-color" content="#D94E28">
   <meta name="description" content="Travel Hub connects travelers with curated India adventure routes and verified local guides with zero middleman fees.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Travel Hub — India Adventure Trips &amp; Verified Local Guides">
+  <meta property="og:description" content="Build a personalized day-by-day India itinerary and connect directly with licensed local guides on WhatsApp — 0% platform fee.">
+  <meta property="og:url" content="https://travel-hub-green.vercel.app/">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Travel Hub">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="icon" type="image/svg+xml" href="./logo.svg">
   <link rel="stylesheet" href="./styles.css">
   <link rel="manifest" href="./manifest.json">
@@ -49,7 +56,7 @@
         </nav>
 
         <div class="header-actions">
-          <a href="./agent.html" class="partner-link" title="Local Guide & Partner Portal">For Agents</a>
+          <a href="./agent.html" class="partner-link" title="Local Guide & Partner Portal"><span class="hide-xs">For&nbsp;</span>Agents</a>
           <button class="enquiries-btn" id="leads-toggle-btn" title="View Your Trip Bookings">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -431,6 +438,22 @@
 
     </main>
 
+    <!-- Website Footer -->
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <div class="site-footer-brand">
+          <span class="brand-name">Travel <span class="brand-dot">Hub</span></span>
+          <p>Curated India travel itineraries &amp; direct WhatsApp booking with verified local guides — zero middleman fees.</p>
+        </div>
+        <div class="site-footer-links">
+          <a href="./" onclick="window.scrollTo({top:0,behavior:'smooth'}); return false;">Trip Planner</a>
+          <a href="./auth.html">Traveler Sign In</a>
+          <a href="./agent.html">Agent Portal</a>
+        </div>
+        <div class="site-footer-copy">&copy; 2026 Travel Hub. Built for travelers &amp; local guides across India.</div>
+      </div>
+    </footer>
+
     <!-- Mobile Bottom Navigation Bar -->
     <nav class="bottom-nav" aria-label="Mobile navigation">
       <button class="nav-item active" data-target="tab-planner">
@@ -604,8 +627,8 @@
       <!-- Signed-in Account Summary -->
       <div id="user-account-panel" style="display: none;">
         <div class="modal-agent-preview" id="user-account-details"></div>
-        <div style="display:flex; gap:10px;">
-          <button type="button" class="btn-primary" id="user-view-bookings-btn" style="flex:1;">View My Bookings</button>
+        <div class="account-panel-actions">
+          <button type="button" class="btn-primary" id="user-view-bookings-btn">View My Bookings</button>
           <button type="button" class="btn-contact" id="user-logout-btn">Sign Out</button>
         </div>
       </div>

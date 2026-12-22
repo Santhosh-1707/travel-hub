@@ -34,7 +34,7 @@ if __name__ == "__main__":
     host = os.environ.get("HOST", "0.0.0.0")
     
     print("\n" + "=" * 70)
-    print("🇮🇳  BharatYatra AI - India Tourism & Local Guides Platform")
+    print("🇮🇳  Travel Hub - India Tourism & Local Guides Platform")
     print("=" * 70)
     print(f"💻 Local Browser Demo URL:   http://localhost:{port}")
     print(f"📲 Mobile Phone (LAN/Wi-Fi): http://{local_ip}:{port}")

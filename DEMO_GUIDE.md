@@ -1,6 +1,6 @@
-# 🎤 BharatYatra AI - Team Demo Presentation Script & Guide
+# 🎤 Travel Hub - Team Demo Presentation Script & Guide
 
-Use this guide when presenting **BharatYatra AI** to your team, stakeholders, or manager. It covers the narrative, the step-by-step clicks, key talking points, and technical highlights.
+Use this guide when presenting **Travel Hub** to your team, stakeholders, or manager. It covers the narrative, the step-by-step clicks, key talking points, and technical highlights.
 
 ---
 
@@ -20,7 +20,7 @@ Use this guide when presenting **BharatYatra AI** to your team, stakeholders, or
 ### **Act 1: The Problem (30 Seconds)**
 > *"When tourists plan trips across India, they face two massive challenges: either they spend hours sifting through fragmented blog posts and generic travel itineraries, or they pay 20% to 30% markups to large travel aggregators while local verified guides get underpaid.*
 > 
-> *Today, we built **BharatYatra AI**—an AI-powered platform that combines intelligent destination matching with direct, zero-commission connections to certified local guides across India."*
+> *Today, we built **Travel Hub**—an AI-powered platform that combines intelligent destination matching with direct, zero-commission connections to certified local guides across India."*
 
 ---
 
@@ -76,7 +76,7 @@ Use this guide when presenting **BharatYatra AI** to your team, stakeholders, or
 *A: Yes! It has a built-in intelligent India Tourism heuristic engine that works 100% offline and without any API key. If a Gemini API key is provided, it unlocks generative reasoning.*
 
 **Q: How does this help local guides?**  
-*A: Unlike commercial travel booking portals that take high platform commissions and delay payments, BharatYatra connects tourists directly to verified local operators over WhatsApp with 0% middleman fees.*
+*A: Unlike commercial travel booking portals that take high platform commissions and delay payments, Travel Hub connects tourists directly to verified local operators over WhatsApp with 0% middleman fees.*
 
 **Q: Can this be deployed to the cloud?**  
 *A: Absolutely. The FastAPI backend is container-ready (Docker) and can be deployed in 2 minutes on Railway, Render, AWS, or Google Cloud Run.*

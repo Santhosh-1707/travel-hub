@@ -6547,3 +6547,357 @@ img {
     font-size: 12.5px;
   }
 }
+
+/* ================= ROOM BOOKING & TRANSPORT BOOKING ================= */
+.st-view-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.st-count-pill {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #42EAFF;
+  background: rgba(66, 234, 255, 0.1);
+  border: 1px solid rgba(66, 234, 255, 0.35);
+  padding: 6px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.st-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.st-filter-row {
+  margin-bottom: 18px;
+}
+
+.st-stays-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.st-stay-card {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 190px;
+  gap: 18px;
+  background: rgba(15, 15, 22, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 18px;
+  overflow: hidden;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.st-stay-card:hover {
+  border-color: rgba(66, 234, 255, 0.42);
+  transform: translateY(-2px);
+}
+
+.st-stay-img {
+  position: relative;
+  min-height: 190px;
+  background: #0a0a0f;
+}
+
+.st-stay-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.st-rating-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(0, 0, 0, 0.82);
+  border: 1px solid rgba(44, 255, 5, 0.55);
+  color: #2CFF05;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.st-stay-body {
+  padding: 16px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.st-stay-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: #42EAFF;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.st-stay-body h3 {
+  margin: 0;
+  font-size: 19px;
+  color: #ffffff;
+}
+
+.st-room-type {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.st-amenity-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.st-amenity-chip {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #d7e0eb;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.st-free-tag {
+  margin-top: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: #2CFF05;
+}
+
+.st-note-tag {
+  margin-top: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.st-stay-price-col {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 4px;
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.st-price-kicker {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.st-price-val {
+  font-family: 'Outfit', sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  color: #2CFF05;
+  line-height: 1.1;
+}
+
+.st-reviews-txt {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.st-book-btn {
+  width: auto;
+  white-space: nowrap;
+  padding: 10px 16px;
+  font-size: 13px;
+}
+
+/* Transport Booking */
+.st-route-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgba(14, 14, 22, 0.94);
+  border: 1px solid rgba(66, 234, 255, 0.22);
+  margin-bottom: 20px;
+}
+
+.st-route-field label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #42EAFF;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.st-trn-filters {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.st-trn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 16px;
+}
+
+.st-trn-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 18px;
+  background: rgba(15, 15, 22, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.st-trn-card:hover {
+  border-color: rgba(191, 0, 255, 0.45);
+  transform: translateY(-2px);
+}
+
+.st-trn-top {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.st-trn-icon-wrap {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(191, 0, 255, 0.14);
+  border: 1px solid rgba(191, 0, 255, 0.4);
+  color: #e4b5ff;
+}
+
+.st-trn-title-wrap h3 {
+  margin: 4px 0 2px;
+  font-size: 17px;
+  color: #ffffff;
+}
+
+.st-trn-type-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.st-trn-type-pill.type-cab { background: rgba(44, 255, 5, 0.14); color: #2CFF05; border: 1px solid rgba(44, 255, 5, 0.45); }
+.st-trn-type-pill.type-train { background: rgba(66, 234, 255, 0.14); color: #42EAFF; border: 1px solid rgba(66, 234, 255, 0.45); }
+.st-trn-type-pill.type-bus { background: rgba(191, 0, 255, 0.18); color: #e4b5ff; border: 1px solid rgba(191, 0, 255, 0.48); }
+
+.st-trn-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.st-trn-foot {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.sb-estimate-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(44, 255, 5, 0.08);
+  border: 1px solid rgba(44, 255, 5, 0.35);
+}
+
+.sb-est-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #2CFF05;
+}
+
+.sb-est-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.sb-est-total {
+  font-family: 'Outfit', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  color: #2CFF05;
+}
+
+.sb-confirmed {
+  text-align: center;
+  padding: 18px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+
+.sb-confirmed h4 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  color: #ffffff;
+}
+
+.sb-confirmed p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 900px) {
+  .st-stay-card {
+    grid-template-columns: 1fr;
+  }
+  .st-stay-body {
+    padding: 14px 16px 6px;
+  }
+  .st-stay-price-col {
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .st-reviews-txt {
+    display: none;
+  }
+  .st-route-bar {
+    grid-template-columns: 1fr;
+  }
+  .st-toolbar {
+    grid-template-columns: 1fr;
+  }
+}

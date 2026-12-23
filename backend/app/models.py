@@ -119,3 +119,19 @@ class WalletTxnRequest(BaseModel):
     txn_type: str  # "credit" or "debit"
     amount: int = Field(..., gt=0, le=100000)
     description: Optional[str] = ""
+
+class ServiceBookingRequest(BaseModel):
+    booking_type: str  # "room" or "transport"
+    item_id: str
+    item_title: str
+    provider_name: Optional[str] = "Travel Hub Verified Partner"
+    destination_name: str
+    from_location: Optional[str] = ""
+    check_in: Optional[str] = ""
+    check_out: Optional[str] = ""
+    quantity: int = Field(default=1, ge=1, le=20)
+    guests: int = Field(default=2, ge=1, le=30)
+    total_estimate: int = Field(default=0, ge=0, le=10000000)
+    customer_name: str
+    customer_phone: str
+    notes: Optional[str] = ""

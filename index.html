@@ -54,10 +54,11 @@
 
         <!-- Desktop Navigation Tabs -->
         <nav class="desktop-nav" aria-label="Primary navigation">
-          <button class="desktop-nav-item active" data-target="tab-planner">Plan Trip</button>
+          <button class="desktop-nav-item active" data-target="tab-planner">Plan</button>
           <button class="desktop-nav-item" data-target="tab-explore">Explore</button>
-          <button class="desktop-nav-item" data-target="tab-agents">Local Guides</button>
-          <button class="desktop-nav-item" data-target="tab-tips">Travel Guide</button>
+          <button class="desktop-nav-item" data-target="tab-stays">Rooms</button>
+          <button class="desktop-nav-item" data-target="tab-transport">Transport</button>
+          <button class="desktop-nav-item" data-target="tab-agents">Guides</button>
         </nav>
 
         <div class="header-actions">
@@ -743,6 +744,67 @@
         </div>
       </section>
 
+      <!-- ================= TAB: ROOM BOOKING (STAYS) ================= -->
+      <section id="tab-stays" class="tab-view" aria-label="Room Booking and Stays">
+        <div class="view-header st-view-header">
+          <div>
+            <h2>Room Booking &amp; Curated Stays</h2>
+            <p>Handpicked hill cottages, heritage inns, houseboats, and boutique stays across India &mdash; zero booking markup.</p>
+          </div>
+          <span class="st-count-pill" id="stays-count-label">12 stays across India</span>
+        </div>
+
+        <div class="st-toolbar">
+          <input type="search" id="stays-search-input" class="form-input st-search-input" placeholder="Search city, stay name, or state (e.g., Ooty, Jaipur, Houseboat)...">
+          <select id="stays-sort-select" class="form-input st-sort-select" aria-label="Sort rooms">
+            <option value="recommended">Recommended</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="rating">Top Rated</option>
+          </select>
+        </div>
+
+        <div class="filter-scroll st-filter-row" role="group" aria-label="Stay category filters">
+          <button type="button" class="filter-pill active" data-stay-cat="all">All Stays</button>
+          <button type="button" class="filter-pill" data-stay-cat="hill">Hill Cottages</button>
+          <button type="button" class="filter-pill" data-stay-cat="heritage">Heritage Inns</button>
+          <button type="button" class="filter-pill" data-stay-cat="houseboat">Houseboats</button>
+          <button type="button" class="filter-pill" data-stay-cat="beach">Beach &amp; Villas</button>
+          <button type="button" class="filter-pill" data-stay-cat="boutique">Estates &amp; Boutique</button>
+        </div>
+
+        <div id="stays-listings-grid" class="st-stays-grid"></div>
+      </section>
+
+      <!-- ================= TAB: TRANSPORT BOOKING ================= -->
+      <section id="tab-transport" class="tab-view" aria-label="Transport Booking">
+        <div class="view-header st-view-header">
+          <div>
+            <h2>Transport Booking &mdash; Cabs, Trains &amp; Buses</h2>
+            <p>Book private AC sedans, hill SUVs, tempo travellers, scenic mountain trains, or sleeper coaches directly.</p>
+          </div>
+        </div>
+
+        <div class="st-route-bar">
+          <div class="st-route-field">
+            <label for="trn-from-input">Pickup / From City</label>
+            <input type="text" id="trn-from-input" class="form-input" placeholder="e.g., Chennai" value="Chennai">
+          </div>
+          <div class="st-route-field">
+            <label for="trn-to-input">Drop / Destination</label>
+            <input type="text" id="trn-to-input" class="form-input" placeholder="e.g., Ooty, Tamil Nadu" value="Ooty, Tamil Nadu">
+          </div>
+          <div class="filter-scroll st-trn-filters" role="group" aria-label="Transport mode">
+            <button type="button" class="filter-pill active" data-trn-filter="all">All Modes</button>
+            <button type="button" class="filter-pill" data-trn-filter="cab">Private Cabs</button>
+            <button type="button" class="filter-pill" data-trn-filter="train">Trains</button>
+            <button type="button" class="filter-pill" data-trn-filter="bus">Buses</button>
+          </div>
+        </div>
+
+        <div id="transport-listings-grid" class="st-trn-grid"></div>
+      </section>
+
       <!-- ================= TAB 3: LOCAL GUIDES ================= -->
       <section id="tab-agents" class="tab-view">
         <div class="view-header">
@@ -878,13 +940,20 @@
         </svg>
         <span class="nav-label">Guides</span>
       </button>
-      <button class="nav-item" data-target="tab-tips">
+      <button class="nav-item" data-target="tab-stays">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="12" y1="16" x2="12" y2="12"></line>
-          <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
         </svg>
-        <span class="nav-label">Guide</span>
+        <span class="nav-label">Rooms</span>
+      </button>
+      <button class="nav-item" data-target="tab-transport">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"></path>
+          <circle cx="6.5" cy="16.5" r="2.5"></circle>
+          <circle cx="16.5" cy="16.5" r="2.5"></circle>
+        </svg>
+        <span class="nav-label">Ride</span>
       </button>
       <a href="./account.html" class="nav-item" style="text-decoration:none;">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1075,10 +1144,80 @@
     </svg>
   </button>
 
+  <!-- Room & Transport Booking Modal -->
+  <div class="modal-overlay" id="service-booking-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="sb-modal-title">
+    <div class="modal-sheet">
+      <div class="modal-drag-bar"></div>
+      <div class="modal-header">
+        <div>
+          <h3 id="sb-modal-title">Reserve Room / Stay</h3>
+          <p class="modal-subtitle" id="sb-modal-subtitle">Confirm details to request your booking</p>
+        </div>
+        <button type="button" class="close-modal-btn" id="close-sb-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <form id="sb-form" class="modal-form">
+        <div class="form-group" id="sb-from-wrap" style="display:none;">
+          <label for="sb-from-input">Pickup / From City *</label>
+          <input type="text" id="sb-from-input" class="form-input" placeholder="e.g., Chennai">
+        </div>
+        <div class="form-group">
+          <label for="sb-dest-input">Destination / Property *</label>
+          <input type="text" id="sb-dest-input" required class="form-input">
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="sb-checkin" id="sb-checkin-label">Check-In Date *</label>
+            <input type="date" id="sb-checkin" required class="form-input">
+          </div>
+          <div class="form-group" id="sb-checkout-wrap">
+            <label for="sb-checkout">Check-Out Date *</label>
+            <input type="date" id="sb-checkout" class="form-input">
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="sb-qty" id="sb-qty-label">Rooms</label>
+            <input type="number" id="sb-qty" min="1" max="20" value="1" class="form-input">
+          </div>
+          <div class="form-group">
+            <label for="sb-guests">Guests / Passengers</label>
+            <input type="number" id="sb-guests" min="1" max="30" value="2" class="form-input">
+          </div>
+        </div>
+        <div class="sb-estimate-bar">
+          <div>
+            <span class="sb-est-label">Estimated Total</span>
+            <div class="sb-est-sub" id="sb-calc-summary">1 night &times; 1 room</div>
+          </div>
+          <strong class="sb-est-total" id="sb-calc-total">&#8377;0</strong>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="sb-name">Your Name *</label>
+            <input type="text" id="sb-name" required placeholder="e.g., Karthik Raja" class="form-input">
+          </div>
+          <div class="form-group">
+            <label for="sb-phone">WhatsApp / Phone *</label>
+            <input type="tel" id="sb-phone" required placeholder="+91 98XXXXXXXX" class="form-input">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="sb-notes">Special Requests (Optional)</label>
+          <input type="text" id="sb-notes" placeholder="Early check-in, vegetarian meals, baby seat..." class="form-input">
+        </div>
+        <button type="submit" class="btn-primary" id="sb-submit-btn">Confirm Booking Request</button>
+      </form>
+
+      <div id="sb-result-box" style="display:none;"></div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div class="toast" id="toast-notification" role="status" aria-live="polite"></div>
 
   <script src="./static_data.js"></script>
   <script src="./app.js"></script>
+  <script src="./stays_transport.js"></script>
 </body>
 </html>

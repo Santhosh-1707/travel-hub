@@ -270,15 +270,47 @@ def run_tests():
     assert sess_res.status_code == 200
     sessions = sess_res.json()["sessions"]
     assert len(sessions) >= 2
-    other_sid = next(s["id"] for s in sessions if not s["is_current"])
+    other_sid = u_login2.json()["session_id"]
     rev_res = client.delete(f"/api/user/sessions/{other_sid}", headers={"X-User-Token": u_token})
     assert rev_res.status_code == 200
     assert client.get("/api/user/me", headers={"X-User-Token": u_token2}).status_code == 401
 
+    # Room & Transport booking check
+    rb = client.post("/api/booking", headers={"X-User-Token": u_token}, json={
+        "booking_type": "room",
+        "item_id": "stay_ooty_tea",
+        "item_title": "Emerald Tea Estate Bungalow",
+        "destination_name": "Ooty & Coonoor, Tamil Nadu",
+        "check_in": "2027-03-10",
+        "check_out": "2027-03-12",
+        "quantity": 1,
+        "guests": 2,
+        "total_estimate": 6400,
+        "customer_name": "Priya Menon",
+        "customer_phone": "+919822334455"
+    })
+    assert rb.status_code == 200 and rb.json()["booking_id"].startswith("STAY-")
+    tb = client.post("/api/booking", headers={"X-User-Token": u_token}, json={
+        "booking_type": "transport",
+        "item_id": "trn_suv",
+        "item_title": "SUV Innova Crysta (6+1 Seater)",
+        "destination_name": "Ooty, Tamil Nadu",
+        "from_location": "Coimbatore",
+        "check_in": "2027-03-10",
+        "quantity": 2,
+        "guests": 4,
+        "total_estimate": 6800,
+        "customer_name": "Priya Menon",
+        "customer_phone": "+919822334455"
+    })
+    assert tb.status_code == 200 and tb.json()["booking_id"].startswith("TRN-")
+    sb_list = client.get("/api/user/bookings", headers={"X-User-Token": u_token})
+    assert sb_list.status_code == 200 and len(sb_list.json()) == 2
+
     u_del = client.delete("/api/user/profile", headers={"X-User-Token": u_token})
     assert u_del.status_code == 200
     assert u_del.json()["status"] == "deleted"
-    print(f"✓ [11/12] My Account, Wallet, Logged-In Devices, Profile Edit & Self-Delete Passed")
+    print(f"✓ [11/12] My Account, Wallet, Devices, Room & Transport Bookings, Edit & Delete Passed")
 
     # 12. Test Agent Self-Delete Account
     del_res = client.delete("/api/agent/profile", headers={"X-Agent-Token": token})

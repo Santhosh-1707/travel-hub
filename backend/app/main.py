@@ -21,6 +21,7 @@ from .models import (
     UserLoginRequest,
     UserProfileUpdateRequest,
     WalletTxnRequest,
+    ServiceBookingRequest,
 )
 from .data import DESTINATIONS, AGENTS
 from .ai_service import get_travel_recommendation
@@ -55,6 +56,8 @@ from .db import (
     revoke_other_user_sessions,
     get_user_wallet,
     add_user_wallet_txn,
+    save_service_booking,
+    get_service_bookings_for_user,
 )
 
 # Initialize local DB if no external DB is needed at import time
@@ -418,6 +421,76 @@ def logout_all_other_sessions(x_user_token: Optional[str] = Header(None, alias="
         raise HTTPException(status_code=401, detail="User sign-in required")
     count = revoke_other_user_sessions(info["user_id"], info.get("session_id"))
     return {"status": "success", "revoked_count": count}
+
+
+# ================= ROOM & TRANSPORT BOOKINGS API =================
+
+@app.post("/api/booking")
+def submit_service_booking(
+    req: ServiceBookingRequest,
+    x_user_token: Optional[str] = Header(None, alias="X-User-Token"),
+):
+    """Creates a room (stay) or transport (cab/train/bus) booking request."""
+    btype = (req.booking_type or "").strip().lower()
+    if btype not in ("room", "transport"):
+        raise HTTPException(status_code=400, detail="booking_type must be 'room' or 'transport'")
+
+    user_id = ""
+    if isinstance(x_user_token, str) and x_user_token.strip():
+        uid = verify_user_token(x_user_token.strip())
+        if uid:
+            user_id = uid
+
+    prefix = "STAY" if btype == "room" else "TRN"
+    booking_id = f"{prefix}-{uuid.uuid4().hex[:6].upper()}"
+    label = "Room / Stay" if btype == "room" else "Transport"
+    route_line = f"Route: {req.from_location} -> {req.destination_name}\n" if req.from_location else f"Destination: {req.destination_name}\n"
+    dates_line = f"Dates: {req.check_in or 'Flexible'}" + (f" to {req.check_out}" if req.check_out else "") + "\n"
+    msg = (
+        f"Namaste Travel Hub Desk! New {label} Booking Request ({booking_id}).\n"
+        f"Option: {req.item_title}\n"
+        f"{route_line}{dates_line}"
+        f"Units: {req.quantity} | Guests: {req.guests}\n"
+        f"Est. Total: INR {req.total_estimate:,}\n"
+        f"Name: {req.customer_name} ({req.customer_phone})\n"
+        f"Notes: {req.notes or 'Please confirm availability'}"
+    )
+    wa_url = f"https://wa.me/919000000000?text={urllib.parse.quote(msg)}"
+
+    record = {
+        "id": booking_id,
+        "user_id": user_id,
+        "booking_type": btype,
+        "item_id": req.item_id,
+        "item_title": req.item_title.strip(),
+        "provider_name": (req.provider_name or "Travel Hub Verified Desk").strip(),
+        "destination_name": req.destination_name.strip(),
+        "from_location": (req.from_location or "").strip(),
+        "check_in": (req.check_in or "").strip(),
+        "check_out": (req.check_out or "").strip(),
+        "quantity": req.quantity,
+        "guests": req.guests,
+        "total_estimate": req.total_estimate,
+        "customer_name": req.customer_name.strip(),
+        "customer_phone": req.customer_phone.strip(),
+        "notes": (req.notes or "").strip(),
+        "status": "Requested",
+        "whatsapp_url": wa_url,
+    }
+    saved = save_service_booking(record)
+    return {
+        "status": "success",
+        "booking_id": booking_id,
+        "booking": saved,
+        "whatsapp_url": wa_url,
+    }
+
+
+@app.get("/api/user/bookings")
+def list_my_service_bookings(x_user_token: Optional[str] = Header(None, alias="X-User-Token")):
+    """Returns room and transport bookings created by the signed-in traveler."""
+    user = _require_authenticated_user(x_user_token)
+    return get_service_bookings_for_user(user["id"])
 
 
 # ================= AGENT PORTAL API =================

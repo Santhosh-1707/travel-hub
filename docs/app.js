@@ -131,6 +131,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (placeId) window.openPlaceDetail(placeId, false);
   } else if (window.location.hash === "#tab-explore" || window.location.hash === "#explore") {
     switchTab("tab-explore");
+  } else if (window.location.hash === "#tab-stays" || window.location.hash === "#stays") {
+    switchTab("tab-stays");
+  } else if (window.location.hash === "#tab-transport" || window.location.hash === "#transport") {
+    switchTab("tab-transport");
   } else if (window.location.hash === "#tab-agents") {
     switchTab("tab-agents");
   } else if (window.location.hash === "#tab-tips") {
@@ -203,6 +207,18 @@ function initServiceTabs() {
       const mode = btn.getAttribute("data-service") || "holidays";
       if (mode === "guides") {
         window.selectServiceMode("guides");
+        return;
+      }
+      if (mode === "stays" && typeof window.openStaysTab === "function") {
+        window.openStaysTab();
+        return;
+      }
+      if (mode === "cabs" && typeof window.openTransportTab === "function") {
+        window.openTransportTab("cab");
+        return;
+      }
+      if (mode === "transit" && typeof window.openTransportTab === "function") {
+        window.openTransportTab("train");
         return;
       }
       currentServiceMode = mode;

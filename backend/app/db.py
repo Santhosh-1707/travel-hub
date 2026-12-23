@@ -88,6 +88,30 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 )
 """
 
+_SERVICE_BOOKINGS_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS service_bookings (
+    id TEXT PRIMARY KEY,
+    user_id TEXT DEFAULT '',
+    booking_type TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    item_title TEXT NOT NULL,
+    provider_name TEXT DEFAULT '',
+    destination_name TEXT NOT NULL,
+    from_location TEXT DEFAULT '',
+    check_in TEXT DEFAULT '',
+    check_out TEXT DEFAULT '',
+    quantity INTEGER DEFAULT 1,
+    guests INTEGER DEFAULT 2,
+    total_estimate INTEGER DEFAULT 0,
+    customer_name TEXT NOT NULL,
+    customer_phone TEXT NOT NULL,
+    notes TEXT DEFAULT '',
+    status TEXT DEFAULT 'Requested',
+    whatsapp_url TEXT DEFAULT '',
+    created_at TEXT NOT NULL
+)
+"""
+
 _AGENTS_SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS agents (
     id TEXT PRIMARY KEY,
@@ -266,6 +290,7 @@ def init_db() -> None:
         cursor.execute(_USERS_SCHEMA_SQL)
         cursor.execute(_USER_WALLET_SCHEMA_SQL)
         cursor.execute(_USER_SESSIONS_SCHEMA_SQL)
+        cursor.execute(_SERVICE_BOOKINGS_SCHEMA_SQL)
         cursor.execute(_AGENTS_SCHEMA_SQL)
         _seed_default_agents(cursor, is_pg)
         conn.commit()
@@ -507,6 +532,7 @@ def delete_user_record(user_id: str) -> bool:
     try:
         cursor = conn.cursor()
         cursor.execute(f"DELETE FROM enquiries WHERE user_id = {ph}", (user_id,))
+        cursor.execute(f"DELETE FROM service_bookings WHERE user_id = {ph}", (user_id,))
         cursor.execute(f"DELETE FROM user_wallet_txns WHERE user_id = {ph}", (user_id,))
         cursor.execute(f"DELETE FROM user_sessions WHERE user_id = {ph}", (user_id,))
         cursor.execute(f"DELETE FROM users WHERE id = {ph}", (user_id,))
@@ -772,6 +798,70 @@ def authenticate_user(identifier: str, password: str) -> Optional[Dict[str, Any]
                     return _sanitize_user_row(rec)
                 return None
         return None
+    finally:
+        conn.close()
+
+
+# ---------- Room & Transport Service Bookings ----------
+
+def save_service_booking(record: Dict[str, Any]) -> Dict[str, Any]:
+    """Persist a room or transport booking request in Postgres or SQLite."""
+    _ensure_initialized()
+    created_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    ph = _ph()
+    values = (
+        record["id"],
+        record.get("user_id", ""),
+        record.get("booking_type", "room"),
+        record.get("item_id", ""),
+        record.get("item_title", ""),
+        record.get("provider_name", ""),
+        record.get("destination_name", ""),
+        record.get("from_location", ""),
+        record.get("check_in", ""),
+        record.get("check_out", ""),
+        int(record.get("quantity", 1)),
+        int(record.get("guests", 2)),
+        int(record.get("total_estimate", 0)),
+        record.get("customer_name", ""),
+        record.get("customer_phone", ""),
+        record.get("notes", ""),
+        record.get("status", "Requested"),
+        record.get("whatsapp_url", ""),
+        created_at,
+    )
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"""
+            INSERT INTO service_bookings (
+                id, user_id, booking_type, item_id, item_title, provider_name,
+                destination_name, from_location, check_in, check_out, quantity,
+                guests, total_estimate, customer_name, customer_phone, notes,
+                status, whatsapp_url, created_at
+            ) VALUES ({', '.join([ph] * 19)})
+            """,
+            values,
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {**record, "created_at": created_at}
+
+
+def get_service_bookings_for_user(user_id: str) -> List[Dict[str, Any]]:
+    """Return all room & transport bookings created by user_id."""
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"SELECT * FROM service_bookings WHERE user_id = {ph} ORDER BY created_at DESC",
+            (user_id,),
+        )
+        return [dict(r) for r in cursor.fetchall()]
     finally:
         conn.close()
 

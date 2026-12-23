@@ -3,6 +3,7 @@
 const API_BASE = window.location.origin;
 const USER_TOKEN_KEY = "travelhub_user_token";
 const LEADS_STORAGE_KEY = "travelhub_leads";
+const SVC_BOOKINGS_KEY = "travelhub_service_bookings";
 const WISHLIST_STORAGE_KEY = "travelhub_wishlist";
 const WALLET_STORAGE_KEY = "travelhub_wallet";
 const PACK_PREFIX = "travelhub_packing_";
@@ -10,6 +11,7 @@ const PACK_PREFIX = "travelhub_packing_";
 let userToken = localStorage.getItem(USER_TOKEN_KEY) || "";
 let currentUser = null;
 let cloudBookings = [];
+let cloudServiceBookings = [];
 let walletState = { balance: 0, transactions: [] };
 let deviceSessions = [];
 let toastTimer = null;
@@ -56,6 +58,15 @@ function setWishlistIds(list) {
 function getLocalLeads() {
   try {
     const arr = JSON.parse(localStorage.getItem(LEADS_STORAGE_KEY) || "[]");
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function getLocalServiceBookings() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(SVC_BOOKINGS_KEY) || "[]");
     return Array.isArray(arr) ? arr : [];
   } catch (e) {
     return [];
@@ -280,12 +291,14 @@ async function loadAccountPage() {
         const data = await meRes.json();
         currentUser = data.user;
 
-        const [enqRes, walRes, sessRes] = await Promise.all([
+        const [enqRes, svcRes, walRes, sessRes] = await Promise.all([
           fetch(`${API_BASE}/api/user/enquiries`, { headers: { "X-User-Token": userToken } }),
+          fetch(`${API_BASE}/api/user/bookings`, { headers: { "X-User-Token": userToken } }),
           fetch(`${API_BASE}/api/user/wallet`, { headers: { "X-User-Token": userToken } }),
           fetch(`${API_BASE}/api/user/sessions`, { headers: { "X-User-Token": userToken } })
         ]);
         if (enqRes.ok) cloudBookings = await enqRes.json();
+        if (svcRes.ok) cloudServiceBookings = await svcRes.json();
         if (walRes.ok) walletState = await walRes.json();
         if (sessRes.ok) {
           const sData = await sessRes.json();
@@ -434,7 +447,10 @@ function renderHeroAndAuthState() {
 
 function updateStats() {
   const localLeads = getLocalLeads();
-  const bookingCount = currentUser ? cloudBookings.length : localLeads.length;
+  const localSvc = getLocalServiceBookings();
+  const bookingCount = currentUser
+    ? (cloudBookings.length + cloudServiceBookings.length)
+    : (localLeads.length + localSvc.length);
   const savedCount = getWishlistIds().length;
   const balance = Number(walletState.balance || 0);
   const devicesCount = Math.max(1, deviceSessions.length);
@@ -576,25 +592,60 @@ function statusPillClass(status) {
 function renderBookings() {
   const wrap = document.getElementById("acct-bookings-list");
   if (!wrap) return;
-  const list = currentUser ? cloudBookings : getLocalLeads();
+  const guideList = currentUser ? cloudBookings : getLocalLeads();
+  const svcList = currentUser ? cloudServiceBookings : getLocalServiceBookings();
+  const totalCount = guideList.length + svcList.length;
 
-  if (!list.length) {
+  if (!totalCount) {
     wrap.innerHTML = `
       <div class="acct-empty-card">
         <h3>No trip bookings yet</h3>
         <p>${currentUser
-          ? "Explore destinations across India, view viewpoints, and confirm with a verified local guide directly on WhatsApp."
-          : "Sign in to check your synced bookings, or explore destinations to request a free guide quote."}</p>
+          ? "Explore destinations, reserve rooms, or book cabs/trains/buses directly — everything tracks here."
+          : "Sign in to check your synced bookings, or explore rooms, transport, and local guides."}</p>
         <div class="acct-form-actions" style="justify-content:center; margin-top:14px;">
-          <a href="./#tab-explore" class="btn-primary" style="text-decoration:none;">Explore Destinations</a>
-          ${!currentUser ? `<a href="./auth.html" class="btn-contact" style="text-decoration:none;">Sign In</a>` : ""}
+          <a href="./#tab-stays" class="btn-primary" style="text-decoration:none;">Book a Room</a>
+          <a href="./#tab-transport" class="btn-contact" style="text-decoration:none;">Book Transport</a>
         </div>
       </div>
     `;
     return;
   }
 
-  wrap.innerHTML = list.map(item => {
+  const svcCards = svcList.map(item => {
+    const isRoom = item.booking_type === "room";
+    const typeLabel = isRoom ? "Room Booking" : "Transport";
+    const typeCls = isRoom ? "st-cyan" : "st-green";
+    const safeUrl = item.whatsapp_url && item.whatsapp_url.startsWith("https://") ? item.whatsapp_url : "";
+    const routeTxt = item.from_location ? `${item.from_location} → ${item.destination_name}` : item.destination_name;
+    const datesTxt = item.check_in
+      ? (item.check_out ? `${item.check_in} to ${item.check_out}` : item.check_in)
+      : "Flexible";
+    return `
+      <article class="acct-booking-card">
+        <div class="acct-booking-top">
+          <div>
+            <span class="acct-booking-id">${esc(item.id || (isRoom ? "STAY" : "TRN"))}</span>
+            <h3>${esc(item.item_title || typeLabel)}</h3>
+            <p class="acct-booking-guide">${esc(routeTxt)} &bull; ${esc(item.provider_name || "Travel Hub Verified")}</p>
+          </div>
+          <span class="acct-status-tag ${typeCls}">${typeLabel}</span>
+        </div>
+        <div class="acct-booking-meta">
+          <span>Dates: <strong>${esc(datesTxt)}</strong></span>
+          <span>Guests: <strong>${esc(item.guests || 2)}</strong></span>
+          <span>Est. Total: <strong>&#8377;${Number(item.total_estimate || 0).toLocaleString("en-IN")}</strong></span>
+        </div>
+        ${item.notes ? `<p class="acct-booking-notes"><strong>Notes:</strong> ${esc(item.notes)}</p>` : ""}
+        <div class="acct-booking-actions">
+          <a href="./#${isRoom ? "tab-stays" : "tab-transport"}" class="btn-contact" style="text-decoration:none;">Browse ${isRoom ? "More Rooms" : "Transport"}</a>
+          ${safeUrl ? `<a href="${esc(safeUrl)}" target="_blank" rel="noopener" class="btn-primary" style="text-decoration:none;">Confirm on WhatsApp &rarr;</a>` : ""}
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  const guideCards = guideList.map(item => {
     const status = item.status || "New";
     const safeUrl = item.whatsapp_url && item.whatsapp_url.startsWith("https://")
       ? item.whatsapp_url
@@ -627,6 +678,8 @@ function renderBookings() {
       </article>
     `;
   }).join("");
+
+  wrap.innerHTML = svcCards + guideCards;
 }
 
 function renderSaved() {

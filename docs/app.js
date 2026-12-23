@@ -3,13 +3,55 @@
 const API_BASE = window.location.origin;
 const USER_TOKEN_KEY = "travelhub_user_token";
 const PENDING_BOOKING_KEY = "travelhub_pending_booking";
-let currentCustomKey = localStorage.getItem("bharatyatra_gemini_key") || "";
+const GEMINI_KEY_STORAGE = "travelhub_gemini_key";
+const LEADS_STORAGE_KEY = "travelhub_leads";
+const WISHLIST_STORAGE_KEY = "travelhub_wishlist";
+
+// Backward-compatible migration from legacy storage keys
+(function migrateLegacyKeys() {
+  try {
+    const oldLeads = localStorage.getItem("bharatyatra_leads");
+    if (oldLeads && !localStorage.getItem(LEADS_STORAGE_KEY)) {
+      localStorage.setItem(LEADS_STORAGE_KEY, oldLeads);
+    }
+    const oldKey = localStorage.getItem("bharatyatra_gemini_key");
+    if (oldKey && !localStorage.getItem(GEMINI_KEY_STORAGE)) {
+      localStorage.setItem(GEMINI_KEY_STORAGE, oldKey);
+    }
+  } catch (e) {}
+})();
+
+let currentCustomKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
 let userToken = localStorage.getItem(USER_TOKEN_KEY) || "";
 let currentUser = null;
 let pendingBookingContext = null;
 let allDestinations = [];
 let allAgents = [];
 let lastRecommendationData = null;
+let compareIds = [];
+let activeExploreFilterFn = null;
+
+function getWishlist() {
+  try { return JSON.parse(localStorage.getItem(WISHLIST_STORAGE_KEY) || "[]"); } catch (e) { return []; }
+}
+
+function saveWishlist(list) {
+  try { localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+  updateSavedPillCount();
+}
+
+function updateSavedPillCount() {
+  const pill = document.getElementById("saved-filter-pill");
+  if (pill) pill.textContent = `Saved (${getWishlist().length})`;
+}
+
+function getLocalLeads() {
+  try { return JSON.parse(localStorage.getItem(LEADS_STORAGE_KEY) || "[]"); } catch (e) { return []; }
+}
+
+function setLocalLeads(list) {
+  try { localStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+}
 
 // Crisp inline SVG icon helpers
 const ICONS = {
@@ -336,9 +378,9 @@ async function refreshPlatformStats() {
   const agentEl = document.getElementById("stat-agent-count");
   const leadsCount = document.getElementById("header-leads-count");
 
-  const localLeads = JSON.parse(localStorage.getItem("bharatyatra_leads") || "[]");
-  const staticDestCount = (window.STATIC_DESTINATIONS && window.STATIC_DESTINATIONS.length) || 12;
-  const staticAgentCount = (window.STATIC_AGENTS && window.STATIC_AGENTS.length) || 21;
+  const localLeads = getLocalLeads();
+  const staticDestCount = (window.STATIC_DESTINATIONS && window.STATIC_DESTINATIONS.length) || 22;
+  const staticAgentCount = (window.STATIC_AGENTS && window.STATIC_AGENTS.length) || 41;
 
   if (destEl) destEl.textContent = staticDestCount;
   if (agentEl) agentEl.textContent = `${staticAgentCount}+`;
@@ -679,7 +721,7 @@ async function openLeadsModal() {
   const container = document.getElementById("leads-list-container");
   modal.style.display = "flex";
 
-  let combinedLeads = JSON.parse(localStorage.getItem("bharatyatra_leads") || "[]");
+  let combinedLeads = getLocalLeads();
 
   if (userToken) {
     container.innerHTML = `<p style="padding:18px; color:var(--text-muted); font-size:13px; text-align:center;">Loading your trip bookings...</p>`;
@@ -1215,12 +1257,15 @@ async function initExploreTab() {
     const budget = getCheckedValue(budgetRadios, "all");
     const sortBy = sortSelect ? sortSelect.value : "recommended";
 
+    const wishlist = getWishlist();
     let filtered = allDestinations.filter(d => {
       const catMatch =
         activeCat === "all" ||
-        (activeCat === "tamilnadu"
-          ? d.state.toLowerCase().includes("tamil nadu")
-          : d.category.toLowerCase() === activeCat.toLowerCase());
+        (activeCat === "saved"
+          ? wishlist.includes(d.id)
+          : activeCat === "tamilnadu"
+            ? d.state.toLowerCase().includes("tamil nadu")
+            : d.category.toLowerCase() === activeCat.toLowerCase());
       if (!catMatch) return false;
       if (tnOnly && !d.state.toLowerCase().includes("tamil nadu")) return false;
       if (multiOnly && Number(d.agents_count || 0) < 2) return false;
@@ -1260,6 +1305,9 @@ async function initExploreTab() {
     renderDestinationsGrid(filtered);
   };
 
+  activeExploreFilterFn = applyExploreFilter;
+  updateSavedPillCount();
+  initCompareEvents();
   applyExploreFilter();
 
   pills.forEach(pill => {
@@ -1269,7 +1317,10 @@ async function initExploreTab() {
       activeCat = pill.getAttribute("data-cat") || "all";
       if (tnCheckbox && activeCat === "tamilnadu") tnCheckbox.checked = true;
       else if (tnCheckbox && activeCat === "all") tnCheckbox.checked = false;
-      applyExploreFilter();
+      activeExploreFilterFn = applyExploreFilter;
+  updateSavedPillCount();
+  initCompareEvents();
+  applyExploreFilter();
     });
   });
 
@@ -1290,7 +1341,10 @@ async function initExploreTab() {
       if (multiGuideCheckbox) multiGuideCheckbox.checked = false;
       regionRadios.forEach(r => { r.checked = r.value === "all"; });
       budgetRadios.forEach(r => { r.checked = r.value === "all"; });
-      applyExploreFilter();
+      activeExploreFilterFn = applyExploreFilter;
+  updateSavedPillCount();
+  initCompareEvents();
+  applyExploreFilter();
     });
   }
 
@@ -1313,11 +1367,14 @@ function renderDestinationsGrid(destinations) {
   }
 
   const agentsPool = (allAgents && allAgents.length > 0) ? allAgents : (window.STATIC_AGENTS || []);
+  const wishlist = getWishlist();
 
   grid.innerHTML = destinations.map(d => {
     const matchingAgent = agentsPool.find(a => a.destination_id === d.id);
     const minBudget = parseMinBudget(d.estimated_budget);
     const highlights = (d.highlights || []).slice(0, 3);
+    const isSaved = wishlist.includes(d.id);
+    const isCompared = compareIds.includes(d.id);
     const waHref = matchingAgent
       ? `https://wa.me/${encodeURIComponent(matchingAgent.whatsapp)}?text=${encodeURIComponent(`Namaste ${matchingAgent.name}! I saw ${d.name} on Travel Hub and would like a direct quote.`)}`
       : "";
@@ -1328,6 +1385,9 @@ function renderDestinationsGrid(destinations) {
           <img src="${escapeHtml(d.image_url)}" alt="${escapeHtml(d.name)}" loading="lazy">
           <span class="dest-item-state-pill">${escapeHtml(d.state)}</span>
           <span class="listing-cat-tag">${escapeHtml(d.category)}</span>
+          <button type="button" class="listing-heart-btn ${isSaved ? "saved" : ""}" onclick="event.stopPropagation(); toggleWishlist('${escapeHtml(d.id)}');" aria-label="${isSaved ? "Remove from saved" : "Save place"}">
+            ${isSaved ? "&#9829;" : "&#9825;"}
+          </button>
         </div>
 
         <div class="listing-card-body">
@@ -1345,7 +1405,10 @@ function renderDestinationsGrid(destinations) {
 
           <div class="listing-card-foot">
             <span>Best time: <strong style="color:var(--teal);">${escapeHtml(d.best_time)}</strong></span>
-            <span>${escapeHtml(d.weather_summary || "")}</span>
+            <label class="compare-check-lbl" onclick="event.stopPropagation();">
+              <input type="checkbox" ${isCompared ? "checked" : ""} onchange="toggleCompare('${escapeHtml(d.id)}', this)">
+              <span>Compare</span>
+            </label>
           </div>
         </div>
 
@@ -1380,13 +1443,181 @@ window.selectAlternativeDestination = function(destId) {
 
 let activeDetailDestId = null;
 
+const PACKING_BY_CATEGORY = {
+  mountains: ["Thermal inner layers", "Waterproof jacket", "Trekking shoes with grip", "Sunglasses & SPF 50", "Lip balm & moisturizer", "Reusable water bottle"],
+  nature: ["Light fleece / hoodie", "Comfortable walking shoes", "Rain poncho / umbrella", "Insect repellent", "Power bank & camera", "Day backpack"],
+  beaches: ["Reef-safe sunscreen", "Flip-flops & water shoes", "Quick-dry beachwear", "Dry bag for phone", "Sunglasses & sun hat", "Electrolyte packets"],
+  heritage: ["Breathable cotton clothes", "Slip-on shoes for temples", "Sun hat & sunglasses", "Scarf / shawl for shrines", "Reusable bottle", "Small cash for entries"],
+  spiritual: ["Modest traditional wear", "Easy slip-on footwear", "Light shawl / stole", "Small padlock for bags", "Hand sanitizer", "Water bottle"],
+  northeast: ["Rain jacket & umbrella", "Quick-dry trek clothes", "Non-slip waterproof shoes", "Warm layer for evenings", "Dry pouch for documents", "Headlamp / torch"]
+};
+
+window.toggleWishlist = function(destId) {
+  const list = getWishlist();
+  const idx = list.indexOf(destId);
+  if (idx >= 0) {
+    list.splice(idx, 1);
+    showToast("Removed from Saved Places.");
+  } else {
+    list.push(destId);
+    showToast("Saved to your Wishlist!");
+  }
+  saveWishlist(list);
+  syncPlacePageSaveBtn(destId);
+  if (activeExploreFilterFn) activeExploreFilterFn();
+};
+
+function syncPlacePageSaveBtn(destId) {
+  const btn = document.getElementById("pp-save-btn");
+  const icon = document.getElementById("pp-save-icon");
+  const lbl = document.getElementById("pp-save-label");
+  if (!btn || !destId) return;
+  const saved = getWishlist().includes(destId);
+  btn.classList.toggle("saved", saved);
+  btn.setAttribute("aria-pressed", saved ? "true" : "false");
+  if (icon) icon.innerHTML = saved ? "&#9829;" : "&#9825;";
+  if (lbl) lbl.textContent = saved ? "Saved" : "Save";
+}
+
+function updateCompareBar() {
+  const bar = document.getElementById("compare-bar");
+  const countEl = document.getElementById("compare-bar-count");
+  const namesEl = document.getElementById("compare-bar-names");
+  if (!bar) return;
+  if (compareIds.length === 0) {
+    bar.style.display = "none";
+    return;
+  }
+  const destList = (allDestinations && allDestinations.length) ? allDestinations : (window.STATIC_DESTINATIONS || []);
+  const names = compareIds.map(id => (destList.find(d => d.id === id) || {}).name || id);
+  if (countEl) countEl.textContent = `${compareIds.length} Selected`;
+  if (namesEl) namesEl.textContent = names.join(" • ");
+  bar.style.display = "flex";
+}
+
+window.toggleCompare = function(destId, checkboxEl) {
+  const idx = compareIds.indexOf(destId);
+  if (idx >= 0) {
+    compareIds.splice(idx, 1);
+  } else {
+    if (compareIds.length >= 3) {
+      if (checkboxEl) checkboxEl.checked = false;
+      showToast("You can compare up to 3 places at a time.");
+      return;
+    }
+    compareIds.push(destId);
+  }
+  updateCompareBar();
+};
+
+function openCompareModal() {
+  const modal = document.getElementById("compare-modal");
+  const wrap = document.getElementById("compare-table-wrap");
+  if (!modal || !wrap || compareIds.length === 0) return;
+  const destList = (allDestinations && allDestinations.length) ? allDestinations : (window.STATIC_DESTINATIONS || []);
+  const items = compareIds.map(id => destList.find(d => d.id === id)).filter(Boolean);
+  if (items.length === 0) return;
+
+  const row = (label, fn) => `<tr><th>${label}</th>${items.map(fn).join("")}</tr>`;
+  wrap.innerHTML = `
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          ${items.map(d => `<th><div class="compare-col-head"><img src="${escapeHtml(d.image_url)}" alt="${escapeHtml(d.name)}"><span>${escapeHtml(d.name)}</span></div></th>`).join("")}
+        </tr>
+      </thead>
+      <tbody>
+        ${row("State / Region", d => `<td>${escapeHtml(d.state)}<br><small style="color:var(--teal);">${escapeHtml(d.region)} India</small></td>`)}
+        ${row("Category", d => `<td><span class="spec-chip">${escapeHtml(d.category)}</span></td>`)}
+        ${row("Best Time", d => `<td>${escapeHtml(d.best_time)}</td>`)}
+        ${row("Ideal Duration", d => `<td>${escapeHtml(d.ideal_duration)}</td>`)}
+        ${row("Est. Budget", d => `<td><strong style="color:var(--primary);">₹${parseMinBudget(d.estimated_budget).toLocaleString("en-IN")}+</strong><br><small>${escapeHtml(d.estimated_budget)}</small></td>`)}
+        ${row("Verified Guides", d => `<td>${d.agents_count} Local Guides</td>`)}
+        ${row("Top Viewpoint", d => `<td>${escapeHtml((d.highlights || [])[0] || "-")}</td>`)}
+        ${row("Action", d => `<td><button type="button" class="btn-primary" style="height:36px;font-size:12px;" onclick="document.getElementById('compare-modal').style.display='none'; openPlaceDetail('${escapeHtml(d.id)}');">View Details &rarr;</button></td>`)}
+      </tbody>
+    </table>
+  `;
+  modal.style.display = "flex";
+}
+
+function initCompareEvents() {
+  const clearBtn = document.getElementById("compare-clear-btn");
+  const openBtn = document.getElementById("compare-open-btn");
+  const closeBtn = document.getElementById("close-compare-btn");
+  const modal = document.getElementById("compare-modal");
+  if (!openBtn || openBtn.dataset.bound === "1") return;
+  openBtn.dataset.bound = "1";
+
+  openBtn.addEventListener("click", openCompareModal);
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      compareIds = [];
+      updateCompareBar();
+      if (activeExploreFilterFn) activeExploreFilterFn();
+    });
+  }
+  if (closeBtn && modal) closeBtn.addEventListener("click", () => { modal.style.display = "none"; });
+  if (modal) modal.addEventListener("click", (e) => { if (e.target === modal) modal.style.display = "none"; });
+}
+
+function recalcPlaceEstimate() {
+  if (!activeDetailDestId) return;
+  const destList = (allDestinations && allDestinations.length) ? allDestinations : (window.STATIC_DESTINATIONS || []);
+  const dest = destList.find(d => d.id === activeDetailDestId);
+  if (!dest) return;
+
+  const travelers = Math.max(1, Math.min(12, parseInt(document.getElementById("pp-calc-travelers")?.value || "2", 10) || 2));
+  const days = Math.max(2, Math.min(10, parseInt(document.getElementById("pp-calc-days")?.value || "4", 10) || 4));
+  const tier = document.getElementById("pp-calc-tier")?.value || "moderate";
+  const mult = tier === "budget" ? 0.78 : tier === "luxury" ? 1.55 : 1.0;
+
+  const basePerPerson = parseMinBudget(dest.estimated_budget);
+  const baseDays = Math.max(2, parseMinDays(dest.ideal_duration));
+  const perPersonScaled = Math.round((basePerPerson / baseDays) * days * mult / 100) * 100;
+  const total = perPersonScaled * travelers;
+
+  const priceText = `₹${total.toLocaleString("en-IN")}`;
+  const priceEl = document.getElementById("pp-confirm-price");
+  const mobEl = document.getElementById("pp-mobile-price-val");
+  const breakEl = document.getElementById("pp-calc-breakdown");
+  if (priceEl) priceEl.textContent = priceText;
+  if (mobEl) mobEl.textContent = priceText;
+  const tierLabel = tier === "budget" ? "Value" : tier === "luxury" ? "Luxury" : "Comfort";
+  if (breakEl) breakEl.textContent = `${travelers} traveler${travelers === 1 ? "" : "s"} • ${days} days • ${tierLabel} (₹${perPersonScaled.toLocaleString("en-IN")}/person)`;
+}
+
 function initPlacePageEvents() {
   const backBtn = document.getElementById("pp-back-btn");
   const confirmBtn = document.getElementById("pp-confirm-book-btn");
   const mobileConfirmBtn = document.getElementById("pp-mobile-confirm-btn");
   const customizeBtn = document.getElementById("pp-customize-btn");
+  const saveBtn = document.getElementById("pp-save-btn");
+  const copyBtn = document.getElementById("pp-copy-link-btn");
+  const travIn = document.getElementById("pp-calc-travelers");
+  const daysIn = document.getElementById("pp-calc-days");
+  const tierSel = document.getElementById("pp-calc-tier");
   if (!backBtn || backBtn.dataset.bound === "1") return;
   backBtn.dataset.bound = "1";
+
+  if (travIn) travIn.addEventListener("input", recalcPlaceEstimate);
+  if (daysIn) daysIn.addEventListener("input", recalcPlaceEstimate);
+  if (tierSel) tierSel.addEventListener("change", recalcPlaceEstimate);
+
+  if (saveBtn) saveBtn.addEventListener("click", () => { if (activeDetailDestId) window.toggleWishlist(activeDetailDestId); });
+  if (copyBtn) {
+    copyBtn.addEventListener("click", async () => {
+      if (!activeDetailDestId) return;
+      const shareUrl = `${window.location.origin}${window.location.pathname}#place=${encodeURIComponent(activeDetailDestId)}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast("Share link copied to clipboard!");
+      } catch (e) {
+        showToast(shareUrl);
+      }
+    });
+  }
 
   backBtn.addEventListener("click", () => {
     if (window.location.hash.startsWith("#place=")) {
@@ -1406,6 +1637,15 @@ function initPlacePageEvents() {
 
     if (agent) {
       window.openEnquiryModal(agent.id, activeDetailDestId, agent.name, agent.agency_name, agent.badge);
+      const tVal = document.getElementById("pp-calc-travelers")?.value || "2";
+      const dVal = document.getElementById("pp-calc-days")?.value || "4";
+      const tierVal = document.getElementById("pp-calc-tier")?.value || "moderate";
+      const enqTrav = document.getElementById("enq-travelers");
+      const enqNotes = document.getElementById("enq-notes");
+      if (enqTrav) enqTrav.value = tVal;
+      if (enqNotes && !enqNotes.value.includes("Days")) {
+        enqNotes.value = `${enqNotes.value}[${dVal} Days • ${tierVal.toUpperCase()} Tier] `.trimStart();
+      }
     } else if (dest) {
       window.planDestinationFromDetail(dest.id);
     }
@@ -1456,25 +1696,64 @@ window.openPlaceDetail = function(destId, pushHash = true) {
   setText("pp-weather", dest.weather_summary || "Pleasant");
   setText("pp-overview", dest.overview || dest.tagline);
 
-  const minBudget = parseMinBudget(dest.estimated_budget);
-  const priceText = `₹${minBudget.toLocaleString("en-IN")}`;
-  setText("pp-confirm-price", priceText);
-  setText("pp-mobile-price-val", priceText);
+  // Sync wishlist + WhatsApp share link
+  syncPlacePageSaveBtn(dest.id);
+  const waShare = document.getElementById("pp-share-wa-btn");
+  if (waShare) {
+    const shareUrl = `${window.location.origin}${window.location.pathname}#place=${encodeURIComponent(dest.id)}`;
+    waShare.href = `https://wa.me/?text=${encodeURIComponent(`Check out ${dest.name} (${dest.state}) on Travel Hub! View highlights & local guides: ${shareUrl}`)}`;
+  }
 
+  // Initialize calculator defaults from destination duration
+  const daysInput = document.getElementById("pp-calc-days");
+  if (daysInput) daysInput.value = String(parseMinDays(dest.ideal_duration));
+  recalcPlaceEstimate();
+
+  // Numbered viewpoints with real Google Maps links
   const highlights = dest.highlights || [];
-  setText("pp-vp-count", `${highlights.length} Viewpoints & Spots`);
+  setText("pp-vp-count", `${highlights.length} Viewpoints & Maps`);
   const vpEl = document.getElementById("pp-viewpoints-list");
   if (vpEl) {
-    vpEl.innerHTML = highlights.map((h, i) => `
-      <div class="pp-viewpoint-card">
-        <span class="pp-vp-num">${String(i + 1).padStart(2, "0")}</span>
-        <div class="pp-vp-content">
-          <strong>${escapeHtml(h)}</strong>
-          <small>Recommended stop &bull; Best experienced with a verified local guide</small>
+    vpEl.innerHTML = highlights.map((h, i) => {
+      const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${h}, ${dest.state}, India`)}`;
+      return `
+        <div class="pp-viewpoint-card">
+          <span class="pp-vp-num">${String(i + 1).padStart(2, "0")}</span>
+          <div class="pp-vp-content">
+            <strong>${escapeHtml(h)}</strong>
+            <small>Best experienced with a verified local guide</small>
+            <a class="pp-map-link" href="${mapsUrl}" target="_blank" rel="noopener">Open in Google Maps &rarr;</a>
+          </div>
         </div>
-      </div>
-    `).join("");
+      `;
+    }).join("");
   }
+
+  // Interactive Packing Checklist saved per destination
+  const packKey = `travelhub_packing_${dest.id}`;
+  const packItems = PACKING_BY_CATEGORY[dest.category] || PACKING_BY_CATEGORY.heritage;
+  let packedSet = new Set();
+  try { packedSet = new Set(JSON.parse(localStorage.getItem(packKey) || "[]")); } catch (e) {}
+  const packGrid = document.getElementById("pp-packing-list");
+  const updatePackCount = () => setText("pp-pack-progress", `${packedSet.size} / ${packItems.length} Packed`);
+  if (packGrid) {
+    packGrid.innerHTML = packItems.map((item, idx) => `
+      <label class="pp-pack-item ${packedSet.has(idx) ? "checked" : ""}">
+        <input type="checkbox" data-pack-idx="${idx}" ${packedSet.has(idx) ? "checked" : ""}>
+        <span>${escapeHtml(item)}</span>
+      </label>
+    `).join("");
+    packGrid.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener("change", () => {
+        const i = Number(cb.getAttribute("data-pack-idx"));
+        if (cb.checked) packedSet.add(i); else packedSet.delete(i);
+        cb.closest(".pp-pack-item")?.classList.toggle("checked", cb.checked);
+        try { localStorage.setItem(packKey, JSON.stringify([...packedSet])); } catch (e) {}
+        updatePackCount();
+      });
+    });
+  }
+  updatePackCount();
 
   // Sample route flow right on the full page
   const routeEl = document.getElementById("pp-route-preview");
@@ -1500,6 +1779,26 @@ window.openPlaceDetail = function(destId, pushHash = true) {
   const agentsPool = (allAgents && allAgents.length > 0) ? allAgents : (window.STATIC_AGENTS || []);
   const destAgents = agentsPool.filter(a => a.destination_id === dest.id);
   setText("pp-guides-count", `${destAgents.length} Verified Guide${destAgents.length === 1 ? "" : "s"} • 0% Fee`);
+
+  // Guide ratings & transparent review highlight cards
+  const avgRating = destAgents.length
+    ? (destAgents.reduce((s, a) => s + Number(a.rating || 4.8), 0) / destAgents.length).toFixed(2)
+    : "4.85";
+  const totalReviews = destAgents.reduce((s, a) => s + Number(a.review_count || 0), 0);
+  setText("pp-rating-summary", `★ ${avgRating} Avg (${totalReviews} guide reviews)`);
+  const revEl = document.getElementById("pp-reviews-list");
+  if (revEl) {
+    revEl.innerHTML = destAgents.slice(0, 2).map(a => `
+      <div class="pp-review-card">
+        <div class="pp-review-head">
+          <strong>${escapeHtml(a.name)}</strong>
+          <span class="txt-green">★ ${Number(a.rating).toFixed(1)}</span>
+        </div>
+        <p>${escapeHtml(a.bio || `Specialist in ${(a.specialties || []).slice(0, 2).join(", ")}.`)}</p>
+        <small>${a.experience_years} yrs experience &bull; ${a.review_count} listed reviews &bull; ${(a.languages || []).join(", ")}</small>
+      </div>
+    `).join("");
+  }
 
   const guideSel = document.getElementById("pp-guide-select");
   if (guideSel) {
@@ -1666,9 +1965,9 @@ function initModal() {
       created_at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
 
-    const existingLeads = JSON.parse(localStorage.getItem("bharatyatra_leads") || "[]");
+    const existingLeads = getLocalLeads();
     existingLeads.unshift(localRecord);
-    localStorage.setItem("bharatyatra_leads", JSON.stringify(existingLeads));
+    setLocalLeads(existingLeads);
 
     modal.style.display = "none";
     form.reset();

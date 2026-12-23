@@ -492,6 +492,7 @@
 
           <div class="filter-scroll listing-quick-pills">
             <button class="filter-pill active" data-cat="all">All Places (22)</button>
+            <button class="filter-pill" data-cat="saved" id="saved-filter-pill">Saved (0)</button>
             <button class="filter-pill" data-cat="tamilnadu">Tamil Nadu (6)</button>
             <button class="filter-pill" data-cat="mountains">Mountains</button>
             <button class="filter-pill" data-cat="nature">Nature &amp; Tea</button>
@@ -565,6 +566,18 @@
             <span>Back to Explore</span>
           </button>
           <span class="listing-verified-pill" id="pp-top-region">South India &bull; 0% Fee</span>
+          <div class="pp-top-actions">
+            <button type="button" class="btn-contact pp-icon-action" id="pp-save-btn" aria-pressed="false" title="Save to Wishlist">
+              <span id="pp-save-icon">&#9825;</span>
+              <span id="pp-save-label">Save</span>
+            </button>
+            <button type="button" class="btn-contact pp-icon-action" id="pp-copy-link-btn" title="Copy Share Link">
+              <span>Copy Link</span>
+            </button>
+            <a class="btn-whatsapp-sm pp-share-wa" id="pp-share-wa-btn" href="#" target="_blank" rel="noopener" title="Share on WhatsApp">
+              <span>Share</span>
+            </a>
+          </div>
         </div>
 
         <!-- Full-Width Hero -->
@@ -619,10 +632,28 @@
               <div class="pp-viewpoints-grid" id="pp-viewpoints-list"></div>
             </div>
 
-            <!-- Sample Route Preview -->
+            <!-- Suggested Trip Flow -->
             <div class="pp-card">
               <h2 class="pp-section-title">Suggested Trip Flow</h2>
               <div class="itinerary-list" id="pp-route-preview"></div>
+            </div>
+
+            <!-- Interactive Packing Checklist -->
+            <div class="pp-card">
+              <div class="pp-section-head">
+                <h2 class="pp-section-title">Smart Packing Checklist</h2>
+                <span class="listing-verified-pill" id="pp-pack-progress">0 / 6 Packed</span>
+              </div>
+              <div class="pp-packing-grid" id="pp-packing-list"></div>
+            </div>
+
+            <!-- Community Ratings & Guide Review Highlights -->
+            <div class="pp-card">
+              <div class="pp-section-head">
+                <h2 class="pp-section-title">Guide Ratings &amp; Highlights</h2>
+                <span class="pp-rating-pill" id="pp-rating-summary">&#9733; 4.9 Avg</span>
+              </div>
+              <div class="pp-reviews-grid" id="pp-reviews-list"></div>
             </div>
 
             <!-- Verified Local Guides -->
@@ -644,9 +675,30 @@
               </div>
 
               <div class="pp-price-row">
-                <span class="listing-price-kicker">Direct Local Estimate</span>
-                <strong class="pp-price-val" id="pp-confirm-price">₹12,000</strong>
-                <small class="listing-price-unit">per person &bull; pay guide directly</small>
+                <span class="listing-price-kicker">Live Estimated Trip Total</span>
+                <strong class="pp-price-val" id="pp-confirm-price">₹24,000</strong>
+                <small class="listing-price-unit" id="pp-calc-breakdown">2 travelers &bull; 4 days &bull; Comfort tier</small>
+              </div>
+
+              <!-- Live Cost Calculator Controls -->
+              <div class="pp-calc-grid">
+                <div class="form-group">
+                  <label for="pp-calc-travelers">Travelers</label>
+                  <input type="number" id="pp-calc-travelers" min="1" max="12" value="2" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="pp-calc-days">Days</label>
+                  <input type="number" id="pp-calc-days" min="2" max="10" value="4" class="form-input">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="pp-calc-tier">Comfort Tier</label>
+                <select id="pp-calc-tier" class="form-select">
+                  <option value="budget">Value (Budget Stays &amp; Local Transit)</option>
+                  <option value="moderate" selected>Comfort (Private Cab &amp; 3★ Stays)</option>
+                  <option value="luxury">Luxury (Boutique Resorts &amp; Premium Cab)</option>
+                </select>
               </div>
 
               <div class="form-group">
@@ -790,6 +842,7 @@
           <a href="./" onclick="window.scrollTo({top:0,behavior:'smooth'}); return false;">Trip Planner</a>
           <a href="./auth.html">Traveler Sign In</a>
           <a href="./agent.html">Agent Portal</a>
+          <a href="./legal.html">Privacy &amp; Terms</a>
         </div>
         <div class="site-footer-copy">&copy; 2026 Travel Hub. Independent India travel platform &mdash; original brand, UI &amp; verified direct local guide connections.</div>
       </div>
@@ -973,6 +1026,33 @@
           <button type="button" class="btn-contact" id="user-logout-btn">Sign Out</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Floating Compare Places Bar -->
+  <div class="compare-bar" id="compare-bar" style="display: none;" aria-live="polite">
+    <div class="compare-bar-info">
+      <strong id="compare-bar-count">0 Selected</strong>
+      <span id="compare-bar-names">Select up to 3 places to compare</span>
+    </div>
+    <div class="compare-bar-actions">
+      <button type="button" class="btn-contact compare-clear-btn" id="compare-clear-btn">Clear</button>
+      <button type="button" class="btn-primary compare-open-btn" id="compare-open-btn">Compare &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Side-by-Side Compare Places Modal -->
+  <div class="modal-overlay" id="compare-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title">
+    <div class="modal-sheet modal-sheet-xl">
+      <div class="modal-drag-bar"></div>
+      <div class="modal-header">
+        <div>
+          <h3 id="compare-modal-title">Compare Destinations</h3>
+          <p class="modal-subtitle">Side-by-side comparison of budget, duration, best season, and guides</p>
+        </div>
+        <button type="button" class="close-modal-btn" id="close-compare-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="compare-table-wrap" id="compare-table-wrap"></div>
     </div>
   </div>
 

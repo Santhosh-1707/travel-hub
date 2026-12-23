@@ -1,17 +1,20 @@
 // Travel Hub - PWA Service Worker for Offline Caching
-const CACHE_NAME = 'travelhub-cache-v7.0-placepage';
+const CACHE_NAME = 'travelhub-cache-v8.0-pro';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './auth.html',
   './agent.html',
+  './legal.html',
   './styles.css',
   './app.js',
   './auth.js',
   './agent.js',
   './static_data.js',
   './manifest.json',
-  './logo.svg'
+  './logo.svg',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {

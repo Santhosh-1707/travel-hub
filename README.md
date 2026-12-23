@@ -12,8 +12,8 @@ An AI-powered mobile web application (PWA) that empowers tourists to discover th
    - Generates tailored **Day-by-Day Itineraries** with regional culinary and cultural recommendations.
 
 2. **Verified Local Tourist Agents Directory**:
-   - 21+ certified local guides and operators across 11 Indian states (Himachal Pradesh, Kerala, Rajasthan, Uttar Pradesh, Meghalaya, Goa, Ladakh, Uttarakhand, Jammu & Kashmir, Karnataka, Andaman & Nicobar).
-   - Credential badges: *Govt. Approved*, *Top Rated 2026*, *Archaeological Survey of India Certified*, *Himalayan Trek Specialist*, *PADI Master Scuba Trainer*.
+   - 41 verified local guides and operators across India — including **6 Tamil Nadu destinations** (Ooty & Coonoor, Kodaikanal, Madurai & Rameswaram, Kanyakumari, Mahabalipuram & Pondicherry, Thanjavur & Chettinad), plus South, North, West, East, and Northeast India.
+   - Credential badges: *Govt. Approved*, *Top Rated 2026*, *Archaeological Survey of India Certified*, *Himalayan Trek Specialist*, *TN Tourism Verified*, *PADI Master Scuba Trainer*.
    - Direct 1-tap **WhatsApp Deep-Linking** pre-filled with trip dates, passenger counts, and travel notes.
    - Transparent pricing in ₹ (INR) without intermediary commission cuts.
 
@@ -24,9 +24,9 @@ An AI-powered mobile web application (PWA) that empowers tourists to discover th
    - Copy a formatted WhatsApp-ready travel plan with daily highlights and local guide contact details in a single tap.
    - Print or save clean travel summary sheets.
 
-5. **Live SQLite Lead & Enquiry Tracker**:
-   - Captured enquiries are saved persistently in SQLite (`bharatyatra.db`) with timestamps, destination, traveler details, and assigned guide contacts.
-   - Real-time leads drawer accessible from the top bar (`📋 Leads`).
+5. **Persistent Booking & Lead Tracker**:
+   - Captured enquiries are saved persistently in **Vercel Neon Postgres** (production) or local SQLite (`travelhub.db`, with automatic fallback if legacy `bharatyatra.db` is present) with live status syncing between Travelers and Local Guides.
+   - Includes a **full-page Destination Details & Viewpoints view**, live **Cost Calculator**, **Wishlist**, **Side-by-Side Compare**, **Google Maps viewpoint links**, **Smart Packing Checklist**, and [legal.html](legal.html) Privacy & Terms.
 
 6. **Offline PWA & Mobile Native Experience**:
    - Sleek responsive mobile mockup frame for laptop presentations.
@@ -35,21 +35,17 @@ An AI-powered mobile web application (PWA) that empowers tourists to discover th
 
 ---
 
-## 🌐 Live GitHub Pages & Web Deployment
+## 🌐 Live Production Website & Static Backup
 
-Travel Hub includes a static offline fallback mode, allowing it to run directly on **GitHub Pages** without requiring an active Python server:
+- **Primary Website (Vercel Production — Full Stack + Neon Postgres):** https://travel-hub-green.vercel.app
+  - Traveler Sign In / Create Account: https://travel-hub-green.vercel.app/auth.html
+  - Local Guide / Agent Portal: https://travel-hub-green.vercel.app/agent.html
+  - Privacy Policy & Terms: https://travel-hub-green.vercel.app/legal.html
+- **Static Backup Mirror (GitHub Pages — Offline Fallback):** https://santhosh-1707.github.io/travel-hub/
 
-1. **GitHub Pages URL**: `https://<your-username>.github.io/travel-hub/`
-2. **Setup**:
-   - Go to your repository on GitHub: `Settings` > `Pages`.
-   - Under **Build and deployment**:
-     - **Option 1 (Automated GitHub Actions)**: Select Source `GitHub Actions` (the repository includes `.github/workflows/deploy-pages.yml`).
-     - **Option 2 (Branch Deploy)**: Select Source `Deploy from a branch`, Branch `main`, Folder `/ (root)` or `/docs`, and click Save.
-3. In GitHub Pages mode:
-   - All 12 curated Indian destinations and 21 verified guides load instantly.
-   - The client-side recommendation engine generates day-by-day itineraries and cost breakdowns.
-   - 1-click WhatsApp deep links connect directly to local guides.
-   - Booking leads are stored in browser local storage.
+In GitHub Pages static fallback mode:
+- All 22 curated Indian destinations and 41 verified guides load instantly from `static_data.js`.
+- Wishlist, packing checklists, comparisons, and WhatsApp links work fully offline.
 
 ---
 
@@ -62,7 +58,7 @@ python run_app.py
 
 ### Step 2: Open in Browser
 - **On Laptop / Presentation Screen**: [http://localhost:8000](http://localhost:8000)
-- **On Phone **: https://santhosh-1707.github.io/travel-hub/
+- **On Phone (Live Full Stack)**: https://travel-hub-green.vercel.app
 - **API Documentation (Swagger)**: [http://localhost:8000/docs](http://localhost:8000/docs)
 - **Live Leads JSON**: [http://localhost:8000/api/enquiries](http://localhost:8000/api/enquiries)
 
@@ -70,7 +66,7 @@ python run_app.py
 
 ## 🧪 Running Automated Tests
 
-Run the complete 7-step test suite:
+Run the complete isolated 11-step integration test suite (uses a temporary SQLite DB, never modifies real data):
 ```bash
 python test_app.py
 ```

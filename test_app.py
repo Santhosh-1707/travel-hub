@@ -5,6 +5,16 @@ Tests all FastAPI endpoints, SQLite persistence, AI matcher, and WhatsApp genera
 
 import sys
 import os
+import tempfile
+import backend.app.db as _db_mod
+
+# Isolate tests to a temporary SQLite database so live data is never modified
+_tmp_db_fd, _tmp_db_path = tempfile.mkstemp(prefix="travelhub_test_", suffix=".db")
+os.close(_tmp_db_fd)
+_db_mod.DB_PATH = _tmp_db_path
+_db_mod._get_postgres_url = lambda: None
+_db_mod.init_db()
+
 from backend.app.main import (
     app,
     health_check,
@@ -231,4 +241,11 @@ def run_tests():
     print("=" * 60)
 
 if __name__ == "__main__":
-    run_tests()
+    try:
+        run_tests()
+    finally:
+        try:
+            if os.path.exists(_tmp_db_path):
+                os.remove(_tmp_db_path)
+        except OSError:
+            pass

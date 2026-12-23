@@ -90,13 +90,13 @@ def generate_local_recommendations(req: AIRecommendationRequest) -> Dict[str, An
                 score += 15
 
         # Companions match
-        if req.companions == "couple" and d.id in ["munnar", "manali", "jaipur_udaipur", "goa", "kashmir", "andaman"]:
+        if req.companions == "couple" and d.id in ["munnar", "manali", "jaipur_udaipur", "goa", "kashmir", "andaman", "ooty_coonoor", "kodaikanal", "coorg", "mahabalipuram_pondicherry", "darjeeling_sikkim"]:
             score += 10
-        elif req.companions == "family" and d.id in ["jaipur_udaipur", "munnar", "rishikesh", "varanasi", "kashmir", "andaman", "jaisalmer"]:
+        elif req.companions == "family" and d.id in ["jaipur_udaipur", "munnar", "rishikesh", "varanasi", "kashmir", "andaman", "jaisalmer", "ooty_coonoor", "kodaikanal", "madurai_rameswaram", "kanyakumari", "thanjavur_chettinad", "agra_delhi", "rann_of_kutch", "coorg"]:
             score += 10
-        elif req.companions == "friends" and d.id in ["manali", "goa", "rishikesh", "ladakh", "meghalaya", "hampi", "andaman", "jaisalmer"]:
+        elif req.companions == "friends" and d.id in ["manali", "goa", "rishikesh", "ladakh", "meghalaya", "hampi", "andaman", "jaisalmer", "kodaikanal", "mahabalipuram_pondicherry", "coorg", "darjeeling_sikkim", "rann_of_kutch"]:
             score += 10
-        elif req.companions == "solo" and d.id in ["varanasi", "rishikesh", "meghalaya", "ladakh", "hampi"]:
+        elif req.companions == "solo" and d.id in ["varanasi", "rishikesh", "meghalaya", "ladakh", "hampi", "mahabalipuram_pondicherry", "kanyakumari", "madurai_rameswaram", "darjeeling_sikkim"]:
             score += 10
 
         # Region match
@@ -115,6 +115,28 @@ def generate_local_recommendations(req: AIRecommendationRequest) -> Dict[str, An
                 score += 35
             if any(k in p_lower for k in ["jaisalmer", "thar", "desert", "camel", "dunes", "golden fort"]) and d.id == "jaisalmer":
                 score += 35
+            if any(k in p_lower for k in ["ooty", "coonoor", "nilgiri", "doddabetta", "pykara", "toy train"]) and d.id == "ooty_coonoor":
+                score += 35
+            if any(k in p_lower for k in ["kodaikanal", "kodai", "coaker", "pillar rock", "vattakanal", "berijam"]) and d.id == "kodaikanal":
+                score += 35
+            if any(k in p_lower for k in ["madurai", "meenakshi", "rameswaram", "rameshwaram", "dhanushkodi", "pamban"]) and d.id == "madurai_rameswaram":
+                score += 35
+            if any(k in p_lower for k in ["kanyakumari", "kanniyakumari", "vivekananda", "tiruchendur", "triveni"]) and d.id == "kanyakumari":
+                score += 35
+            if any(k in p_lower for k in ["mahabalipuram", "mamallapuram", "pondicherry", "puducherry", "auroville", "white town"]) and d.id == "mahabalipuram_pondicherry":
+                score += 35
+            if any(k in p_lower for k in ["thanjavur", "tanjore", "brihadeeswarar", "chola", "chettinad", "karaikudi"]) and d.id == "thanjavur_chettinad":
+                score += 35
+            if any(k in p_lower for k in ["coorg", "kodagu", "chikmagalur", "mullayanagiri", "coffee"]) and d.id == "coorg":
+                score += 35
+            if any(k in p_lower for k in ["agra", "taj mahal", "delhi", "chandni chowk", "qutub", "golden triangle"]) and d.id == "agra_delhi":
+                score += 35
+            if any(k in p_lower for k in ["darjeeling", "sikkim", "gangtok", "kanchenjunga", "tsomgo", "tiger hill"]) and d.id == "darjeeling_sikkim":
+                score += 35
+            if any(k in p_lower for k in ["kutch", "rann", "gujarat", "gir", "salt desert", "asiatic lion"]) and d.id == "rann_of_kutch":
+                score += 55
+            if any(k in p_lower for k in ["tamil nadu", "tamilnadu", "chennai"]) and "tamil nadu" in d.state.lower():
+                score += 24
             if any(k in p_lower for k in ["snow", "cold", "mountain", "himalaya"]) and d.category == "mountains":
                 score += 20
             if any(k in p_lower for k in ["beach", "sea", "ocean", "coastal", "islands"]) and d.category == "beaches":
@@ -182,7 +204,7 @@ Analyze this user request:
 Available curated destinations catalog:
 {json.dumps(dest_context, indent=2)}
 
-Pick the SINGLE BEST matching destination from the catalog ('primary_destination_id', must match an existing destination id from the catalog like 'manali', 'munnar', 'jaipur_udaipur', 'varanasi', 'meghalaya', 'goa', 'ladakh', 'rishikesh', 'kashmir', 'hampi', 'andaman', 'jaisalmer').
+Pick the SINGLE BEST matching destination from the catalog ('primary_destination_id', must match an existing destination id from the catalog).
 Also choose 2 runner-up destination IDs ('alternative_destination_ids').
 Write a compelling personal travel narrative explaining why this destination fits their specific party and vibe.
 Generate a structured day-by-day itinerary ({req.duration_days} days) with day number, title, rich activities, and local culinary advice.

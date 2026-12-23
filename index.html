@@ -89,7 +89,7 @@
         <section class="editorial-hero">
           <div class="editorial-hero-bg" aria-hidden="true"></div>
           <div class="editorial-hero-inner">
-            <div class="editorial-kicker">12 Curated Regions &bull; 21+ Verified Guides &bull; 0% Markup</div>
+            <div class="editorial-kicker">22 Curated Regions &bull; 41+ Verified Guides &bull; 0% Markup</div>
             <h1 class="editorial-title">India, unscripted. <span class="txt-purple">Guided</span> by <span class="txt-green">locals</span>.</h1>
             <p class="editorial-desc">Build a personalized day-by-day India itinerary and connect directly with licensed local guides on WhatsApp — with zero middleman fees.</p>
 
@@ -100,7 +100,7 @@
                   <circle cx="11" cy="11" r="8"></circle>
                   <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
-                <input type="text" id="ai-custom-prompt" placeholder="Kashmir snow, Munnar tea estates, Hampi ruins..." class="command-input has-icon">
+                <input type="text" id="ai-custom-prompt" placeholder="Ooty, Madurai, Kashmir snow, Munnar tea, Taj Mahal..." class="command-input has-icon">
               </div>
 
               <div class="command-controls">
@@ -144,15 +144,15 @@
             </div>
 
             <div class="quick-chips tailor-chips" role="list">
-              <button class="chip active" data-vibe="mountains" data-comp="couple" data-budget="moderate" data-days="5">Snow &amp; Hills</button>
+              <button class="chip active" data-vibe="nature" data-comp="couple" data-budget="moderate" data-days="4">Ooty &amp; Coonoor</button>
+              <button class="chip" data-vibe="spiritual" data-comp="family" data-budget="moderate" data-days="4">Madurai &amp; Rameswaram</button>
+              <button class="chip" data-vibe="mountains" data-comp="couple" data-budget="moderate" data-days="5">Snow &amp; Hills</button>
               <button class="chip" data-vibe="nature" data-comp="family" data-budget="luxury" data-days="6">Kerala Backwaters</button>
-              <button class="chip" data-vibe="mountains" data-comp="couple" data-budget="luxury" data-days="6">Kashmir Valley</button>
+              <button class="chip" data-vibe="heritage" data-comp="couple" data-budget="moderate" data-days="4">Mahabalipuram &amp; Pondi</button>
               <button class="chip" data-vibe="beaches" data-comp="couple" data-budget="luxury" data-days="5">Andaman Islands</button>
-              <button class="chip" data-vibe="heritage" data-comp="friends" data-budget="moderate" data-days="4">Thar Desert</button>
-              <button class="chip" data-vibe="heritage" data-comp="couple" data-budget="moderate" data-days="5">Royal Rajasthan</button>
-              <button class="chip" data-vibe="spiritual" data-comp="solo" data-budget="budget" data-days="4">Varanasi Ghats</button>
-              <button class="chip" data-vibe="beaches" data-comp="friends" data-budget="moderate" data-days="4">Goa Coast</button>
-              <button class="chip" data-vibe="northeast" data-comp="friends" data-budget="moderate" data-days="6">Meghalaya Clouds</button>
+              <button class="chip" data-vibe="heritage" data-comp="friends" data-budget="moderate" data-days="4">Rann of Kutch</button>
+              <button class="chip" data-vibe="mountains" data-comp="couple" data-budget="moderate" data-days="5">Darjeeling &amp; Sikkim</button>
+              <button class="chip" data-vibe="heritage" data-comp="family" data-budget="moderate" data-days="4">Agra &amp; Delhi</button>
             </div>
 
             <div class="form-grid-2 tailor-selects">
@@ -177,11 +177,11 @@
 
             <div class="tailor-kpis">
               <div class="tailor-kpi">
-                <strong id="stat-dest-count" class="txt-green">12</strong>
+                <strong id="stat-dest-count" class="txt-green">22</strong>
                 <span>Curated Regions</span>
               </div>
               <div class="tailor-kpi">
-                <strong id="stat-agent-count" class="txt-cyan">21+</strong>
+                <strong id="stat-agent-count" class="txt-cyan">41+</strong>
                 <span>Certified Guides</span>
               </div>
               <div class="tailor-kpi">
@@ -227,42 +227,42 @@
         <section class="featured-strip-section">
           <div class="featured-strip-head">
             <h2 class="featured-strip-title">Featured Routes &amp; Guides</h2>
-            <button type="button" class="featured-strip-link" onclick="switchTab('tab-explore')">Explore All 12 &rarr;</button>
+            <button type="button" class="featured-strip-link" onclick="switchTab('tab-explore')">Explore All 22 &rarr;</button>
           </div>
           <div class="featured-strip-grid">
-            <button type="button" class="featured-route-card" onclick="showDestinationDetail('andaman')">
+            <button type="button" class="featured-route-card" onclick="showDestinationDetail('ooty_coonoor')">
               <div class="featured-route-img">
-                <img src="https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&w=800&q=80" alt="Andaman Islands" loading="lazy">
+                <img src="https://images.unsplash.com/photo-1771149149639-2e4c4500c22f?auto=format&fit=crop&w=800&q=80" alt="Ooty & Coonoor" loading="lazy">
                 <div class="featured-route-scrim"></div>
-                <span class="featured-tag tag-cyan">Beaches &amp; Diving</span>
+                <span class="featured-tag tag-green">Tamil Nadu &bull; Hills</span>
               </div>
               <div class="featured-route-body">
-                <strong>Andaman Islands</strong>
-                <span class="txt-cyan">Plan &rarr;</span>
+                <strong>Ooty &amp; Coonoor</strong>
+                <span class="txt-green">Plan &rarr;</span>
               </div>
             </button>
 
-            <button type="button" class="featured-route-card" onclick="showDestinationDetail('jaipur_udaipur')">
+            <button type="button" class="featured-route-card" onclick="showDestinationDetail('madurai_rameswaram')">
               <div class="featured-route-img">
-                <img src="https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=800&q=80" alt="Jaipur & Udaipur" loading="lazy">
+                <img src="https://images.unsplash.com/photo-1462703704576-e8d0d5887e56?auto=format&fit=crop&w=800&q=80" alt="Madurai & Rameswaram" loading="lazy">
                 <div class="featured-route-scrim"></div>
-                <span class="featured-tag tag-purple">Palaces &amp; Desert</span>
+                <span class="featured-tag tag-purple">Tamil Nadu &bull; Heritage</span>
               </div>
               <div class="featured-route-body">
-                <strong>Royal Rajasthan</strong>
+                <strong>Madurai &amp; Rameswaram</strong>
                 <span class="txt-purple">Plan &rarr;</span>
               </div>
             </button>
 
-            <button type="button" class="featured-route-card" onclick="showDestinationDetail('meghalaya')">
+            <button type="button" class="featured-route-card" onclick="showDestinationDetail('agra_delhi')">
               <div class="featured-route-img">
-                <img src="https://images.unsplash.com/photo-1598091383021-15ddea10925d?auto=format&fit=crop&w=800&q=80" alt="Shillong & Cherrapunji" loading="lazy">
+                <img src="https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=800&q=80" alt="Agra & Delhi" loading="lazy">
                 <div class="featured-route-scrim"></div>
-                <span class="featured-tag tag-green">Waterfalls &amp; Caves</span>
+                <span class="featured-tag tag-cyan">Golden Triangle</span>
               </div>
               <div class="featured-route-body">
-                <strong>Meghalaya Clouds</strong>
-                <span class="txt-green">Plan &rarr;</span>
+                <strong>Agra &amp; Delhi</strong>
+                <span class="txt-cyan">Plan &rarr;</span>
               </div>
             </button>
           </div>

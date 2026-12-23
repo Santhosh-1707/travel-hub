@@ -69,6 +69,7 @@ if ('serviceWorker' in navigator) {
 document.addEventListener("DOMContentLoaded", () => {
   initNavigation();
   initScrollEffects();
+  initServiceTabs();
   initUserAuth();
   initPlannerForm();
   initExploreTab();
@@ -82,6 +83,97 @@ document.addEventListener("DOMContentLoaded", () => {
   // Populate initial recommendation quietly without scrolling away from hero
   triggerRecommendation(false);
 });
+
+let currentServiceMode = "holidays";
+
+const SERVICE_CONFIG = {
+  holidays: {
+    label: "Plan My Trip",
+    placeholder: "Ooty, Madurai, Kashmir snow, Munnar tea, Taj Mahal...",
+    notePrefix: ""
+  },
+  stays: {
+    label: "Request Stay",
+    placeholder: "Homestay in Kodaikanal, Dal Lake houseboat, Coorg estate...",
+    notePrefix: "[Stay / Homestay Request] "
+  },
+  cabs: {
+    label: "Get Cab Quote",
+    placeholder: "Private cab in Ooty, ECR Pondicherry drive, Leh SUV...",
+    notePrefix: "[Private Cab & Transfer Request] "
+  },
+  guides: {
+    label: "Find Guides",
+    placeholder: "Search local guide in Madurai, Jaipur, Manali, Hampi...",
+    notePrefix: "[Dedicated Local Guide Request] "
+  },
+  transit: {
+    label: "Route Tips",
+    placeholder: "Best train/bus route to Rameswaram, Kodaikanal, Ladakh...",
+    notePrefix: "[Train / Bus Transit Assistance] "
+  }
+};
+
+window.selectServiceMode = function(mode) {
+  const cfg = SERVICE_CONFIG[mode] || SERVICE_CONFIG.holidays;
+  currentServiceMode = mode;
+
+  document.querySelectorAll(".service-tabs .service-tab").forEach(btn => {
+    const isAct = btn.getAttribute("data-service") === mode;
+    btn.classList.toggle("active", isAct);
+    btn.setAttribute("aria-selected", isAct ? "true" : "false");
+  });
+
+  const promptInput = document.getElementById("ai-custom-prompt");
+  const findBtn = document.getElementById("find-destinations-btn");
+  if (promptInput) promptInput.placeholder = cfg.placeholder;
+  if (findBtn) {
+    const span = findBtn.querySelector("span");
+    if (span) span.textContent = cfg.label;
+  }
+
+  if (mode === "guides") {
+    switchTab("tab-agents");
+  } else {
+    switchTab("tab-planner");
+    if (promptInput) {
+      promptInput.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => promptInput.focus({ preventScroll: true }), 250);
+    }
+  }
+};
+
+function initServiceTabs() {
+  document.querySelectorAll(".service-tabs .service-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const mode = btn.getAttribute("data-service") || "holidays";
+      if (mode === "guides") {
+        window.selectServiceMode("guides");
+        return;
+      }
+      currentServiceMode = mode;
+      const cfg = SERVICE_CONFIG[mode] || SERVICE_CONFIG.holidays;
+      document.querySelectorAll(".service-tabs .service-tab").forEach(b => {
+        const isAct = b === btn;
+        b.classList.toggle("active", isAct);
+        b.setAttribute("aria-selected", isAct ? "true" : "false");
+      });
+      const promptInput = document.getElementById("ai-custom-prompt");
+      const findBtn = document.getElementById("find-destinations-btn");
+      if (promptInput) promptInput.placeholder = cfg.placeholder;
+      if (findBtn) {
+        const span = findBtn.querySelector("span");
+        if (span) span.textContent = cfg.label;
+      }
+    });
+  });
+}
+
+window.openTamilNaduExplore = function() {
+  switchTab("tab-explore");
+  const tnPill = document.querySelector('.filter-scroll .filter-pill[data-cat="tamilnadu"]');
+  if (tnPill) tnPill.click();
+};
 
 function initScrollEffects() {
   const header = document.querySelector(".top-header");
@@ -146,11 +238,11 @@ let scrollRevealObserver = null;
 
 function initScrollReveal() {
   const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const targets = document.querySelectorAll(
-    ".tailor-card, .mosaic-card, .featured-strip-head, .featured-route-card, " +
+  const targetSelector =
+    ".tailor-card, .mosaic-card, .deal-card, .featured-strip-head, .featured-route-card, " +
     ".recommendation-card, .cost-breakdown-card, .agents-section, .alternatives-section, " +
-    ".tip-card, .trust-banner, .site-footer"
-  );
+    ".tip-card, .trust-banner, .site-footer";
+  const targets = document.querySelectorAll(targetSelector);
 
   if (prefersReduced || !("IntersectionObserver" in window)) {
     targets.forEach(el => el.classList.add("is-revealed"));
@@ -1063,6 +1155,8 @@ function renderAgentCardHTML(agent, destinationId) {
 // Explore Tab
 async function initExploreTab() {
   const pills = document.querySelectorAll(".filter-scroll .filter-pill");
+  const searchInput = document.getElementById("dest-search-input");
+  let activeCat = "all";
 
   try {
     const res = await fetch(`${API_BASE}/api/destinations`);
@@ -1074,25 +1168,50 @@ async function initExploreTab() {
   } catch (err) {
     allDestinations = window.STATIC_DESTINATIONS || [];
   }
-  renderDestinationsGrid(allDestinations);
+
+  const applyExploreFilter = () => {
+    const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
+    const filtered = allDestinations.filter(d => {
+      const catMatch =
+        activeCat === "all" ||
+        (activeCat === "tamilnadu"
+          ? d.state.toLowerCase().includes("tamil nadu")
+          : d.category.toLowerCase() === activeCat.toLowerCase());
+      if (!catMatch) return false;
+      if (!q) return true;
+      return (
+        d.name.toLowerCase().includes(q) ||
+        d.state.toLowerCase().includes(q) ||
+        d.region.toLowerCase().includes(q) ||
+        d.category.toLowerCase().includes(q) ||
+        d.tagline.toLowerCase().includes(q)
+      );
+    });
+    renderDestinationsGrid(filtered);
+  };
+
+  applyExploreFilter();
 
   pills.forEach(pill => {
     pill.addEventListener("click", () => {
       pills.forEach(p => p.classList.remove("active"));
       pill.classList.add("active");
-      const cat = pill.getAttribute("data-cat");
-      if (cat === "all") {
-        renderDestinationsGrid(allDestinations);
-      } else {
-        const filtered = allDestinations.filter(d => d.category.toLowerCase() === cat.toLowerCase());
-        renderDestinationsGrid(filtered);
-      }
+      activeCat = pill.getAttribute("data-cat") || "all";
+      applyExploreFilter();
     });
   });
+
+  if (searchInput) {
+    searchInput.addEventListener("input", applyExploreFilter);
+  }
 }
 
 function renderDestinationsGrid(destinations) {
   const grid = document.getElementById("all-destinations-grid");
+  if (!destinations || destinations.length === 0) {
+    grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; padding:32px 16px; font-size:14px; color:var(--text-muted);">No matching destinations found. Try searching "Ooty", "Madurai", "Kashmir", or "Beaches".</p>`;
+    return;
+  }
   grid.innerHTML = destinations.map(d => `
     <div class="dest-item-card" onclick="showDestinationDetail('${escapeHtml(d.id)}')">
       <div class="dest-item-img-wrap">
@@ -1306,6 +1425,11 @@ window.openEnquiryModal = function(agentId, destId, agentName, agencyName, badge
   document.getElementById("enq-dest-id").value = destId || "all";
   document.getElementById("enq-name").value = currentUser.name || "";
   document.getElementById("enq-phone").value = currentUser.phone || "";
+  const cfg = SERVICE_CONFIG[currentServiceMode] || SERVICE_CONFIG.holidays;
+  const notesEl = document.getElementById("enq-notes");
+  if (notesEl && cfg.notePrefix && !notesEl.value.startsWith("[")) {
+    notesEl.value = cfg.notePrefix;
+  }
   document.getElementById("modal-agent-name").textContent = `Book Trip with ${agentName}`;
 
   preview.innerHTML = `

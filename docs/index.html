@@ -91,7 +91,31 @@
           <div class="editorial-hero-inner">
             <div class="editorial-kicker">22 Curated Regions &bull; 41+ Verified Guides &bull; 0% Markup</div>
             <h1 class="editorial-title">India, unscripted. <span class="txt-purple">Guided</span> by <span class="txt-green">locals</span>.</h1>
-            <p class="editorial-desc">Build a personalized day-by-day India itinerary and connect directly with licensed local guides on WhatsApp — with zero middleman fees.</p>
+            <p class="editorial-desc">Plan holidays, request local stays, arrange private cabs, and message verified India guides directly on WhatsApp — 100% original, zero middleman fees.</p>
+
+            <!-- Original Travel Hub Super-App Service Tabs -->
+            <div class="service-tabs" role="tablist" aria-label="Travel Hub services">
+              <button type="button" class="service-tab active" data-service="holidays" role="tab" aria-selected="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+                <span>Holidays</span>
+              </button>
+              <button type="button" class="service-tab" data-service="stays" role="tab" aria-selected="false">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                <span>Stays</span>
+              </button>
+              <button type="button" class="service-tab" data-service="cabs" role="tab" aria-selected="false">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"></path><circle cx="6.5" cy="16.5" r="2.5"></circle><circle cx="16.5" cy="16.5" r="2.5"></circle></svg>
+                <span>Cabs</span>
+              </button>
+              <button type="button" class="service-tab" data-service="guides" role="tab" aria-selected="false">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path></svg>
+                <span>Local Guides</span>
+              </button>
+              <button type="button" class="service-tab" data-service="transit" role="tab" aria-selected="false">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="16" rx="2"></rect><path d="M4 11h16"></path><path d="M12 3v8"></path><path d="m8 19-2 3"></path><path d="m18 22-2-3"></path></svg>
+                <span>Train &amp; Bus</span>
+              </button>
+            </div>
 
             <!-- Floating Pill Command Bar -->
             <div class="command-bar">
@@ -221,6 +245,30 @@
               </div>
             </button>
           </div>
+        </section>
+
+        <!-- Original Travel Hub Benefits Strip (Zero-Commission Promise) -->
+        <section class="deals-strip" aria-label="Travel Hub direct benefits">
+          <button type="button" class="deal-card" onclick="switchTab('tab-planner')">
+            <span class="deal-badge badge-green">0% Fee</span>
+            <strong>Direct Local Pricing</strong>
+            <small>No hidden portal markups</small>
+          </button>
+          <button type="button" class="deal-card" onclick="openTamilNaduExplore()">
+            <span class="deal-badge badge-purple">TN Special</span>
+            <strong>6 Tamil Nadu Circuits</strong>
+            <small>Ooty, Kodai, Madurai &amp; more</small>
+          </button>
+          <button type="button" class="deal-card" onclick="switchTab('tab-agents')">
+            <span class="deal-badge badge-cyan">Verified</span>
+            <strong>41+ Licensed Guides</strong>
+            <small>Direct WhatsApp booking</small>
+          </button>
+          <button type="button" class="deal-card" onclick="selectServiceMode('cabs')">
+            <span class="deal-badge badge-green">All-in-One</span>
+            <strong>Stays, Cabs &amp; Tours</strong>
+            <small>Single quote from your guide</small>
+          </button>
         </section>
 
         <!-- Editorial Featured Routes Strip (Template B) -->
@@ -410,8 +458,19 @@
           <p>Handpicked regions across India with verified local guides</p>
         </div>
 
+        <div class="search-filter-box">
+          <div class="input-with-icon">
+            <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="dest-search-input" placeholder="Search Tamil Nadu, Ooty, Madurai, Kashmir, beaches..." class="form-input has-icon">
+          </div>
+        </div>
+
         <div class="filter-scroll">
-          <button class="filter-pill active" data-cat="all">All Places</button>
+          <button class="filter-pill active" data-cat="all">All Places (22)</button>
+          <button class="filter-pill" data-cat="tamilnadu">Tamil Nadu (6)</button>
           <button class="filter-pill" data-cat="mountains">Mountains</button>
           <button class="filter-pill" data-cat="nature">Nature &amp; Tea</button>
           <button class="filter-pill" data-cat="heritage">Heritage</button>
@@ -529,7 +588,7 @@
           <a href="./auth.html">Traveler Sign In</a>
           <a href="./agent.html">Agent Portal</a>
         </div>
-        <div class="site-footer-copy">&copy; 2026 Travel Hub. Built for travelers &amp; local guides across India.</div>
+        <div class="site-footer-copy">&copy; 2026 Travel Hub. Independent India travel platform &mdash; original brand, UI &amp; verified direct local guide connections.</div>
       </div>
     </footer>
 

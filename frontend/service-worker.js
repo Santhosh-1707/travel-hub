@@ -1,5 +1,5 @@
 // Travel Hub - PWA Service Worker for Offline Caching
-const CACHE_NAME = 'travelhub-cache-v8.4-wallet-devices';
+const CACHE_NAME = 'travelhub-cache-v8.5-myacct-btn';
 const STATIC_ASSETS = [
   './',
   './index.html',

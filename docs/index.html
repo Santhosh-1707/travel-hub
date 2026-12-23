@@ -72,9 +72,13 @@
             <span class="enquiries-label">Bookings</span>
             <span class="leads-count-pill" id="header-leads-count">0</span>
           </button>
-          <button class="enquiries-btn user-auth-btn" id="user-auth-btn" title="My Account / Sign In">
-            <span id="user-auth-btn-label">Sign In</span>
-          </button>
+          <a href="./account.html" class="enquiries-btn user-auth-btn" id="user-auth-btn" title="My Account — Sign in, Bookings, Wallet &amp; Devices" style="text-decoration:none;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span id="user-auth-btn-label">My Account</span>
+          </a>
         </div>
       </div>
     </header>
@@ -841,7 +845,6 @@
         <div class="site-footer-links">
           <a href="./" onclick="window.scrollTo({top:0,behavior:'smooth'}); return false;">Trip Planner</a>
           <a href="./account.html">My Account</a>
-          <a href="./auth.html">Traveler Sign In</a>
           <a href="./agent.html">Agent Portal</a>
           <a href="./legal.html">Privacy &amp; Terms</a>
         </div>
@@ -883,6 +886,13 @@
         </svg>
         <span class="nav-label">Guide</span>
       </button>
+      <a href="./account.html" class="nav-item" style="text-decoration:none;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span class="nav-label">Account</span>
+      </a>
     </nav>
   </div>
 

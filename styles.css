@@ -5724,6 +5724,17 @@ img {
   }
 }
 
+.user-auth-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.user-auth-btn svg {
+  flex-shrink: 0;
+}
+
 /* ================= MY ACCOUNT PAGE (account.html) ================= */
 .account-main {
   max-width: 1120px;

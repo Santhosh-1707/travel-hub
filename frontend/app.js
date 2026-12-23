@@ -456,12 +456,9 @@ function initUserAuth() {
   const viewBookingsBtn = document.getElementById("user-view-bookings-btn");
 
   if (authBtn) {
-    authBtn.addEventListener("click", () => {
-      if (!currentUser) {
-        sessionStorage.removeItem(PENDING_BOOKING_KEY);
-        window.location.href = "./auth.html";
-        return;
-      }
+    authBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      sessionStorage.removeItem(PENDING_BOOKING_KEY);
       window.location.href = "./account.html";
     });
   }
@@ -637,10 +634,10 @@ function updateUserAuthUI() {
   const label = document.getElementById("user-auth-btn-label");
   if (!label) return;
   if (currentUser) {
-    const firstName = String(currentUser.name || "Account").trim().split(/\s+/)[0];
+    const firstName = String(currentUser.name || "My Account").trim().split(/\s+/)[0];
     label.textContent = firstName;
   } else {
-    label.textContent = "Sign In";
+    label.textContent = "My Account";
   }
 }
 

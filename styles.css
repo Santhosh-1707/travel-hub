@@ -5731,9 +5731,21 @@ img {
 }
 
 .acct-header-signin {
+  width: auto;
+  flex: 0 0 auto;
   padding: 8px 16px;
   font-size: 13px;
   border-radius: 999px;
+  white-space: nowrap;
+}
+
+.acct-hero-actions .btn-primary,
+.acct-booking-actions .btn-primary,
+.acct-form-actions .btn-primary,
+.acct-panel-head .btn-primary {
+  width: auto;
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .acct-hero-card {

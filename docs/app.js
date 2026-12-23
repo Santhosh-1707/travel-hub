@@ -82,6 +82,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Populate initial recommendation quietly without scrolling away from hero
   triggerRecommendation(false);
+
+  // Support direct full-page place links like #place=ooty_coonoor
+  if (window.location.hash.startsWith("#place=")) {
+    const placeId = decodeURIComponent(window.location.hash.replace("#place=", ""));
+    if (placeId) window.openPlaceDetail(placeId, false);
+  }
 });
 
 let currentServiceMode = "holidays";
@@ -355,14 +361,20 @@ function switchTab(targetId) {
   const tabViews = document.querySelectorAll(".tab-view");
 
   allNavBtns.forEach(btn => {
-    btn.classList.toggle("active", btn.getAttribute("data-target") === targetId);
+    const isMatch = btn.getAttribute("data-target") === targetId || (targetId === "tab-place-detail" && btn.getAttribute("data-target") === "tab-explore");
+    btn.classList.toggle("active", isMatch);
   });
 
   tabViews.forEach(view => {
     view.classList.toggle("active", view.id === targetId);
   });
 
+  if (targetId !== "tab-place-detail" && window.location.hash.startsWith("#place=")) {
+    try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+  }
+
   window.scrollTo({ top: 0, behavior: "smooth" });
+  initScrollReveal();
 }
 
 function initNavigation() {
@@ -1346,7 +1358,7 @@ function renderDestinationsGrid(destinations) {
 
           <div class="listing-card-actions">
             <button type="button" class="btn-primary listing-btn-plan" onclick="openPlaceDetail('${escapeHtml(d.id)}')">
-              About Place
+              View Details &rarr;
             </button>
             ${waHref ? `<a class="btn-contact listing-btn-wa" href="${waHref}" target="_blank" rel="noopener">WhatsApp Guide</a>` : ""}
           </div>
@@ -1368,96 +1380,150 @@ window.selectAlternativeDestination = function(destId) {
 
 let activeDetailDestId = null;
 
-function closePlaceDetail() {
-  const modal = document.getElementById("place-detail-modal");
-  if (modal) modal.style.display = "none";
-}
+function initPlacePageEvents() {
+  const backBtn = document.getElementById("pp-back-btn");
+  const confirmBtn = document.getElementById("pp-confirm-book-btn");
+  const mobileConfirmBtn = document.getElementById("pp-mobile-confirm-btn");
+  const customizeBtn = document.getElementById("pp-customize-btn");
+  if (!backBtn || backBtn.dataset.bound === "1") return;
+  backBtn.dataset.bound = "1";
 
-function initPlaceDetailModalEvents() {
-  const modal = document.getElementById("place-detail-modal");
-  if (!modal || modal.dataset.bound === "1") return;
-  modal.dataset.bound = "1";
-
-  const closeBtn = document.getElementById("close-place-detail-btn");
-  const backBtn = document.getElementById("place-detail-back-btn");
-  const planBtn = document.getElementById("place-detail-plan-btn");
-
-  if (closeBtn) closeBtn.addEventListener("click", closePlaceDetail);
-  if (backBtn) backBtn.addEventListener("click", closePlaceDetail);
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) closePlaceDetail();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && modal.style.display === "flex") closePlaceDetail();
+  backBtn.addEventListener("click", () => {
+    if (window.location.hash.startsWith("#place=")) {
+      try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+    }
+    switchTab("tab-explore");
   });
 
-  if (planBtn) {
-    planBtn.addEventListener("click", () => {
-      const targetId = activeDetailDestId;
-      closePlaceDetail();
-      if (targetId) {
-        window.planDestinationFromDetail(targetId);
-      }
+  const handleConfirmAndBook = () => {
+    if (!activeDetailDestId) return;
+    const destList = (allDestinations && allDestinations.length) ? allDestinations : (window.STATIC_DESTINATIONS || []);
+    const dest = destList.find(d => d.id === activeDetailDestId);
+    const guideSel = document.getElementById("pp-guide-select");
+    const selectedAgentId = guideSel ? guideSel.value : "";
+    const agentsPool = (allAgents && allAgents.length > 0) ? allAgents : (window.STATIC_AGENTS || []);
+    const agent = agentsPool.find(a => a.id === selectedAgentId) || agentsPool.find(a => a.destination_id === activeDetailDestId);
+
+    if (agent) {
+      window.openEnquiryModal(agent.id, activeDetailDestId, agent.name, agent.agency_name, agent.badge);
+    } else if (dest) {
+      window.planDestinationFromDetail(dest.id);
+    }
+  };
+
+  if (confirmBtn) confirmBtn.addEventListener("click", handleConfirmAndBook);
+  if (mobileConfirmBtn) mobileConfirmBtn.addEventListener("click", handleConfirmAndBook);
+
+  if (customizeBtn) {
+    customizeBtn.addEventListener("click", () => {
+      if (activeDetailDestId) window.planDestinationFromDetail(activeDetailDestId);
     });
   }
+
+  window.addEventListener("popstate", () => {
+    if (window.location.hash.startsWith("#place=")) {
+      const id = decodeURIComponent(window.location.hash.replace("#place=", ""));
+      if (id) window.openPlaceDetail(id, false);
+    } else {
+      const placeView = document.getElementById("tab-place-detail");
+      if (placeView && placeView.classList.contains("active")) {
+        switchTab("tab-explore");
+      }
+    }
+  });
 }
 
-window.openPlaceDetail = function(destId) {
-  initPlaceDetailModalEvents();
+window.openPlaceDetail = function(destId, pushHash = true) {
+  initPlacePageEvents();
   const destList = (allDestinations && allDestinations.length) ? allDestinations : (window.STATIC_DESTINATIONS || []);
   const dest = destList.find(d => d.id === destId);
   if (!dest) return;
 
   activeDetailDestId = dest.id;
 
-  const modal = document.getElementById("place-detail-modal");
-  const img = document.getElementById("place-detail-img");
-  const stateEl = document.getElementById("place-detail-state");
-  const catEl = document.getElementById("place-detail-cat");
-  const titleEl = document.getElementById("place-detail-title");
-  const tagEl = document.getElementById("place-detail-tagline");
-  const bestEl = document.getElementById("place-detail-best-time");
-  const durEl = document.getElementById("place-detail-duration");
-  const budgetEl = document.getElementById("place-detail-budget");
-  const weatherEl = document.getElementById("place-detail-weather");
-  const overEl = document.getElementById("place-detail-overview");
-  const hlEl = document.getElementById("place-detail-highlights");
-  const countEl = document.getElementById("place-detail-guides-count");
-  const agentsEl = document.getElementById("place-detail-agents-list");
-
+  const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  const img = document.getElementById("pp-hero-img");
   if (img) { img.src = dest.image_url; img.alt = dest.name; }
-  if (stateEl) stateEl.textContent = dest.state;
-  if (catEl) catEl.textContent = dest.category;
-  if (titleEl) titleEl.textContent = dest.name;
-  if (tagEl) tagEl.textContent = dest.tagline;
-  if (bestEl) bestEl.textContent = dest.best_time || "Year-round";
-  if (durEl) durEl.textContent = dest.ideal_duration || "3 - 4 Days";
-  if (budgetEl) budgetEl.textContent = String(dest.estimated_budget || "").replace(" per person", "");
-  if (weatherEl) weatherEl.textContent = dest.weather_summary || "Pleasant";
-  if (overEl) overEl.textContent = dest.overview || dest.tagline;
 
-  if (hlEl) {
-    hlEl.innerHTML = (dest.highlights || [])
-      .map(h => `<span class="place-highlight-chip">${escapeHtml(h)}</span>`)
-      .join("");
+  setText("pp-top-region", `${dest.region} India • 0% Fee`);
+  setText("pp-state", dest.state);
+  setText("pp-cat", dest.category);
+  setText("pp-title", dest.name);
+  setText("pp-tagline", dest.tagline);
+  setText("pp-best-time", dest.best_time || "Year-round");
+  setText("pp-duration", dest.ideal_duration || "3 - 4 Days");
+  setText("pp-budget", String(dest.estimated_budget || "").replace(" per person", ""));
+  setText("pp-weather", dest.weather_summary || "Pleasant");
+  setText("pp-overview", dest.overview || dest.tagline);
+
+  const minBudget = parseMinBudget(dest.estimated_budget);
+  const priceText = `₹${minBudget.toLocaleString("en-IN")}`;
+  setText("pp-confirm-price", priceText);
+  setText("pp-mobile-price-val", priceText);
+
+  const highlights = dest.highlights || [];
+  setText("pp-vp-count", `${highlights.length} Viewpoints & Spots`);
+  const vpEl = document.getElementById("pp-viewpoints-list");
+  if (vpEl) {
+    vpEl.innerHTML = highlights.map((h, i) => `
+      <div class="pp-viewpoint-card">
+        <span class="pp-vp-num">${String(i + 1).padStart(2, "0")}</span>
+        <div class="pp-vp-content">
+          <strong>${escapeHtml(h)}</strong>
+          <small>Recommended stop &bull; Best experienced with a verified local guide</small>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  // Sample route flow right on the full page
+  const routeEl = document.getElementById("pp-route-preview");
+  if (routeEl) {
+    const cityShort = dest.name.split("&")[0].trim();
+    const days = [
+      { d: 1, t: `Arrival in ${cityShort} & Local Intro`, desc: `Check in, relax, and explore nearby sights and signature food spots around ${cityShort}.` },
+      { d: 2, t: highlights[0] || "Main Viewpoints", desc: `Early morning start to enjoy ${highlights.slice(0, 2).join(" and ")} with fewer crowds.` },
+      { d: 3, t: highlights[2] || "Culture & Departure", desc: `Discover ${highlights.slice(2, 4).join(" and ") || "local markets & hidden gems"} before heading home.` }
+    ];
+    routeEl.innerHTML = days.map(item => `
+      <div class="day-box">
+        <div class="day-node">${item.d}</div>
+        <div class="day-content-card">
+          <div class="day-num">Day ${item.d}</div>
+          <div class="day-title">${escapeHtml(item.t)}</div>
+          <p class="day-desc">${escapeHtml(item.desc)}</p>
+        </div>
+      </div>
+    `).join("");
   }
 
   const agentsPool = (allAgents && allAgents.length > 0) ? allAgents : (window.STATIC_AGENTS || []);
   const destAgents = agentsPool.filter(a => a.destination_id === dest.id);
-  if (countEl) {
-    countEl.textContent = `${destAgents.length} Verified Guide${destAgents.length === 1 ? "" : "s"} • 0% Fee`;
-  }
-  if (agentsEl) {
+  setText("pp-guides-count", `${destAgents.length} Verified Guide${destAgents.length === 1 ? "" : "s"} • 0% Fee`);
+
+  const guideSel = document.getElementById("pp-guide-select");
+  if (guideSel) {
     if (destAgents.length === 0) {
-      agentsEl.innerHTML = `<p style="font-size:13px; color:var(--text-muted);">No local guides listed yet for this destination.</p>`;
+      guideSel.innerHTML = `<option value="">Any available guide</option>`;
     } else {
-      agentsEl.innerHTML = destAgents.map(a => renderAgentCardHTML(a, dest.id)).join("");
+      guideSel.innerHTML = destAgents.map(a =>
+        `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} — ₹${Number(a.price_starts_from).toLocaleString("en-IN")} (${Number(a.rating).toFixed(1)}★)</option>`
+      ).join("");
     }
   }
 
-  modal.style.display = "flex";
-  const bodyEl = modal.querySelector(".place-detail-body");
-  if (bodyEl) bodyEl.scrollTop = 0;
+  const guidesEl = document.getElementById("pp-guides-list");
+  if (guidesEl) {
+    guidesEl.innerHTML = destAgents.length
+      ? destAgents.map(a => renderAgentCardHTML(a, dest.id)).join("")
+      : `<p style="font-size:13px; color:var(--text-muted);">No local guides listed yet for this destination.</p>`;
+  }
+
+  if (pushHash) {
+    try { history.pushState({ place: dest.id }, "", `#place=${encodeURIComponent(dest.id)}`); } catch (e) {}
+  }
+
+  switchTab("tab-place-detail");
 };
 
 window.planDestinationFromDetail = function(destId) {

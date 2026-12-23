@@ -554,6 +554,139 @@
         </div>
       </section>
 
+      <!-- ================= FULL-PAGE PLACE DETAILS & VIEWPOINTS VIEW ================= -->
+      <section id="tab-place-detail" class="tab-view" aria-label="Destination details and viewpoints">
+        <div class="pp-topbar">
+          <button type="button" class="btn-contact pp-back-btn" id="pp-back-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Back to Explore</span>
+          </button>
+          <span class="listing-verified-pill" id="pp-top-region">South India &bull; 0% Fee</span>
+        </div>
+
+        <!-- Full-Width Hero -->
+        <div class="pp-hero">
+          <img id="pp-hero-img" src="" alt="Destination">
+          <div class="pp-hero-scrim"></div>
+          <div class="pp-hero-content">
+            <div class="place-detail-pills">
+              <span class="dest-item-state-pill static-pill" id="pp-state">Tamil Nadu</span>
+              <span class="listing-cat-tag static-pill" id="pp-cat">nature</span>
+            </div>
+            <h1 class="pp-title" id="pp-title">Ooty &amp; Coonoor (Nilgiris)</h1>
+            <p class="pp-tagline" id="pp-tagline"></p>
+          </div>
+        </div>
+
+        <!-- Quick Facts Strip -->
+        <div class="pp-facts-grid">
+          <div class="place-fact">
+            <small>Best Time to Visit</small>
+            <strong id="pp-best-time">Oct to Jun</strong>
+          </div>
+          <div class="place-fact">
+            <small>Ideal Duration</small>
+            <strong id="pp-duration">3 - 4 Days</strong>
+          </div>
+          <div class="place-fact">
+            <small>Budget / Person</small>
+            <strong id="pp-budget">₹12,000 - ₹26,000</strong>
+          </div>
+          <div class="place-fact">
+            <small>Weather</small>
+            <strong id="pp-weather">Cool &amp; Crisp</strong>
+          </div>
+        </div>
+
+        <!-- 2-Column Main Layout -->
+        <div class="pp-layout">
+          <div class="pp-main-col">
+            <!-- About Section -->
+            <div class="pp-card">
+              <h2 class="pp-section-title">About This Place</h2>
+              <p class="place-overview-text" id="pp-overview"></p>
+            </div>
+
+            <!-- Numbered Viewpoints & Experiences -->
+            <div class="pp-card">
+              <div class="pp-section-head">
+                <h2 class="pp-section-title">Must-Visit Viewpoints &amp; Highlights</h2>
+                <span class="listing-verified-pill" id="pp-vp-count">5 Spots</span>
+              </div>
+              <div class="pp-viewpoints-grid" id="pp-viewpoints-list"></div>
+            </div>
+
+            <!-- Sample Route Preview -->
+            <div class="pp-card">
+              <h2 class="pp-section-title">Suggested Trip Flow</h2>
+              <div class="itinerary-list" id="pp-route-preview"></div>
+            </div>
+
+            <!-- Verified Local Guides -->
+            <div class="pp-card">
+              <div class="place-guides-head">
+                <h2 class="pp-section-title" style="margin-bottom:0;">Verified Local Guides</h2>
+                <span class="listing-verified-pill" id="pp-guides-count">2 Guides &bull; 0% Fee</span>
+              </div>
+              <div class="agents-list" id="pp-guides-list"></div>
+            </div>
+          </div>
+
+          <!-- Right Sticky Confirmation Box -->
+          <aside class="pp-side-col">
+            <div class="pp-confirm-card">
+              <div class="pp-confirm-head">
+                <span class="pp-confirm-kicker">Ready to Visit?</span>
+                <span class="ai-ready-pill">0% Markup</span>
+              </div>
+
+              <div class="pp-price-row">
+                <span class="listing-price-kicker">Direct Local Estimate</span>
+                <strong class="pp-price-val" id="pp-confirm-price">₹12,000</strong>
+                <small class="listing-price-unit">per person &bull; pay guide directly</small>
+              </div>
+
+              <div class="form-group">
+                <label for="pp-guide-select">Choose Your Local Guide</label>
+                <select id="pp-guide-select" class="form-select"></select>
+              </div>
+
+              <button type="button" class="btn-primary pp-confirm-btn" id="pp-confirm-book-btn">
+                <span>Confirm &amp; Book This Place</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </button>
+
+              <button type="button" class="btn-contact pp-customize-btn" id="pp-customize-btn">
+                Customize Full Itinerary
+              </button>
+
+              <ul class="pp-perks">
+                <li>Licensed &amp; verified local guide included</li>
+                <li>Direct WhatsApp confirmation &amp; custom dates</li>
+                <li>No hidden booking fees or middleman cuts</li>
+              </ul>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Mobile Sticky Confirm Bar -->
+        <div class="pp-mobile-bar" id="pp-mobile-bar">
+          <div class="pp-mobile-price">
+            <small>From</small>
+            <strong id="pp-mobile-price-val">₹12,000</strong>
+          </div>
+          <button type="button" class="btn-primary pp-mobile-confirm" id="pp-mobile-confirm-btn">
+            Confirm &amp; Book &rarr;
+          </button>
+        </div>
+      </section>
+
       <!-- ================= TAB 3: LOCAL GUIDES ================= -->
       <section id="tab-agents" class="tab-view">
         <div class="view-header">
@@ -839,70 +972,6 @@
           <button type="button" class="btn-primary" id="user-view-bookings-btn">View My Bookings</button>
           <button type="button" class="btn-contact" id="user-logout-btn">Sign Out</button>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- About This Place Detail Modal -->
-  <div class="modal-overlay" id="place-detail-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="place-detail-title">
-    <div class="modal-sheet modal-sheet-lg">
-      <div class="modal-drag-bar"></div>
-      <div class="place-detail-hero">
-        <img id="place-detail-img" src="" alt="Destination">
-        <div class="place-detail-scrim"></div>
-        <button type="button" class="close-modal-btn place-detail-close" id="close-place-detail-btn" aria-label="Close">&times;</button>
-        <div class="place-detail-hero-caption">
-          <div class="place-detail-pills">
-            <span class="dest-item-state-pill static-pill" id="place-detail-state">Tamil Nadu</span>
-            <span class="listing-cat-tag static-pill" id="place-detail-cat">nature</span>
-          </div>
-          <h3 id="place-detail-title">Ooty &amp; Coonoor</h3>
-          <p id="place-detail-tagline"></p>
-        </div>
-      </div>
-
-      <div class="place-detail-body">
-        <div class="place-facts-grid">
-          <div class="place-fact">
-            <small>Best Time</small>
-            <strong id="place-detail-best-time">Oct to Jun</strong>
-          </div>
-          <div class="place-fact">
-            <small>Duration</small>
-            <strong id="place-detail-duration">3 - 4 Days</strong>
-          </div>
-          <div class="place-fact">
-            <small>Budget / Person</small>
-            <strong id="place-detail-budget">₹12k – ₹26k</strong>
-          </div>
-          <div class="place-fact">
-            <small>Weather</small>
-            <strong id="place-detail-weather">Cool (10°C–22°C)</strong>
-          </div>
-        </div>
-
-        <div class="place-section">
-          <h4>About This Place</h4>
-          <p class="place-overview-text" id="place-detail-overview"></p>
-        </div>
-
-        <div class="place-section">
-          <h4>Top Highlights &amp; Must-Do</h4>
-          <div class="place-highlights-list" id="place-detail-highlights"></div>
-        </div>
-
-        <div class="place-section">
-          <div class="place-guides-head">
-            <h4>Verified Local Guides</h4>
-            <span class="listing-verified-pill" id="place-detail-guides-count">2 Guides &bull; 0% Fee</span>
-          </div>
-          <div class="agents-list" id="place-detail-agents-list"></div>
-        </div>
-      </div>
-
-      <div class="place-detail-footer">
-        <button type="button" class="btn-contact" id="place-detail-back-btn">Back to Explore</button>
-        <button type="button" class="btn-primary" id="place-detail-plan-btn">Plan Full Itinerary &rarr;</button>
       </div>
     </div>
   </div>

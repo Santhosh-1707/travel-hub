@@ -155,6 +155,11 @@ const SERVICE_CONFIG = {
     placeholder: "Homestay in Kodaikanal, Dal Lake houseboat, Coorg estate...",
     notePrefix: "[Stay / Homestay Request] "
   },
+  transport: {
+    label: "Book Transport",
+    placeholder: "Cabs, SUVs, scenic trains or AC buses across India...",
+    notePrefix: "[Transport Request — Cab / Train / Bus] "
+  },
   cabs: {
     label: "Get Cab Quote",
     placeholder: "Private cab in Ooty, ECR Pondicherry drive, Leh SUV...",
@@ -192,6 +197,10 @@ window.selectServiceMode = function(mode) {
 
   if (mode === "guides") {
     switchTab("tab-agents");
+  } else if (mode === "stays" && typeof window.openStaysTab === "function") {
+    window.openStaysTab();
+  } else if ((mode === "transport" || mode === "cabs" || mode === "transit") && typeof window.openTransportTab === "function") {
+    window.openTransportTab(mode === "cabs" ? "cab" : (mode === "transit" ? "train" : "all"));
   } else {
     switchTab("tab-planner");
     if (promptInput) {
@@ -213,12 +222,8 @@ function initServiceTabs() {
         window.openStaysTab();
         return;
       }
-      if (mode === "cabs" && typeof window.openTransportTab === "function") {
-        window.openTransportTab("cab");
-        return;
-      }
-      if (mode === "transit" && typeof window.openTransportTab === "function") {
-        window.openTransportTab("train");
+      if (mode === "transport" && typeof window.openTransportTab === "function") {
+        window.openTransportTab("all");
         return;
       }
       currentServiceMode = mode;

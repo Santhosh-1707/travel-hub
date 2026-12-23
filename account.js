@@ -272,16 +272,10 @@ function updateStats() {
   const localLeads = getLocalLeads();
   const bookingCount = currentUser ? cloudBookings.length : localLeads.length;
   const savedCount = getWishlistIds().length;
-  const packEntries = getPackingEntries();
-  const packedTotal = packEntries.reduce((sum, item) => sum + item.count, 0);
 
   document.getElementById("stat-bookings").textContent = String(bookingCount);
   document.getElementById("stat-bookings-sub").textContent = currentUser ? "Cloud synced" : "Saved on this browser";
   document.getElementById("stat-saved").textContent = String(savedCount);
-  document.getElementById("stat-packed").textContent = String(packedTotal);
-  document.getElementById("stat-packed-sub").textContent = packEntries.length
-    ? `Across ${packEntries.length} ${packEntries.length === 1 ? "trip" : "trips"}`
-    : "Across checklists";
 }
 
 function statusPillClass(status) {

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>My Account — Travel Hub</title>
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Manage your Travel Hub traveler profile, trip bookings, saved wishlist destinations, and packing checklists.">
+  <link rel="icon" type="image/svg+xml" href="./logo.svg">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="account-page-body">
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="header-inner">
+        <a href="./" class="brand-link">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="acctLogoGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#2CFF05"/>
+                  <stop offset="52%" stop-color="#42EAFF"/>
+                  <stop offset="100%" stop-color="#BF00FF"/>
+                </linearGradient>
+              </defs>
+              <rect width="64" height="64" rx="16" fill="#000000" stroke="url(#acctLogoGrad)" stroke-width="4"/>
+              <circle cx="44" cy="20" r="5" fill="#2CFF05"/>
+              <path d="M13 46L26.5 23.5L35 37L41.5 28.5L51 46H13Z" fill="url(#acctLogoGrad)" fill-opacity="0.95"/>
+              <path d="M27.5 46C31.5 41 34 39.5 36.5 36.5C38.5 34 39.5 31.5 41.5 28.5" stroke="#000000" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">Travel <span class="brand-dot">Hub</span></span>
+            <span class="brand-tag">My Account</span>
+          </div>
+        </a>
+
+        <nav class="desktop-nav" aria-label="Account navigation">
+          <a href="./" class="desktop-nav-item" style="text-decoration:none;">Plan Trip</a>
+          <a href="./#tab-explore" class="desktop-nav-item" style="text-decoration:none;">Explore</a>
+          <a href="./account.html" class="desktop-nav-item active" style="text-decoration:none;">My Account</a>
+          <a href="./agent.html" class="desktop-nav-item" style="text-decoration:none;">Agents</a>
+        </nav>
+
+        <div class="header-actions">
+          <a href="./" class="partner-link">&larr; Home</a>
+          <button type="button" class="enquiries-btn" id="acct-header-signout" style="display:none;">Sign Out</button>
+          <a href="./auth.html" class="btn-primary acct-header-signin" id="acct-header-signin" style="text-decoration:none;">Sign In</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content account-main">
+      <!-- Profile Hero Banner -->
+      <section class="acct-hero-card">
+        <div class="acct-hero-left">
+          <div class="acct-avatar" id="acct-avatar" aria-hidden="true">TH</div>
+          <div class="acct-identity">
+            <div class="acct-badge-row">
+              <span class="acct-status-pill" id="acct-status-pill">Guest Explorer</span>
+              <span class="acct-member-since" id="acct-member-since">Local browser mode</span>
+            </div>
+            <h1 class="acct-name" id="acct-name">Traveler Account</h1>
+            <p class="acct-meta" id="acct-meta">Sign in to sync trip bookings across devices, edit your profile, and message guides directly.</p>
+          </div>
+        </div>
+        <div class="acct-hero-actions" id="acct-hero-actions">
+          <a href="./auth.html" class="btn-primary" style="text-decoration:none;">Sign In</a>
+          <a href="./auth.html?mode=register" class="btn-contact" style="text-decoration:none;">Create Account</a>
+        </div>
+      </section>
+
+      <!-- Quick Stats Grid -->
+      <section class="acct-stats-grid" aria-label="Account summary statistics">
+        <div class="acct-stat-card">
+          <span class="acct-stat-label">Trip Bookings</span>
+          <strong class="acct-stat-value txt-green" id="stat-bookings">0</strong>
+          <span class="acct-stat-sub" id="stat-bookings-sub">On this device / account</span>
+        </div>
+        <div class="acct-stat-card">
+          <span class="acct-stat-label">Saved Places</span>
+          <strong class="acct-stat-value txt-cyan" id="stat-saved">0</strong>
+          <span class="acct-stat-sub">Wishlist favorites</span>
+        </div>
+        <div class="acct-stat-card">
+          <span class="acct-stat-label">Items Packed</span>
+          <strong class="acct-stat-value txt-purple" id="stat-packed">0</strong>
+          <span class="acct-stat-sub" id="stat-packed-sub">Across checklists</span>
+        </div>
+        <div class="acct-stat-card">
+          <span class="acct-stat-label">Booking Fee</span>
+          <strong class="acct-stat-value">0%</strong>
+          <span class="acct-stat-sub">Direct guide WhatsApp</span>
+        </div>
+      </section>
+
+      <!-- Section Tabs -->
+      <div class="acct-tabs" role="tablist" aria-label="My Account sections">
+        <button type="button" class="acct-tab-btn active" data-acct-tab="bookings" role="tab" aria-selected="true">My Trips &amp; Bookings</button>
+        <button type="button" class="acct-tab-btn" data-acct-tab="saved" role="tab" aria-selected="false">Saved Places</button>
+        <button type="button" class="acct-tab-btn" data-acct-tab="checklists" role="tab" aria-selected="false">Packing Checklists</button>
+        <button type="button" class="acct-tab-btn" data-acct-tab="profile" role="tab" aria-selected="false">Profile &amp; Settings</button>
+      </div>
+
+      <!-- TAB 1: Bookings -->
+      <section class="acct-panel active" id="panel-bookings" role="tabpanel">
+        <div class="acct-panel-head">
+          <div>
+            <h2>My Trips &amp; Guide Enquiries</h2>
+            <p id="bookings-panel-sub">Track every trip request sent to verified local guides and reopen WhatsApp chat anytime.</p>
+          </div>
+          <a href="./#tab-explore" class="btn-contact" style="text-decoration:none;">+ Explore Places</a>
+        </div>
+        <div id="acct-bookings-list" class="acct-bookings-list"></div>
+      </section>
+
+      <!-- TAB 2: Saved Wishlist -->
+      <section class="acct-panel" id="panel-saved" role="tabpanel" style="display:none;">
+        <div class="acct-panel-head">
+          <div>
+            <h2>Saved Places (Wishlist)</h2>
+            <p>Your shortlisted destinations across India, ready to open, compare, or book with local guides.</p>
+          </div>
+          <a href="./#tab-explore" class="btn-contact" style="text-decoration:none;">Browse All 22 Places</a>
+        </div>
+        <div id="acct-saved-grid" class="acct-saved-grid"></div>
+      </section>
+
+      <!-- TAB 3: Packing Checklists -->
+      <section class="acct-panel" id="panel-checklists" role="tabpanel" style="display:none;">
+        <div class="acct-panel-head">
+          <div>
+            <h2>Active Packing Checklists</h2>
+            <p>Track preparation progress for every destination checklist you started on its Place Page.</p>
+          </div>
+        </div>
+        <div id="acct-checklists-grid" class="acct-checklists-grid"></div>
+      </section>
+
+      <!-- TAB 4: Profile & Settings -->
+      <section class="acct-panel" id="panel-profile" role="tabpanel" style="display:none;">
+        <div class="acct-settings-grid">
+          <!-- Signed-in Profile Editor -->
+          <div class="pp-card" id="acct-profile-editor-card" style="display:none;">
+            <h3 class="pp-section-title">Edit Traveler Profile</h3>
+            <form id="acct-profile-form" class="acct-form">
+              <div class="form-group">
+                <label for="prof-name">Full Name</label>
+                <input type="text" id="prof-name" required class="form-input" placeholder="Your full name">
+              </div>
+              <div class="form-group">
+                <label for="prof-email">Email Address (Read-only)</label>
+                <input type="email" id="prof-email" readonly class="form-input acct-readonly">
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="prof-phone">Phone / WhatsApp</label>
+                  <input type="tel" id="prof-phone" required class="form-input" placeholder="+91 98XXXXXXXX">
+                </div>
+                <div class="form-group">
+                  <label for="prof-city">Home City</label>
+                  <input type="text" id="prof-city" class="form-input" placeholder="e.g., Chennai">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="prof-password">New Password (Optional, min 4 chars)</label>
+                <input type="password" id="prof-password" minlength="4" class="form-input" placeholder="Leave blank to keep current password">
+              </div>
+              <div id="prof-msg" class="acct-form-msg" style="display:none;"></div>
+              <div class="acct-form-actions">
+                <button type="submit" class="btn-primary" id="prof-save-btn">Save Profile Changes</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Guest Sign-in Prompt -->
+          <div class="pp-card" id="acct-guest-card">
+            <h3 class="pp-section-title">Sign In to Sync Your Account</h3>
+            <p class="place-overview-text">
+              You're currently browsing in <strong>Guest Mode</strong>. Your saved places and packing checklists work on this device right now. Create a free traveler account to save booking history on our cloud database and check guide replies from any phone or laptop.
+            </p>
+            <div class="acct-form-actions" style="margin-top:16px;">
+              <a href="./auth.html" class="btn-primary" style="text-decoration:none;">Sign In</a>
+              <a href="./auth.html?mode=register" class="btn-contact" style="text-decoration:none;">Create Free Account</a>
+            </div>
+          </div>
+
+          <!-- Device Data & Privacy Controls -->
+          <div class="pp-card">
+            <h3 class="pp-section-title">Device Data &amp; Privacy</h3>
+            <p class="place-overview-text" style="margin-bottom:14px;">
+              Manage locally stored wishlist favorites, packing progress, and cached enquiries on this browser. Review full details in our <a href="./legal.html" class="acct-inline-link">Privacy Policy &amp; Terms</a>.
+            </p>
+            <div class="acct-control-row">
+              <div>
+                <strong>Clear Wishlist &amp; Checklists</strong>
+                <div class="acct-control-sub">Removes saved places and packing ticks from this browser only.</div>
+              </div>
+              <button type="button" class="btn-contact" id="btn-clear-local">Clear Local Data</button>
+            </div>
+            <div class="acct-control-row acct-danger-zone" id="acct-danger-zone" style="display:none;">
+              <div>
+                <strong class="txt-danger">Delete Traveler Account</strong>
+                <div class="acct-control-sub">Permanently removes your account and all cloud trip enquiries.</div>
+              </div>
+              <button type="button" class="acct-danger-btn" id="btn-delete-account">Delete Account</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <div class="site-footer-brand">
+          <span class="brand-name">Travel <span class="brand-dot">Hub</span></span>
+          <p>Independent India travel platform &mdash; zero middleman fees.</p>
+        </div>
+        <div class="site-footer-links">
+          <a href="./">Trip Planner</a>
+          <a href="./account.html">My Account</a>
+          <a href="./agent.html">Agent Portal</a>
+          <a href="./legal.html">Privacy &amp; Terms</a>
+        </div>
+        <div class="site-footer-copy">&copy; 2026 Travel Hub. All rights reserved.</div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="acct-toast" role="status" aria-live="polite"></div>
+
+  <script src="./static_data.js"></script>
+  <script src="./account.js"></script>
+</body>
+</html>

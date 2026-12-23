@@ -206,13 +206,14 @@ function showSuccessAndRedirect(name, isNew) {
   document.getElementById("auth-success-title").textContent = isNew
     ? `Welcome to Travel Hub, ${name}!`
     : `Welcome back, ${name}!`;
-  document.getElementById("auth-success-desc").textContent = sessionStorage.getItem(PENDING_BOOKING_KEY)
+  const hasPending = Boolean(sessionStorage.getItem(PENDING_BOOKING_KEY));
+  document.getElementById("auth-success-desc").textContent = hasPending
     ? "Opening your trip booking form..."
-    : "Taking you to your dashboard...";
+    : "Taking you to My Account...";
 
   successBox.style.display = "flex";
   setTimeout(() => {
-    window.location.href = "./";
+    window.location.href = hasPending ? "./" : "./account.html";
   }, 1100);
 }
 

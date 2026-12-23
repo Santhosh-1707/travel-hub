@@ -394,11 +394,60 @@ def create_user_record(
     return get_user_record(user_id)
 
 
+def update_user_profile(user_id: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Update a traveler account profile and optional password."""
+    _ensure_initialized()
+    current = get_user_record(user_id)
+    if not current:
+        return None
+
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    fields = [
+        ("name", (updates.get("name") or current["name"]).strip()),
+        ("phone", (updates.get("phone") or current["phone"]).strip()),
+        ("home_city", (updates.get("home_city") if updates.get("home_city") is not None else current.get("home_city", "")).strip()),
+        ("updated_at", now_str),
+    ]
+    if updates.get("new_password"):
+        fields.append(("password_hash", hash_password(updates["new_password"])))
+
+    ph = _ph()
+    set_clause = ", ".join(f"{col} = {ph}" for col, _ in fields)
+    params = [val for _, val in fields] + [user_id]
+
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"UPDATE users SET {set_clause} WHERE id = {ph}", tuple(params))
+        conn.commit()
+    finally:
+        conn.close()
+
+    return get_user_record(user_id)
+
+
+def delete_user_record(user_id: str) -> bool:
+    """Delete a traveler account and enquiries created by it."""
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"DELETE FROM enquiries WHERE user_id = {ph}", (user_id,))
+        cursor.execute(f"DELETE FROM users WHERE id = {ph}", (user_id,))
+        deleted = cursor.rowcount > 0
+        conn.commit()
+        return deleted
+    finally:
+        conn.close()
+
+
 def authenticate_user(identifier: str, password: str) -> Optional[Dict[str, Any]]:
     """Authenticate a traveler by email or phone number + password."""
     _ensure_initialized()
     ident_clean = (identifier or "").strip().lower()
     ident_digits = _normalize_digits(ident_clean)
+    has_phone_digits = len(ident_digits) >= 7
     if not ident_clean:
         return None
 
@@ -409,7 +458,7 @@ def authenticate_user(identifier: str, password: str) -> Optional[Dict[str, Any]
         for row in cursor.fetchall():
             rec = dict(row)
             matches_email = rec["email"].lower() == ident_clean
-            matches_phone = ident_digits and _normalize_digits(rec["phone"]).endswith(ident_digits[-10:])
+            matches_phone = has_phone_digits and _normalize_digits(rec["phone"]).endswith(ident_digits[-10:])
             if matches_email or matches_phone:
                 if verify_password(password, rec.get("password_hash", "")):
                     return _sanitize_user_row(rec)
@@ -487,6 +536,7 @@ def authenticate_agent(identifier: str, password: str) -> Optional[Dict[str, Any
     _ensure_initialized()
     ident_clean = (identifier or "").strip()
     ident_digits = _normalize_digits(ident_clean)
+    has_phone_digits = len(ident_digits) >= 7
     if not ident_clean:
         return None
 
@@ -497,7 +547,7 @@ def authenticate_agent(identifier: str, password: str) -> Optional[Dict[str, Any
         for row in cursor.fetchall():
             rec = dict(row)
             matches_id = rec["id"].lower() == ident_clean.lower()
-            matches_phone = ident_digits and (
+            matches_phone = has_phone_digits and (
                 _normalize_digits(rec["phone"]).endswith(ident_digits[-10:])
                 or _normalize_digits(rec["whatsapp"]).endswith(ident_digits[-10:])
             )

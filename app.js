@@ -125,10 +125,16 @@ document.addEventListener("DOMContentLoaded", () => {
   // Populate initial recommendation quietly without scrolling away from hero
   triggerRecommendation(false);
 
-  // Support direct full-page place links like #place=ooty_coonoor
+  // Support direct full-page place links like #place=ooty_coonoor or tab links like #tab-explore
   if (window.location.hash.startsWith("#place=")) {
     const placeId = decodeURIComponent(window.location.hash.replace("#place=", ""));
     if (placeId) window.openPlaceDetail(placeId, false);
+  } else if (window.location.hash === "#tab-explore" || window.location.hash === "#explore") {
+    switchTab("tab-explore");
+  } else if (window.location.hash === "#tab-agents") {
+    switchTab("tab-agents");
+  } else if (window.location.hash === "#tab-tips") {
+    switchTab("tab-tips");
   }
 });
 
@@ -456,8 +462,7 @@ function initUserAuth() {
         window.location.href = "./auth.html";
         return;
       }
-      pendingBookingContext = null;
-      openUserAuthModal();
+      window.location.href = "./account.html";
     });
   }
 

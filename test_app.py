@@ -228,16 +228,34 @@ def run_tests():
     assert u_bookings.status_code == 200
     u_list = u_bookings.json()
     assert any(b["id"] == u_enq_id and b["status"] == "Booked" for b in u_list)
-    print(f"✓ [10/11] Traveler Account & Booking Sync Passed: {test_email} booked {u_enq_id} -> status Booked")
+    print(f"✓ [10/12] Traveler Account & Booking Sync Passed: {test_email} booked {u_enq_id} -> status Booked")
 
-    # 11. Test Agent Self-Delete Account
+    # 11. Test Separate My Account Page + Profile Update & Self-Delete
+    acct_page = client.get("/account")
+    assert acct_page.status_code == 200
+    assert "acct-hero-card" in acct_page.text
+
+    u_upd = client.put("/api/user/profile", headers={"X-User-Token": u_token}, json={
+        "name": "Priya Menon",
+        "home_city": "Chennai"
+    })
+    assert u_upd.status_code == 200
+    assert u_upd.json()["user"]["name"] == "Priya Menon"
+    assert u_upd.json()["user"]["home_city"] == "Chennai"
+
+    u_del = client.delete("/api/user/profile", headers={"X-User-Token": u_token})
+    assert u_del.status_code == 200
+    assert u_del.json()["status"] == "deleted"
+    print(f"✓ [11/12] My Account Page, Profile Edit & Self-Delete Passed")
+
+    # 12. Test Agent Self-Delete Account
     del_res = client.delete("/api/agent/profile", headers={"X-Agent-Token": token})
     assert del_res.status_code == 200
     assert del_res.json()["deleted_agent_id"] == new_agent_id
-    print(f"✓ [11/11] Agent Account Deletion Passed: {new_agent_id} & its test enquiries removed")
+    print(f"✓ [12/12] Agent Account Deletion Passed: {new_agent_id} & its test enquiries removed")
 
     print("\n" + "=" * 60)
-    print("🎉 ALL 11 SYSTEM TESTS PASSED CLEANLY! USER + AGENT PORTALS READY!")
+    print("🎉 ALL 12 SYSTEM TESTS PASSED CLEANLY! USER + ACCOUNT + AGENT PORTALS READY!")
     print("=" * 60)
 
 if __name__ == "__main__":

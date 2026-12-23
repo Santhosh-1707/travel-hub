@@ -108,3 +108,9 @@ class UserRegisterRequest(BaseModel):
 class UserLoginRequest(BaseModel):
     identifier: str
     password: str
+
+class UserProfileUpdateRequest(BaseModel):
+    name: Optional[str] = None
+    phone: Optional[str] = None
+    home_city: Optional[str] = None
+    new_password: Optional[str] = Field(default=None, min_length=4)

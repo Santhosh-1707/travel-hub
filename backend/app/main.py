@@ -19,6 +19,7 @@ from .models import (
     EnquiryUpdateRequest,
     UserRegisterRequest,
     UserLoginRequest,
+    UserProfileUpdateRequest,
 )
 from .data import DESTINATIONS, AGENTS
 from .ai_service import get_travel_recommendation
@@ -41,6 +42,8 @@ from .db import (
     create_user_record,
     authenticate_user,
     get_user_record,
+    update_user_profile,
+    delete_user_record,
     create_user_token,
     verify_user_token,
     get_enquiries_for_user,
@@ -326,6 +329,29 @@ def list_my_user_enquiries(x_user_token: Optional[str] = Header(None, alias="X-U
     return get_enquiries_for_user(user["id"])
 
 
+@app.put("/api/user/profile")
+def update_my_user_profile(
+    req: UserProfileUpdateRequest,
+    x_user_token: Optional[str] = Header(None, alias="X-User-Token"),
+):
+    """Updates the signed-in traveler's profile details or password."""
+    user = _require_authenticated_user(x_user_token)
+    updated = update_user_profile(user["id"], req.model_dump(exclude_unset=True))
+    if not updated:
+        raise HTTPException(status_code=404, detail="Account not found")
+    return {"status": "success", "user": updated}
+
+
+@app.delete("/api/user/profile")
+def delete_my_user_profile(x_user_token: Optional[str] = Header(None, alias="X-User-Token")):
+    """Permanently deletes the signed-in traveler's account and their saved enquiries."""
+    user = _require_authenticated_user(x_user_token)
+    deleted = delete_user_record(user["id"])
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Account not found")
+    return {"status": "deleted", "user_id": user["id"]}
+
+
 # ================= AGENT PORTAL API =================
 
 @app.post("/api/agent/register")
@@ -453,6 +479,16 @@ def serve_user_auth_page():
     if os.path.exists(auth_file):
         return FileResponse(auth_file)
     raise HTTPException(status_code=404, detail="Auth page not found")
+
+
+@app.get("/account")
+@app.get("/account/")
+@app.get("/account.html")
+def serve_user_account_page():
+    account_file = os.path.join(frontend_dir, "account.html")
+    if os.path.exists(account_file):
+        return FileResponse(account_file)
+    raise HTTPException(status_code=404, detail="Account page not found")
 
 
 @app.get("/service-worker.js")

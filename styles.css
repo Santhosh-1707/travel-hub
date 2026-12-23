@@ -565,7 +565,9 @@ img {
 }
 
 .range-slider {
-  flex: 1;
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
   accent-color: var(--primary);
   cursor: pointer;
 }
@@ -575,6 +577,8 @@ img {
   font-weight: 700;
   color: var(--text-main);
   min-width: 52px;
+  flex-shrink: 0;
+  white-space: nowrap;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -3593,7 +3597,7 @@ img {
 .editorial-hero-inner {
   position: relative;
   z-index: 1;
-  max-width: 920px;
+  max-width: 1040px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -3680,16 +3684,27 @@ img {
 }
 
 .command-select {
-  height: 42px;
+  height: 44px;
   width: 100%;
   min-width: 0;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border);
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--bg-subtle);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2342EAFF' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+  background-size: 14px 14px;
+  border: 1px solid var(--border-strong);
   border-radius: 12px;
-  padding: 0 10px;
+  padding: 0 34px 0 14px;
   font-size: 13px;
   font-weight: 600;
+  line-height: 42px;
   color: var(--text-main);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .command-select:focus {
@@ -3699,21 +3714,32 @@ img {
 }
 
 .command-duration {
-  height: 42px;
+  height: 44px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 10px;
+  gap: 10px;
+  padding: 0 14px;
   background: var(--bg-subtle);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 12px;
   min-width: 0;
+  overflow: hidden;
+}
+
+.command-duration .range-slider {
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 56px;
 }
 
 .command-duration .duration-label {
-  min-width: 46px;
-  font-size: 12px;
+  min-width: 48px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 800;
   color: var(--primary);
+  text-align: right;
 }
 
 .command-submit {
@@ -4090,23 +4116,27 @@ img {
   .editorial-desc {
     font-size: 15px;
   }
+}
 
+@media (min-width: 960px) {
   .command-bar {
     flex-direction: row;
     align-items: center;
     border-radius: 999px;
-    padding: 8px;
-    gap: 8px;
+    padding: 7px 7px 7px 10px;
+    gap: 10px;
   }
 
   .command-search {
-    flex: 1.5;
+    flex: 1 1 260px;
+    min-width: 220px;
   }
 
   .command-input {
     border-radius: 999px;
     border-color: transparent;
     background: transparent;
+    padding-right: 10px;
   }
 
   .command-input:focus {
@@ -4116,23 +4146,27 @@ img {
   .command-controls {
     display: flex;
     align-items: center;
-    flex-shrink: 0;
+    gap: 8px;
+    flex: 0 0 auto;
   }
 
   .command-select {
     border-radius: 999px;
-    width: 156px;
+    width: 168px;
+    flex: 0 0 168px;
   }
 
   .command-duration {
     border-radius: 999px;
-    width: 154px;
+    width: 184px;
+    flex: 0 0 184px;
   }
 
   .command-submit {
     width: auto;
+    flex: 0 0 auto;
     border-radius: 999px;
-    padding: 0 22px;
+    padding: 0 24px;
   }
 }
 

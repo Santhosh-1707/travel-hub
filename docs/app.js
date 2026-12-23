@@ -85,13 +85,104 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function initScrollEffects() {
   const header = document.querySelector(".top-header");
-  if (header) {
-    const syncHeader = () => {
-      header.classList.toggle("scrolled", window.scrollY > 10);
-    };
-    syncHeader();
-    window.addEventListener("scroll", syncHeader, { passive: true });
+  const progressBar = document.getElementById("scroll-progress-bar");
+  const scrollTopBtn = document.getElementById("scroll-top-btn");
+  const heroBg = document.querySelector(".editorial-hero-bg");
+  const heroInner = document.querySelector(".editorial-hero-inner");
+  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let ticking = false;
+  const updateScrollUI = () => {
+    const scrollY = window.scrollY || window.pageYOffset || 0;
+    const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const ratio = Math.min(1, Math.max(0, scrollY / docHeight));
+
+    if (header) {
+      header.classList.toggle("scrolled", scrollY > 10);
+    }
+    if (progressBar) {
+      progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    }
+    if (scrollTopBtn) {
+      scrollTopBtn.classList.toggle("visible", scrollY > 360);
+    }
+
+    if (!prefersReduced && scrollY < 680) {
+      if (heroBg) {
+        heroBg.style.transform = `translate3d(0, ${(scrollY * 0.22).toFixed(1)}px, 0) scale(${(1 + scrollY * 0.00018).toFixed(4)})`;
+      }
+      if (heroInner) {
+        const fade = Math.max(0.42, 1 - scrollY / 900);
+        heroInner.style.transform = `translate3d(0, ${(scrollY * 0.09).toFixed(1)}px, 0)`;
+        heroInner.style.opacity = fade.toFixed(3);
+      }
+    } else if (!prefersReduced && heroBg && heroInner) {
+      heroInner.style.opacity = "1";
+    }
+    ticking = false;
+  };
+
+  const onScroll = () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(updateScrollUI);
+    }
+  };
+
+  updateScrollUI();
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
+
+  if (scrollTopBtn) {
+    scrollTopBtn.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" });
+    });
   }
+
+  initScrollReveal();
+}
+
+let scrollRevealObserver = null;
+
+function initScrollReveal() {
+  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const targets = document.querySelectorAll(
+    ".tailor-card, .mosaic-card, .featured-strip-head, .featured-route-card, " +
+    ".recommendation-card, .cost-breakdown-card, .agents-section, .alternatives-section, " +
+    ".tip-card, .trust-banner, .site-footer"
+  );
+
+  if (prefersReduced || !("IntersectionObserver" in window)) {
+    targets.forEach(el => el.classList.add("is-revealed"));
+    return;
+  }
+
+  if (!scrollRevealObserver) {
+    scrollRevealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            scrollRevealObserver.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -28px 0px" }
+    );
+  }
+
+  targets.forEach((el, idx) => {
+    if (el.dataset.revealReady === "1") return;
+    el.dataset.revealReady = "1";
+    el.classList.add("scroll-reveal");
+    if (el.classList.contains("tailor-card")) {
+      el.classList.add("reveal-left");
+    } else if (el.classList.contains("mosaic-card") || el.classList.contains("featured-route-card") || el.classList.contains("tip-card")) {
+      el.classList.add("reveal-scale");
+      el.style.setProperty("--reveal-delay", `${(idx % 4) * 75}ms`);
+    }
+    scrollRevealObserver.observe(el);
+  });
 }
 
 function applyStaggerAnimation(container, selector) {
@@ -878,6 +969,7 @@ function renderAIResults(data) {
       </div>
     `).join("");
   applyStaggerAnimation(itineraryList, ".day-box");
+  initScrollReveal();
 
   const agents = data.recommended_agents || [];
   agentCountBadge.textContent = `${agents.length} Verified`;

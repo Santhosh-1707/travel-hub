@@ -4168,3 +4168,135 @@ img {
     display: none !important;
   }
 }
+
+
+/* ================= NEON SCROLL ANIMATIONS & PROGRESS BAR ================= */
+.scroll-progress-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  z-index: 120;
+  pointer-events: none;
+}
+
+.scroll-progress-bar {
+  height: 100%;
+  width: 100%;
+  transform-origin: 0% 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, #2CFF05 0%, #42EAFF 52%, #BF00FF 100%);
+  box-shadow: 0 0 10px rgba(66, 234, 255, 0.65), 0 0 18px rgba(44, 255, 5, 0.35);
+  will-change: transform;
+}
+
+.editorial-hero-bg,
+.editorial-hero-inner {
+  will-change: transform, opacity;
+  transition: opacity 0.12s linear;
+}
+
+/* Scroll-Triggered Reveal Transitions */
+.scroll-reveal {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.scroll-reveal.reveal-left {
+  transform: translate3d(-24px, 16px, 0);
+}
+
+.scroll-reveal.reveal-scale {
+  transform: translate3d(0, 22px, 0) scale(0.96);
+}
+
+.scroll-reveal.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Subtle Ambient Glow Shift on Scrolled Cards */
+.top-header.scrolled {
+  background: rgba(0, 0, 0, 0.94);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(66, 234, 255, 0.25);
+  border-bottom-color: rgba(66, 234, 255, 0.28);
+}
+
+/* Floating Back to Top Button */
+.scroll-top-btn {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1.5px solid var(--teal);
+  background: rgba(10, 10, 15, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 96;
+  opacity: 0;
+  transform: translate3d(0, 18px, 0) scale(0.85);
+  pointer-events: none;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.85), 0 0 16px rgba(66, 234, 255, 0.24);
+  transition: opacity 0.26s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.16s ease, color 0.16s ease, box-shadow 0.18s ease;
+}
+
+.scroll-top-btn.visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  pointer-events: auto;
+}
+
+.scroll-top-btn:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #000000;
+  box-shadow: 0 0 22px rgba(44, 255, 5, 0.5);
+}
+
+@media (min-width: 768px) {
+  .scroll-top-btn {
+    right: 26px;
+    bottom: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-progress-track,
+  .scroll-top-btn {
+    transition: none !important;
+  }
+
+  .scroll-reveal,
+  .scroll-reveal.reveal-left,
+  .scroll-reveal.reveal-scale {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .editorial-hero-bg,
+  .editorial-hero-inner {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+
+@media print {
+  .scroll-progress-track,
+  .scroll-top-btn {
+    display: none !important;
+  }
+}

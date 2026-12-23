@@ -4467,3 +4467,399 @@ img {
     gap: 12px;
   }
 }
+
+
+/* ================= ORIGINAL TRAVEL HUB LISTING PAGE TEMPLATE (EXPLORE) ================= */
+.listing-top-bar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.listing-top-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.listing-top-head h2 {
+  font-size: 21px;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.listing-top-head p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.listing-filter-toggle {
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.listing-search-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.listing-search-box {
+  flex: 1;
+  min-width: 0;
+}
+
+.listing-sort-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.listing-sort-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.listing-sort-select {
+  min-width: 175px;
+}
+
+.listing-quick-pills {
+  margin-bottom: 0;
+  padding-bottom: 2px;
+}
+
+/* 2-Column Listing Shell (Sidebar + Results) */
+.listing-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.listing-sidebar {
+  display: none;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.listing-sidebar.is-open {
+  display: flex;
+  animation: fadeSlideIn 0.2s ease-out;
+}
+
+.sidebar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-header h3 {
+  font-size: 15px;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.sidebar-reset-btn {
+  border: none;
+  background: transparent;
+  color: var(--teal);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sidebar-reset-btn:hover {
+  text-decoration: underline;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.filter-group:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.filter-group-title {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--teal);
+}
+
+.filter-radio-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.filter-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.filter-check input[type="checkbox"],
+.filter-check input[type="radio"] {
+  accent-color: var(--primary);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.filter-check:hover {
+  color: #FFFFFF;
+}
+
+/* Horizontal Listing Cards */
+.destinations-listing {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.listing-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.listing-card:hover {
+  border-color: var(--secondary-border);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.78), 0 0 16px rgba(191, 0, 255, 0.14);
+}
+
+.listing-card-media {
+  position: relative;
+  height: 190px;
+  background: var(--bg-subtle);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.listing-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s ease;
+}
+
+.listing-card:hover .listing-card-media img {
+  transform: scale(1.04);
+}
+
+.listing-cat-tag {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  background: rgba(191, 0, 255, 0.9);
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.listing-card-body {
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.listing-card-meta-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.listing-region-text {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.listing-verified-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--teal);
+  background: var(--teal-soft);
+  border: 1px solid rgba(66, 234, 255, 0.35);
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.listing-card-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.listing-card-title:hover {
+  color: var(--primary);
+}
+
+.listing-card-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.48;
+}
+
+.listing-highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.listing-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.listing-card-price-col {
+  border-top: 1px solid var(--border);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  background: rgba(20, 20, 31, 0.55);
+}
+
+.listing-price-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.listing-price-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.listing-price-val {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--primary);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.listing-price-unit {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.listing-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.listing-btn-plan,
+.listing-btn-wa {
+  width: 100%;
+  min-height: 40px;
+  text-decoration: none;
+  font-size: 12.5px;
+}
+
+@media (min-width: 720px) {
+  .listing-search-row {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .listing-card {
+    grid-template-columns: 230px minmax(0, 1fr) 196px;
+    align-items: stretch;
+  }
+
+  .listing-card-media {
+    height: auto;
+    min-height: 196px;
+  }
+
+  .listing-card-price-col {
+    border-top: none;
+    border-left: 1px solid var(--border);
+    text-align: right;
+    justify-content: space-between;
+  }
+
+  .listing-price-block {
+    align-items: flex-end;
+  }
+
+  .listing-card-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 960px) {
+  .listing-filter-toggle {
+    display: none;
+  }
+
+  .listing-shell {
+    grid-template-columns: 256px minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .listing-sidebar {
+    display: flex;
+    position: sticky;
+    top: 84px;
+  }
+}

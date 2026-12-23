@@ -451,36 +451,106 @@
         </div>
       </section>
 
-      <!-- ================= TAB 2: EXPLORE INDIA ================= -->
+      <!-- ================= TAB 2: EXPLORE INDIA (LISTING PAGE TEMPLATE) ================= -->
       <section id="tab-explore" class="tab-view">
-        <div class="view-header">
-          <h2>Explore Destinations</h2>
-          <p>Handpicked regions across India with verified local guides</p>
-        </div>
+        <div class="listing-top-bar">
+          <div class="listing-top-head">
+            <div>
+              <h2>India Trip &amp; Stay Listings</h2>
+              <p id="listing-count-subtitle">Showing 22 verified destinations with direct local guides &bull; 0% platform markup</p>
+            </div>
+            <button type="button" class="btn-contact listing-filter-toggle" id="listing-filter-toggle" aria-expanded="false" aria-controls="listing-sidebar">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="6" x2="20" y2="6"></line>
+                <line x1="7" y1="12" x2="17" y2="12"></line>
+                <line x1="10" y1="18" x2="14" y2="18"></line>
+              </svg>
+              <span>Filters</span>
+            </button>
+          </div>
 
-        <div class="search-filter-box">
-          <div class="input-with-icon">
-            <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input type="text" id="dest-search-input" placeholder="Search Tamil Nadu, Ooty, Madurai, Kashmir, beaches..." class="form-input has-icon">
+          <div class="listing-search-row">
+            <div class="input-with-icon listing-search-box">
+              <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="dest-search-input" placeholder="Search city, state, temple, hill station, or beach..." class="form-input has-icon">
+            </div>
+
+            <div class="listing-sort-wrap">
+              <label for="listing-sort-select" class="listing-sort-label">Sort:</label>
+              <select id="listing-sort-select" class="form-select listing-sort-select">
+                <option value="recommended">Recommended</option>
+                <option value="budget-asc">Budget: Low to High</option>
+                <option value="budget-desc">Budget: High to Low</option>
+                <option value="guides-desc">Most Verified Guides</option>
+                <option value="days-asc">Shortest Trip First</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="filter-scroll listing-quick-pills">
+            <button class="filter-pill active" data-cat="all">All Places (22)</button>
+            <button class="filter-pill" data-cat="tamilnadu">Tamil Nadu (6)</button>
+            <button class="filter-pill" data-cat="mountains">Mountains</button>
+            <button class="filter-pill" data-cat="nature">Nature &amp; Tea</button>
+            <button class="filter-pill" data-cat="heritage">Heritage</button>
+            <button class="filter-pill" data-cat="spiritual">Spiritual</button>
+            <button class="filter-pill" data-cat="beaches">Beaches</button>
+            <button class="filter-pill" data-cat="northeast">Northeast</button>
           </div>
         </div>
 
-        <div class="filter-scroll">
-          <button class="filter-pill active" data-cat="all">All Places (22)</button>
-          <button class="filter-pill" data-cat="tamilnadu">Tamil Nadu (6)</button>
-          <button class="filter-pill" data-cat="mountains">Mountains</button>
-          <button class="filter-pill" data-cat="nature">Nature &amp; Tea</button>
-          <button class="filter-pill" data-cat="heritage">Heritage</button>
-          <button class="filter-pill" data-cat="spiritual">Spiritual</button>
-          <button class="filter-pill" data-cat="beaches">Beaches</button>
-          <button class="filter-pill" data-cat="northeast">Northeast</button>
-        </div>
+        <div class="listing-shell">
+          <!-- Left Filter Sidebar -->
+          <aside class="listing-sidebar" id="listing-sidebar" aria-label="Filter destinations">
+            <div class="sidebar-header">
+              <h3>Select Filters</h3>
+              <button type="button" class="sidebar-reset-btn" id="listing-reset-btn">Clear All</button>
+            </div>
 
-        <div class="destinations-grid" id="all-destinations-grid">
-          <!-- Dynamically populated -->
+            <div class="filter-group">
+              <span class="filter-group-title">Popular Focus</span>
+              <label class="filter-check">
+                <input type="checkbox" id="filter-tn-only">
+                <span>Tamil Nadu Only (6)</span>
+              </label>
+              <label class="filter-check">
+                <input type="checkbox" id="filter-multi-guides">
+                <span>2+ Verified Guides</span>
+              </label>
+            </div>
+
+            <div class="filter-group">
+              <span class="filter-group-title">Region</span>
+              <div class="filter-radio-list" id="filter-region-group">
+                <label class="filter-check"><input type="radio" name="filter-region" value="all" checked><span>All India</span></label>
+                <label class="filter-check"><input type="radio" name="filter-region" value="South"><span>South India</span></label>
+                <label class="filter-check"><input type="radio" name="filter-region" value="North"><span>North India</span></label>
+                <label class="filter-check"><input type="radio" name="filter-region" value="West"><span>West India</span></label>
+                <label class="filter-check"><input type="radio" name="filter-region" value="East"><span>East India</span></label>
+                <label class="filter-check"><input type="radio" name="filter-region" value="Northeast"><span>Northeast India</span></label>
+              </div>
+            </div>
+
+            <div class="filter-group">
+              <span class="filter-group-title">Budget Tier (per person)</span>
+              <div class="filter-radio-list" id="filter-budget-group">
+                <label class="filter-check"><input type="radio" name="filter-budget" value="all" checked><span>Any Budget</span></label>
+                <label class="filter-check"><input type="radio" name="filter-budget" value="under20"><span>Under ₹20,000</span></label>
+                <label class="filter-check"><input type="radio" name="filter-budget" value="under30"><span>Under ₹30,000</span></label>
+                <label class="filter-check"><input type="radio" name="filter-budget" value="luxury"><span>₹30,000 &amp; Above</span></label>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Right Results Column (Horizontal Listing Cards) -->
+          <div class="listing-results-col">
+            <div class="destinations-listing" id="all-destinations-grid">
+              <!-- Dynamically populated horizontal listing cards -->
+            </div>
+          </div>
         </div>
       </section>
 

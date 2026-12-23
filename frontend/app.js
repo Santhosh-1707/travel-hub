@@ -1152,10 +1152,29 @@ function renderAgentCardHTML(agent, destinationId) {
   `;
 }
 
-// Explore Tab
+function parseMinBudget(budgetStr) {
+  const m = String(budgetStr || "").replace(/,/g, "").match(/(\d{4,6})/);
+  return m ? parseInt(m[1], 10) : 20000;
+}
+
+function parseMinDays(durStr) {
+  const m = String(durStr || "").match(/(\d+)/);
+  return m ? parseInt(m[1], 10) : 4;
+}
+
+// Explore Tab (Listing Results Page Template)
 async function initExploreTab() {
-  const pills = document.querySelectorAll(".filter-scroll .filter-pill");
+  const pills = document.querySelectorAll(".listing-quick-pills .filter-pill");
   const searchInput = document.getElementById("dest-search-input");
+  const sortSelect = document.getElementById("listing-sort-select");
+  const tnCheckbox = document.getElementById("filter-tn-only");
+  const multiGuideCheckbox = document.getElementById("filter-multi-guides");
+  const regionRadios = document.querySelectorAll('input[name="filter-region"]');
+  const budgetRadios = document.querySelectorAll('input[name="filter-budget"]');
+  const resetBtn = document.getElementById("listing-reset-btn");
+  const filterToggle = document.getElementById("listing-filter-toggle");
+  const sidebar = document.getElementById("listing-sidebar");
+
   let activeCat = "all";
 
   try {
@@ -1169,24 +1188,63 @@ async function initExploreTab() {
     allDestinations = window.STATIC_DESTINATIONS || [];
   }
 
+  const getCheckedValue = (nodeList, fallback = "all") => {
+    for (const el of nodeList) {
+      if (el.checked) return el.value;
+    }
+    return fallback;
+  };
+
   const applyExploreFilter = () => {
     const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
-    const filtered = allDestinations.filter(d => {
+    const tnOnly = Boolean(tnCheckbox && tnCheckbox.checked);
+    const multiOnly = Boolean(multiGuideCheckbox && multiGuideCheckbox.checked);
+    const region = getCheckedValue(regionRadios, "all");
+    const budget = getCheckedValue(budgetRadios, "all");
+    const sortBy = sortSelect ? sortSelect.value : "recommended";
+
+    let filtered = allDestinations.filter(d => {
       const catMatch =
         activeCat === "all" ||
         (activeCat === "tamilnadu"
           ? d.state.toLowerCase().includes("tamil nadu")
           : d.category.toLowerCase() === activeCat.toLowerCase());
       if (!catMatch) return false;
+      if (tnOnly && !d.state.toLowerCase().includes("tamil nadu")) return false;
+      if (multiOnly && Number(d.agents_count || 0) < 2) return false;
+      if (region !== "all" && d.region.toLowerCase() !== region.toLowerCase()) return false;
+
+      const minB = parseMinBudget(d.estimated_budget);
+      if (budget === "under20" && minB >= 20000) return false;
+      if (budget === "under30" && minB >= 30000) return false;
+      if (budget === "luxury" && minB < 30000) return false;
+
       if (!q) return true;
       return (
         d.name.toLowerCase().includes(q) ||
         d.state.toLowerCase().includes(q) ||
         d.region.toLowerCase().includes(q) ||
         d.category.toLowerCase().includes(q) ||
-        d.tagline.toLowerCase().includes(q)
+        d.tagline.toLowerCase().includes(q) ||
+        (d.highlights || []).some(h => h.toLowerCase().includes(q))
       );
     });
+
+    if (sortBy === "budget-asc") {
+      filtered = [...filtered].sort((a, b) => parseMinBudget(a.estimated_budget) - parseMinBudget(b.estimated_budget));
+    } else if (sortBy === "budget-desc") {
+      filtered = [...filtered].sort((a, b) => parseMinBudget(b.estimated_budget) - parseMinBudget(a.estimated_budget));
+    } else if (sortBy === "guides-desc") {
+      filtered = [...filtered].sort((a, b) => Number(b.agents_count || 0) - Number(a.agents_count || 0));
+    } else if (sortBy === "days-asc") {
+      filtered = [...filtered].sort((a, b) => parseMinDays(a.ideal_duration) - parseMinDays(b.ideal_duration));
+    }
+
+    const subtitle = document.getElementById("listing-count-subtitle");
+    if (subtitle) {
+      subtitle.textContent = `Showing ${filtered.length} of ${allDestinations.length} verified destinations • 0% platform markup`;
+    }
+
     renderDestinationsGrid(filtered);
   };
 
@@ -1197,38 +1255,107 @@ async function initExploreTab() {
       pills.forEach(p => p.classList.remove("active"));
       pill.classList.add("active");
       activeCat = pill.getAttribute("data-cat") || "all";
+      if (tnCheckbox && activeCat === "tamilnadu") tnCheckbox.checked = true;
+      else if (tnCheckbox && activeCat === "all") tnCheckbox.checked = false;
       applyExploreFilter();
     });
   });
 
-  if (searchInput) {
-    searchInput.addEventListener("input", applyExploreFilter);
+  if (searchInput) searchInput.addEventListener("input", applyExploreFilter);
+  if (sortSelect) sortSelect.addEventListener("change", applyExploreFilter);
+  if (tnCheckbox) tnCheckbox.addEventListener("change", applyExploreFilter);
+  if (multiGuideCheckbox) multiGuideCheckbox.addEventListener("change", applyExploreFilter);
+  regionRadios.forEach(r => r.addEventListener("change", applyExploreFilter));
+  budgetRadios.forEach(r => r.addEventListener("change", applyExploreFilter));
+
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      activeCat = "all";
+      pills.forEach(p => p.classList.toggle("active", p.getAttribute("data-cat") === "all"));
+      if (searchInput) searchInput.value = "";
+      if (sortSelect) sortSelect.value = "recommended";
+      if (tnCheckbox) tnCheckbox.checked = false;
+      if (multiGuideCheckbox) multiGuideCheckbox.checked = false;
+      regionRadios.forEach(r => { r.checked = r.value === "all"; });
+      budgetRadios.forEach(r => { r.checked = r.value === "all"; });
+      applyExploreFilter();
+    });
+  }
+
+  if (filterToggle && sidebar) {
+    filterToggle.addEventListener("click", () => {
+      const open = sidebar.classList.toggle("is-open");
+      filterToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
   }
 }
 
 function renderDestinationsGrid(destinations) {
   const grid = document.getElementById("all-destinations-grid");
   if (!destinations || destinations.length === 0) {
-    grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; padding:32px 16px; font-size:14px; color:var(--text-muted);">No matching destinations found. Try searching "Ooty", "Madurai", "Kashmir", or "Beaches".</p>`;
+    grid.innerHTML = `<div class="tip-card" style="text-align:center; padding:36px 20px;">
+      <strong style="display:block; font-size:16px; color:#FFFFFF; margin-bottom:6px;">No matching places found</strong>
+      <p style="font-size:13px; color:var(--text-muted);">Try clearing filters or searching for "Ooty", "Madurai", "Kashmir", or "Beaches".</p>
+    </div>`;
     return;
   }
-  grid.innerHTML = destinations.map(d => `
-    <div class="dest-item-card" onclick="showDestinationDetail('${escapeHtml(d.id)}')">
-      <div class="dest-item-img-wrap">
-        <img src="${escapeHtml(d.image_url)}" alt="${escapeHtml(d.name)}">
-        <span class="dest-item-state-pill">${escapeHtml(d.state)}</span>
-      </div>
-      <div class="dest-item-info">
-        <div class="dest-item-title">${escapeHtml(d.name)}</div>
-        <p class="dest-item-desc">${escapeHtml(d.tagline)}</p>
-        <div class="dest-item-meta">
-          <span>${escapeHtml(d.ideal_duration)}</span>
-          <span class="dest-item-guides">${d.agents_count} Verified Guides</span>
+
+  const agentsPool = (allAgents && allAgents.length > 0) ? allAgents : (window.STATIC_AGENTS || []);
+
+  grid.innerHTML = destinations.map(d => {
+    const matchingAgent = agentsPool.find(a => a.destination_id === d.id);
+    const minBudget = parseMinBudget(d.estimated_budget);
+    const highlights = (d.highlights || []).slice(0, 3);
+    const waHref = matchingAgent
+      ? `https://wa.me/${encodeURIComponent(matchingAgent.whatsapp)}?text=${encodeURIComponent(`Namaste ${matchingAgent.name}! I saw ${d.name} on Travel Hub and would like a direct quote.`)}`
+      : "";
+
+    return `
+      <article class="listing-card">
+        <div class="listing-card-media" onclick="showDestinationDetail('${escapeHtml(d.id)}')">
+          <img src="${escapeHtml(d.image_url)}" alt="${escapeHtml(d.name)}" loading="lazy">
+          <span class="dest-item-state-pill">${escapeHtml(d.state)}</span>
+          <span class="listing-cat-tag">${escapeHtml(d.category)}</span>
         </div>
-      </div>
-    </div>
-  `).join("");
-  applyStaggerAnimation(grid, ".dest-item-card");
+
+        <div class="listing-card-body">
+          <div class="listing-card-meta-top">
+            <span class="listing-region-text">${escapeHtml(d.region)} India &bull; ${escapeHtml(d.ideal_duration)}</span>
+            <span class="listing-verified-pill">0% Fee &bull; ${d.agents_count} Guides</span>
+          </div>
+
+          <h3 class="listing-card-title" onclick="showDestinationDetail('${escapeHtml(d.id)}')">${escapeHtml(d.name)}</h3>
+          <p class="listing-card-desc">${escapeHtml(d.tagline)}</p>
+
+          <div class="listing-highlights">
+            ${highlights.map(h => `<span class="spec-chip">${escapeHtml(h)}</span>`).join("")}
+          </div>
+
+          <div class="listing-card-foot">
+            <span>Best time: <strong style="color:var(--teal);">${escapeHtml(d.best_time)}</strong></span>
+            <span>${escapeHtml(d.weather_summary || "")}</span>
+          </div>
+        </div>
+
+        <div class="listing-card-price-col">
+          <div class="listing-price-block">
+            <span class="listing-price-kicker">Direct Est. From</span>
+            <strong class="listing-price-val">₹${minBudget.toLocaleString("en-IN")}</strong>
+            <span class="listing-price-unit">per person &bull; flexible plan</span>
+          </div>
+
+          <div class="listing-card-actions">
+            <button type="button" class="btn-primary listing-btn-plan" onclick="showDestinationDetail('${escapeHtml(d.id)}')">
+              View Plan &rarr;
+            </button>
+            ${waHref ? `<a class="btn-contact listing-btn-wa" href="${waHref}" target="_blank" rel="noopener">WhatsApp Guide</a>` : ""}
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  applyStaggerAnimation(grid, ".listing-card");
 }
 
 window.selectAlternativeDestination = function(destId) {

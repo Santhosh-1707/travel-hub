@@ -243,10 +243,42 @@ def run_tests():
     assert u_upd.json()["user"]["name"] == "Priya Menon"
     assert u_upd.json()["user"]["home_city"] == "Chennai"
 
+    # Wallet credit/debit & logged-in devices check
+    w_init = client.get("/api/user/wallet", headers={"X-User-Token": u_token})
+    assert w_init.status_code == 200 and w_init.json()["balance"] == 0
+    w_add = client.post("/api/user/wallet/txn", headers={"X-User-Token": u_token}, json={
+        "txn_type": "credit",
+        "amount": 1500,
+        "description": "Test travel credit"
+    })
+    assert w_add.status_code == 200 and w_add.json()["balance"] == 1500
+    w_sub = client.post("/api/user/wallet/txn", headers={"X-User-Token": u_token}, json={
+        "txn_type": "debit",
+        "amount": 500,
+        "description": "Test debit"
+    })
+    assert w_sub.status_code == 200 and w_sub.json()["balance"] == 1000
+
+    # Create a second device session and verify revoke works immediately
+    u_login2 = client.post("/api/user/login", headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148 Safari/604.1"}, json={
+        "identifier": test_email,
+        "password": "trip123"
+    })
+    assert u_login2.status_code == 200
+    u_token2 = u_login2.json()["token"]
+    sess_res = client.get("/api/user/sessions", headers={"X-User-Token": u_token})
+    assert sess_res.status_code == 200
+    sessions = sess_res.json()["sessions"]
+    assert len(sessions) >= 2
+    other_sid = next(s["id"] for s in sessions if not s["is_current"])
+    rev_res = client.delete(f"/api/user/sessions/{other_sid}", headers={"X-User-Token": u_token})
+    assert rev_res.status_code == 200
+    assert client.get("/api/user/me", headers={"X-User-Token": u_token2}).status_code == 401
+
     u_del = client.delete("/api/user/profile", headers={"X-User-Token": u_token})
     assert u_del.status_code == 200
     assert u_del.json()["status"] == "deleted"
-    print(f"✓ [11/12] My Account Page, Profile Edit & Self-Delete Passed")
+    print(f"✓ [11/12] My Account, Wallet, Logged-In Devices, Profile Edit & Self-Delete Passed")
 
     # 12. Test Agent Self-Delete Account
     del_res = client.delete("/api/agent/profile", headers={"X-Agent-Token": token})

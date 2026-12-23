@@ -62,6 +62,32 @@ CREATE TABLE IF NOT EXISTS users (
 )
 """
 
+_USER_WALLET_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS user_wallet_txns (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    txn_type TEXT NOT NULL,
+    amount INTEGER NOT NULL,
+    description TEXT DEFAULT '',
+    created_at TEXT NOT NULL
+)
+"""
+
+_USER_SESSIONS_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS user_sessions (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    device_name TEXT NOT NULL,
+    device_type TEXT DEFAULT 'desktop',
+    browser TEXT DEFAULT 'Browser',
+    os_name TEXT DEFAULT 'Device',
+    ip_address TEXT DEFAULT '',
+    created_at TEXT NOT NULL,
+    last_active_at TEXT NOT NULL,
+    revoked INTEGER DEFAULT 0
+)
+"""
+
 _AGENTS_SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS agents (
     id TEXT PRIMARY KEY,
@@ -238,6 +264,8 @@ def init_db() -> None:
         cursor.execute(_ENQUIRIES_SCHEMA_SQL)
         _ensure_enquiries_columns(cursor, is_pg)
         cursor.execute(_USERS_SCHEMA_SQL)
+        cursor.execute(_USER_WALLET_SCHEMA_SQL)
+        cursor.execute(_USER_SESSIONS_SCHEMA_SQL)
         cursor.execute(_AGENTS_SCHEMA_SQL)
         _seed_default_agents(cursor, is_pg)
         conn.commit()
@@ -280,18 +308,23 @@ def _get_auth_secret() -> bytes:
     return hashlib.sha256(f"travel-hub-agent-auth:{db_seed}".encode("utf-8")).digest()
 
 
-def _create_token(subject_id: str, role: str, ttl_seconds: int = 7 * 24 * 3600) -> str:
-    payload = json.dumps(
-        {"sub": subject_id, "role": role, "exp": int(time.time()) + ttl_seconds},
-        separators=(",", ":"),
-    ).encode("utf-8")
+def _create_token(
+    subject_id: str,
+    role: str,
+    ttl_seconds: int = 7 * 24 * 3600,
+    session_id: Optional[str] = None,
+) -> str:
+    body: Dict[str, Any] = {"sub": subject_id, "role": role, "exp": int(time.time()) + ttl_seconds}
+    if session_id:
+        body["sid"] = session_id
+    payload = json.dumps(body, separators=(",", ":")).encode("utf-8")
     payload_b64 = base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
     sig = hmac.new(_get_auth_secret(), payload_b64.encode("ascii"), hashlib.sha256).digest()
     sig_b64 = base64.urlsafe_b64encode(sig).decode("ascii").rstrip("=")
     return f"{payload_b64}.{sig_b64}"
 
 
-def _verify_token(token: str, expected_role: str) -> Optional[str]:
+def _decode_token_payload(token: str, expected_role: str) -> Optional[Dict[str, Any]]:
     if not token or "." not in token:
         return None
     try:
@@ -306,9 +339,14 @@ def _verify_token(token: str, expected_role: str) -> Optional[str]:
             return None
         if payload.get("role", "agent") != expected_role:
             return None
-        return payload.get("sub")
+        return payload
     except Exception:
         return None
+
+
+def _verify_token(token: str, expected_role: str) -> Optional[str]:
+    payload = _decode_token_payload(token, expected_role)
+    return payload.get("sub") if payload else None
 
 
 def create_agent_token(agent_id: str, ttl_seconds: int = 7 * 24 * 3600) -> str:
@@ -319,12 +357,47 @@ def verify_agent_token(token: str) -> Optional[str]:
     return _verify_token(token, "agent")
 
 
-def create_user_token(user_id: str, ttl_seconds: int = 7 * 24 * 3600) -> str:
-    return _create_token(user_id, "user", ttl_seconds)
+def create_user_token(user_id: str, ttl_seconds: int = 7 * 24 * 3600, session_id: Optional[str] = None) -> str:
+    return _create_token(user_id, "user", ttl_seconds, session_id=session_id)
+
+
+def verify_user_token_session(token: str) -> Optional[Dict[str, Any]]:
+    """Verify a user token and confirm its device session has not been revoked."""
+    payload = _decode_token_payload(token, "user")
+    if not payload or not payload.get("sub"):
+        return None
+    user_id = payload["sub"]
+    sid = payload.get("sid")
+    if sid:
+        _ensure_initialized()
+        ph = _ph()
+        conn = get_connection()
+        try:
+            cursor = conn.cursor()
+            cursor.execute(
+                f"SELECT id, revoked FROM user_sessions WHERE id = {ph} AND user_id = {ph}",
+                (sid, user_id),
+            )
+            row = cursor.fetchone()
+            if not row:
+                return None
+            revoked_val = row["revoked"] if isinstance(row, dict) else row[1]
+            if int(revoked_val or 0) == 1:
+                return None
+            now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+            cursor.execute(
+                f"UPDATE user_sessions SET last_active_at = {ph} WHERE id = {ph}",
+                (now_str, sid),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    return {"user_id": user_id, "session_id": sid}
 
 
 def verify_user_token(token: str) -> Optional[str]:
-    return _verify_token(token, "user")
+    info = verify_user_token_session(token)
+    return info["user_id"] if info else None
 
 
 # ---------- Traveler User Persistence ----------
@@ -427,19 +500,254 @@ def update_user_profile(user_id: str, updates: Dict[str, Any]) -> Optional[Dict[
 
 
 def delete_user_record(user_id: str) -> bool:
-    """Delete a traveler account and enquiries created by it."""
+    """Delete a traveler account, its enquiries, wallet transactions, and sessions."""
     _ensure_initialized()
     ph = _ph()
     conn = get_connection()
     try:
         cursor = conn.cursor()
         cursor.execute(f"DELETE FROM enquiries WHERE user_id = {ph}", (user_id,))
+        cursor.execute(f"DELETE FROM user_wallet_txns WHERE user_id = {ph}", (user_id,))
+        cursor.execute(f"DELETE FROM user_sessions WHERE user_id = {ph}", (user_id,))
         cursor.execute(f"DELETE FROM users WHERE id = {ph}", (user_id,))
         deleted = cursor.rowcount > 0
         conn.commit()
         return deleted
     finally:
         conn.close()
+
+
+# ---------- Traveler Wallet & Logged-In Device Sessions ----------
+
+def parse_user_agent(user_agent: str) -> Dict[str, str]:
+    """Parse browser, OS, and device type from a User-Agent string without external deps."""
+    ua = (user_agent or "").lower()
+    if "ipad" in ua or "tablet" in ua:
+        device_type = "tablet"
+    elif "mobile" in ua or "iphone" in ua or ("android" in ua and "mobile" in ua):
+        device_type = "mobile"
+    else:
+        device_type = "desktop"
+
+    if "edg/" in ua or "edge/" in ua:
+        browser = "Edge"
+    elif "opr/" in ua or "opera" in ua:
+        browser = "Opera"
+    elif "firefox/" in ua:
+        browser = "Firefox"
+    elif "chrome/" in ua or "crios/" in ua:
+        browser = "Chrome"
+    elif "safari/" in ua:
+        browser = "Safari"
+    elif "testclient" in ua or "python" in ua:
+        browser = "API Client"
+    else:
+        browser = "Web Browser"
+
+    if "iphone" in ua:
+        os_name = "iPhone (iOS)"
+    elif "ipad" in ua:
+        os_name = "iPadOS"
+    elif "android" in ua:
+        os_name = "Android"
+    elif "windows" in ua:
+        os_name = "Windows"
+    elif "mac os x" in ua or "macintosh" in ua:
+        os_name = "macOS"
+    elif "linux" in ua:
+        os_name = "Linux"
+    else:
+        os_name = "Device"
+
+    return {
+        "device_type": device_type,
+        "browser": browser,
+        "os_name": os_name,
+        "device_name": f"{browser} on {os_name}",
+    }
+
+
+def _mask_ip(ip_addr: str) -> str:
+    raw = (ip_addr or "").split(",")[0].strip()
+    if not raw:
+        return "Local"
+    if "." in raw:
+        parts = raw.split(".")
+        if len(parts) == 4:
+            return f"{parts[0]}.{parts[1]}.*.*"
+    if ":" in raw:
+        parts = raw.split(":")
+        return ":".join(parts[:2]) + ":*.*"
+    return raw[:18]
+
+
+def create_user_session(user_id: str, user_agent: str = "", ip_address: str = "") -> Dict[str, Any]:
+    """Create a logged-in device session record for a traveler."""
+    _ensure_initialized()
+    parsed = parse_user_agent(user_agent)
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    session_id = f"sess_{uuid.uuid4().hex[:12]}"
+    masked_ip = _mask_ip(ip_address)
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"""
+            INSERT INTO user_sessions (
+                id, user_id, device_name, device_type, browser, os_name,
+                ip_address, created_at, last_active_at, revoked
+            ) VALUES ({', '.join([ph] * 10)})
+            """,
+            (
+                session_id,
+                user_id,
+                parsed["device_name"],
+                parsed["device_type"],
+                parsed["browser"],
+                parsed["os_name"],
+                masked_ip,
+                now_str,
+                now_str,
+                0,
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {
+        "id": session_id,
+        "user_id": user_id,
+        **parsed,
+        "ip_address": masked_ip,
+        "created_at": now_str,
+        "last_active_at": now_str,
+        "revoked": 0,
+    }
+
+
+def get_user_sessions(user_id: str, current_session_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    """List active (non-revoked) logged-in devices for a traveler."""
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"""
+            SELECT * FROM user_sessions
+            WHERE user_id = {ph} AND revoked = 0
+            ORDER BY last_active_at DESC
+            """,
+            (user_id,),
+        )
+        items = []
+        for row in cursor.fetchall():
+            rec = dict(row)
+            rec["is_current"] = bool(current_session_id and rec["id"] == current_session_id)
+            items.append(rec)
+        return items
+    finally:
+        conn.close()
+
+
+def revoke_user_session(user_id: str, session_id: str) -> bool:
+    """Revoke a specific logged-in device session belonging to user_id."""
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"UPDATE user_sessions SET revoked = 1 WHERE id = {ph} AND user_id = {ph} AND revoked = 0",
+            (session_id, user_id),
+        )
+        changed = cursor.rowcount > 0
+        conn.commit()
+        return changed
+    finally:
+        conn.close()
+
+
+def revoke_other_user_sessions(user_id: str, current_session_id: Optional[str]) -> int:
+    """Revoke all active sessions for user_id except current_session_id."""
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        if current_session_id:
+            cursor.execute(
+                f"UPDATE user_sessions SET revoked = 1 WHERE user_id = {ph} AND id != {ph} AND revoked = 0",
+                (user_id, current_session_id),
+            )
+        else:
+            cursor.execute(
+                f"UPDATE user_sessions SET revoked = 1 WHERE user_id = {ph} AND revoked = 0",
+                (user_id,),
+            )
+        count = cursor.rowcount
+        conn.commit()
+        return count
+    finally:
+        conn.close()
+
+
+def get_user_wallet(user_id: str) -> Dict[str, Any]:
+    """Return computed demo travel credits balance and recent transactions for user_id."""
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"SELECT * FROM user_wallet_txns WHERE user_id = {ph} ORDER BY created_at DESC",
+            (user_id,),
+        )
+        txns = [dict(r) for r in cursor.fetchall()]
+        balance = 0
+        for t in txns:
+            amt = int(t.get("amount") or 0)
+            balance += amt if t.get("txn_type") == "credit" else -amt
+        return {"balance": max(0, balance), "currency": "INR", "transactions": txns}
+    finally:
+        conn.close()
+
+
+def add_user_wallet_txn(user_id: str, txn_type: str, amount: int, description: str = "") -> Dict[str, Any]:
+    """Record a demo travel credit or debit transaction for user_id."""
+    clean_type = (txn_type or "").strip().lower()
+    if clean_type not in ("credit", "debit"):
+        raise ValueError("txn_type must be 'credit' or 'debit'.")
+    if amount <= 0:
+        raise ValueError("Amount must be greater than zero.")
+
+    if clean_type == "debit":
+        current_bal = get_user_wallet(user_id)["balance"]
+        if amount > current_bal:
+            raise ValueError("Insufficient Travel Hub wallet credits.")
+
+    _ensure_initialized()
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    txn_id = f"TXN-{uuid.uuid4().hex[:6].upper()}"
+    label = (description or "").strip() or (
+        "Added demo travel credits" if clean_type == "credit" else "Applied travel credit"
+    )
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"""
+            INSERT INTO user_wallet_txns (id, user_id, txn_type, amount, description, created_at)
+            VALUES ({', '.join([ph] * 6)})
+            """,
+            (txn_id, user_id, clean_type, int(amount), label, now_str),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return get_user_wallet(user_id)
 
 
 def authenticate_user(identifier: str, password: str) -> Optional[Dict[str, Any]]:

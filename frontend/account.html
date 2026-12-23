@@ -88,12 +88,24 @@
           <strong class="acct-stat-value txt-cyan" id="stat-saved">0</strong>
           <span class="acct-stat-sub">Wishlist favorites</span>
         </div>
+        <div class="acct-stat-card">
+          <span class="acct-stat-label">Wallet Balance</span>
+          <strong class="acct-stat-value txt-green" id="stat-wallet">&#8377;0</strong>
+          <span class="acct-stat-sub" id="stat-wallet-sub">Demo travel credits</span>
+        </div>
+        <div class="acct-stat-card">
+          <span class="acct-stat-label">Active Devices</span>
+          <strong class="acct-stat-value txt-purple" id="stat-devices">1</strong>
+          <span class="acct-stat-sub" id="stat-devices-sub">Signed-in sessions</span>
+        </div>
       </section>
 
       <!-- Section Tabs -->
       <div class="acct-tabs" role="tablist" aria-label="My Account sections">
         <button type="button" class="acct-tab-btn active" data-acct-tab="bookings" role="tab" aria-selected="true">My Trips &amp; Bookings</button>
         <button type="button" class="acct-tab-btn" data-acct-tab="saved" role="tab" aria-selected="false">Saved Places</button>
+        <button type="button" class="acct-tab-btn" data-acct-tab="wallet" role="tab" aria-selected="false">Wallet</button>
+        <button type="button" class="acct-tab-btn" data-acct-tab="devices" role="tab" aria-selected="false">Logged-In Devices</button>
         <button type="button" class="acct-tab-btn" data-acct-tab="checklists" role="tab" aria-selected="false">Packing Checklists</button>
         <button type="button" class="acct-tab-btn" data-acct-tab="profile" role="tab" aria-selected="false">Profile &amp; Settings</button>
       </div>
@@ -122,7 +134,57 @@
         <div id="acct-saved-grid" class="acct-saved-grid"></div>
       </section>
 
-      <!-- TAB 3: Packing Checklists -->
+      <!-- TAB 3: Wallet -->
+      <section class="acct-panel" id="panel-wallet" role="tabpanel" style="display:none;">
+        <div class="acct-wallet-layout">
+          <div class="acct-wallet-card">
+            <div class="acct-wallet-top">
+              <div>
+                <span class="acct-wallet-kicker">Travel Hub Wallet</span>
+                <div class="acct-wallet-balance" id="wallet-balance-display">&#8377;0</div>
+              </div>
+              <span class="acct-wallet-chip">Demo Credits</span>
+            </div>
+            <p class="acct-wallet-note" id="wallet-mode-note">Track mock travel credits for trip planning. No real money, card, or bank account is charged.</p>
+
+            <div class="acct-quick-credits">
+              <button type="button" class="acct-credit-btn" data-add-credit="500">+&#8377;500</button>
+              <button type="button" class="acct-credit-btn" data-add-credit="1000">+&#8377;1,000</button>
+              <button type="button" class="acct-credit-btn" data-add-credit="2500">+&#8377;2,500</button>
+            </div>
+
+            <form id="wallet-custom-form" class="acct-wallet-form">
+              <input type="number" id="wallet-custom-amount" min="1" max="100000" step="1" required placeholder="Amount (&#8377;)" class="form-input">
+              <input type="text" id="wallet-custom-desc" maxlength="60" placeholder="Note (e.g., Trip savings)" class="form-input">
+              <button type="submit" class="btn-primary" id="wallet-add-btn">Add Credits</button>
+            </form>
+          </div>
+
+          <div class="pp-card acct-txn-panel">
+            <div class="acct-panel-head" style="margin-bottom:12px;">
+              <div>
+                <h3 class="pp-section-title" style="margin:0;">Transaction History</h3>
+                <p id="wallet-txn-sub" style="margin:2px 0 0; font-size:12.5px; color:var(--text-muted);">All credits &amp; debits</p>
+              </div>
+            </div>
+            <div id="acct-wallet-txns" class="acct-txn-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Logged-In Devices -->
+      <section class="acct-panel" id="panel-devices" role="tabpanel" style="display:none;">
+        <div class="acct-panel-head">
+          <div>
+            <h2>Logged-In Devices &amp; Active Sessions</h2>
+            <p id="devices-panel-sub">Review every browser and phone signed into your Travel Hub account and log out any unfamiliar device.</p>
+          </div>
+          <button type="button" class="acct-danger-btn" id="btn-logout-others" style="display:none;">Log Out All Other Devices</button>
+        </div>
+        <div id="acct-devices-list" class="acct-device-list"></div>
+      </section>
+
+      <!-- TAB 5: Packing Checklists -->
       <section class="acct-panel" id="panel-checklists" role="tabpanel" style="display:none;">
         <div class="acct-panel-head">
           <div>

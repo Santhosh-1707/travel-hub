@@ -114,3 +114,8 @@ class UserProfileUpdateRequest(BaseModel):
     phone: Optional[str] = None
     home_city: Optional[str] = None
     new_password: Optional[str] = Field(default=None, min_length=4)
+
+class WalletTxnRequest(BaseModel):
+    txn_type: str  # "credit" or "debit"
+    amount: int = Field(..., gt=0, le=100000)
+    description: Optional[str] = ""

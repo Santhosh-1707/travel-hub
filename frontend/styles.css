@@ -5846,7 +5846,7 @@ img {
 
 .acct-stats-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
   margin-bottom: 22px;
 }
@@ -6304,6 +6304,224 @@ img {
   }
   .acct-hero-card {
     padding: 20px;
+  }
+}
+
+/* Wallet & Logged-In Devices */
+.acct-wallet-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.acct-wallet-card {
+  padding: 24px;
+  border-radius: 20px;
+  background: radial-gradient(circle at top right, rgba(44, 255, 5, 0.16), transparent 55%),
+              radial-gradient(circle at bottom left, rgba(191, 0, 255, 0.2), transparent 55%),
+              rgba(14, 14, 20, 0.96);
+  border: 1px solid rgba(44, 255, 5, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.acct-wallet-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.acct-wallet-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #42EAFF;
+}
+
+.acct-wallet-balance {
+  font-family: 'Outfit', sans-serif;
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 800;
+  color: #2CFF05;
+  line-height: 1.1;
+  margin-top: 4px;
+}
+
+.acct-wallet-chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(191, 0, 255, 0.2);
+  border: 1px solid rgba(191, 0, 255, 0.5);
+  color: #e4b5ff;
+  white-space: nowrap;
+}
+
+.acct-wallet-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.acct-quick-credits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.acct-credit-btn {
+  background: rgba(44, 255, 5, 0.1);
+  border: 1px solid rgba(44, 255, 5, 0.45);
+  color: #2CFF05;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.acct-credit-btn:hover {
+  background: rgba(44, 255, 5, 0.22);
+  transform: translateY(-1px);
+}
+
+.acct-wallet-form {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.acct-wallet-form .btn-primary {
+  width: auto;
+  white-space: nowrap;
+}
+
+.acct-txn-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.acct-txn-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.acct-txn-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+}
+
+.acct-txn-amt {
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.acct-txn-amt.is-credit { color: #2CFF05; }
+.acct-txn-amt.is-debit { color: #ff8fa3; }
+
+.acct-empty-inline {
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+}
+
+.acct-device-list {
+  display: grid;
+  gap: 12px;
+}
+
+.acct-device-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: rgba(15, 15, 22, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.acct-device-card.is-current {
+  border-color: rgba(44, 255, 5, 0.45);
+  box-shadow: 0 0 20px rgba(44, 255, 5, 0.08);
+}
+
+.acct-device-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.acct-device-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(66, 234, 255, 0.12);
+  border: 1px solid rgba(66, 234, 255, 0.35);
+  color: #42EAFF;
+}
+
+.acct-device-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.acct-device-title-row h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #ffffff;
+}
+
+.acct-this-device-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(44, 255, 5, 0.14);
+  border: 1px solid rgba(44, 255, 5, 0.5);
+  color: #2CFF05;
+}
+
+@media (max-width: 820px) {
+  .acct-wallet-layout {
+    grid-template-columns: 1fr;
+  }
+  .acct-wallet-form {
+    grid-template-columns: 1fr;
   }
 }
 

@@ -3,7 +3,7 @@ import os
 import urllib.parse
 import uuid
 from typing import List, Optional
-from fastapi import FastAPI, HTTPException, Header
+from fastapi import FastAPI, HTTPException, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -20,6 +20,7 @@ from .models import (
     UserRegisterRequest,
     UserLoginRequest,
     UserProfileUpdateRequest,
+    WalletTxnRequest,
 )
 from .data import DESTINATIONS, AGENTS
 from .ai_service import get_travel_recommendation
@@ -46,7 +47,14 @@ from .db import (
     delete_user_record,
     create_user_token,
     verify_user_token,
+    verify_user_token_session,
     get_enquiries_for_user,
+    create_user_session,
+    get_user_sessions,
+    revoke_user_session,
+    revoke_other_user_sessions,
+    get_user_wallet,
+    add_user_wallet_txn,
 )
 
 # Initialize local DB if no external DB is needed at import time
@@ -288,7 +296,7 @@ def submit_enquiry(
 # ================= USER (TRAVELER) ACCOUNT API =================
 
 @app.post("/api/user/register")
-def register_user(req: UserRegisterRequest):
+def register_user(req: UserRegisterRequest, request: Request):
     """Creates a traveler account and returns an authenticated session."""
     try:
         user = create_user_record(
@@ -301,18 +309,24 @@ def register_user(req: UserRegisterRequest):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    token = create_user_token(user["id"])
-    return {"status": "success", "token": token, "user": user}
+    ua = request.headers.get("user-agent", "")
+    ip = request.headers.get("x-forwarded-for") or (request.client.host if request.client else "")
+    session = create_user_session(user["id"], ua, ip)
+    token = create_user_token(user["id"], session_id=session["id"])
+    return {"status": "success", "token": token, "user": user, "session_id": session["id"]}
 
 
 @app.post("/api/user/login")
-def login_user(req: UserLoginRequest):
+def login_user(req: UserLoginRequest, request: Request):
     """Authenticates a traveler by email or phone + password."""
     user = authenticate_user(req.identifier, req.password)
     if not user:
         raise HTTPException(status_code=401, detail="Invalid email/phone or password")
-    token = create_user_token(user["id"])
-    return {"status": "success", "token": token, "user": user}
+    ua = request.headers.get("user-agent", "")
+    ip = request.headers.get("x-forwarded-for") or (request.client.host if request.client else "")
+    session = create_user_session(user["id"], ua, ip)
+    token = create_user_token(user["id"], session_id=session["id"])
+    return {"status": "success", "token": token, "user": user, "session_id": session["id"]}
 
 
 @app.get("/api/user/me")
@@ -350,6 +364,60 @@ def delete_my_user_profile(x_user_token: Optional[str] = Header(None, alias="X-U
     if not deleted:
         raise HTTPException(status_code=404, detail="Account not found")
     return {"status": "deleted", "user_id": user["id"]}
+
+
+@app.get("/api/user/wallet")
+def get_my_wallet(x_user_token: Optional[str] = Header(None, alias="X-User-Token")):
+    """Returns the signed-in traveler's demo travel credits wallet and history."""
+    user = _require_authenticated_user(x_user_token)
+    return get_user_wallet(user["id"])
+
+
+@app.post("/api/user/wallet/txn")
+def post_my_wallet_txn(
+    req: WalletTxnRequest,
+    x_user_token: Optional[str] = Header(None, alias="X-User-Token"),
+):
+    """Adds a demo credit or debit entry to the signed-in traveler's wallet."""
+    user = _require_authenticated_user(x_user_token)
+    try:
+        wallet = add_user_wallet_txn(user["id"], req.txn_type, req.amount, req.description or "")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"status": "success", **wallet}
+
+
+@app.get("/api/user/sessions")
+def list_my_sessions(x_user_token: Optional[str] = Header(None, alias="X-User-Token")):
+    """Returns active logged-in devices for the signed-in traveler."""
+    info = verify_user_token_session((x_user_token or "").strip())
+    if not info:
+        raise HTTPException(status_code=401, detail="User sign-in required")
+    sessions = get_user_sessions(info["user_id"], current_session_id=info.get("session_id"))
+    return {"sessions": sessions, "current_session_id": info.get("session_id")}
+
+
+@app.delete("/api/user/sessions/{session_id}")
+def logout_specific_session(
+    session_id: str,
+    x_user_token: Optional[str] = Header(None, alias="X-User-Token"),
+):
+    """Revokes a specific logged-in device session."""
+    user = _require_authenticated_user(x_user_token)
+    ok = revoke_user_session(user["id"], session_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Device session not found")
+    return {"status": "revoked", "session_id": session_id}
+
+
+@app.post("/api/user/sessions/revoke-others")
+def logout_all_other_sessions(x_user_token: Optional[str] = Header(None, alias="X-User-Token")):
+    """Logs out all other active device sessions except the current one."""
+    info = verify_user_token_session((x_user_token or "").strip())
+    if not info:
+        raise HTTPException(status_code=401, detail="User sign-in required")
+    count = revoke_other_user_sessions(info["user_id"], info.get("session_id"))
+    return {"status": "success", "revoked_count": count}
 
 
 # ================= AGENT PORTAL API =================

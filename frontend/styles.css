@@ -6602,7 +6602,10 @@ img {
 
 .st-stay-img {
   position: relative;
-  min-height: 190px;
+  height: 196px;
+  min-height: 196px;
+  max-height: 196px;
+  overflow: hidden;
   background: #0a0a0f;
 }
 
@@ -6875,6 +6878,36 @@ img {
   margin: 0;
   font-size: 13.5px;
   color: var(--text-secondary);
+}
+
+@media (max-width: 1120px) {
+  .top-header .header-inner {
+    gap: 10px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .desktop-nav {
+    gap: 2px;
+    padding: 3px;
+  }
+  .desktop-nav-item {
+    padding: 6px 10px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .header-actions {
+    gap: 6px;
+  }
+  .header-actions .hide-xs {
+    display: none;
+  }
+  .partner-link,
+  .enquiries-btn,
+  .user-auth-btn {
+    padding: 6px 10px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
 }
 
 @media (max-width: 900px) {

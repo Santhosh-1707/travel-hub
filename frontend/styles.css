@@ -7882,3 +7882,198 @@ input::placeholder {
   font-weight: 700 !important;
   letter-spacing: 0.05em !important;
 }
+
+/* =====================================================================
+   CUSTOM HERITAGE DROPDOWN MENUS (replaces plain OS blue <select>)
+   ===================================================================== */
+.th-sel-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.th-sel-wrap.is-command {
+  flex: 0 0 auto;
+  min-width: 158px;
+}
+
+.th-sel-native {
+  position: absolute !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+}
+
+.th-sel-trigger {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px 0 14px;
+  border-radius: 12px;
+  border: 1px solid #CFC6B0;
+  background: #FAF8F2;
+  color: #0E3B2E;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  text-align: left;
+}
+
+.th-sel-trigger:hover {
+  border-color: #0E3B2E;
+  background: #FFFFFF;
+}
+
+.th-sel-trigger.is-open,
+.th-sel-trigger:focus-visible {
+  outline: none;
+  border-color: #0E3B2E;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(14, 59, 46, 0.11);
+}
+
+.th-sel-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.th-sel-arrow {
+  display: inline-flex;
+  align-items: center;
+  color: #0E3B2E;
+  flex-shrink: 0;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.th-sel-trigger.is-open .th-sel-arrow {
+  transform: rotate(180deg);
+}
+
+.th-sel-menu {
+  position: fixed;
+  z-index: 9999;
+  background: #FFFFFF;
+  border: 1px solid #DDD6C4;
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: 0 18px 42px rgba(14, 59, 46, 0.16), 0 2px 8px rgba(14, 59, 46, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0;
+  transform: translate3d(0, -6px, 0) scale(0.98);
+  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.th-sel-menu.opens-up {
+  transform: translate3d(0, 6px, 0) scale(0.98);
+}
+
+.th-sel-menu.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.th-sel-menu-head {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8A6A12;
+  padding: 8px 10px 6px;
+  border-bottom: 1px solid #EFEADF;
+  margin-bottom: 3px;
+}
+
+.th-sel-option {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: #0E3B2E;
+  font-family: inherit;
+  padding: 9px 10px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.th-sel-option:hover {
+  background: #F4EFE4;
+}
+
+.th-sel-opt-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #FAF8F2;
+  border: 1px solid #E5DEC9;
+  color: #0E3B2E;
+}
+
+.th-sel-opt-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.th-sel-opt-text strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: inherit;
+}
+
+.th-sel-opt-text small {
+  font-size: 11.5px;
+  color: #5C7069;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.th-sel-check {
+  font-size: 14px;
+  font-weight: 800;
+  color: #C59B27;
+  opacity: 0;
+  flex-shrink: 0;
+}
+
+.th-sel-option.is-selected {
+  background: #0E3B2E;
+  color: #FFFFFF;
+}
+
+.th-sel-option.is-selected .th-sel-opt-icon {
+  background: rgba(197, 155, 39, 0.22);
+  border-color: #C59B27;
+  color: #FCE9B0;
+}
+
+.th-sel-option.is-selected .th-sel-opt-text small {
+  color: #DCE8E2;
+}
+
+.th-sel-option.is-selected .th-sel-check {
+  opacity: 1;
+}

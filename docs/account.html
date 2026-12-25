@@ -311,6 +311,25 @@
     </div>
   </div>
 
+  <!-- Official Watermarked Receipt Preview Modal (Popup-Free) -->
+  <div class="modal-overlay" id="receipt-preview-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="receipt-modal-title">
+    <div class="modal-sheet receipt-modal-sheet">
+      <div class="receipt-modal-bar">
+        <div>
+          <strong id="receipt-modal-title">Official Travel Hub Receipt</strong>
+          <span class="receipt-modal-sub">Watermarked A4 Copy &bull; Ready to Print or Save as PDF</span>
+        </div>
+        <div class="receipt-modal-actions">
+          <button type="button" class="btn-primary" id="receipt-print-btn" style="width:auto;height:38px;padding:0 16px;">Print / Save PDF</button>
+          <button type="button" class="close-modal-btn" id="close-receipt-btn" aria-label="Close">&times;</button>
+        </div>
+      </div>
+      <div class="receipt-frame-wrap">
+        <iframe id="receipt-preview-frame" title="Travel Hub Official Booking Receipt"></iframe>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div class="toast" id="acct-toast" role="status" aria-live="polite"></div>
 

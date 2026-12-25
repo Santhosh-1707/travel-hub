@@ -263,6 +263,26 @@ function initActions() {
 
   initWalletAndDeviceActions();
   initRescheduleModal();
+  initReceiptModal();
+}
+
+function initReceiptModal() {
+  const modal = document.getElementById("receipt-preview-modal");
+  const frame = document.getElementById("receipt-preview-frame");
+  if (!modal) return;
+  const close = () => { modal.style.display = "none"; };
+  document.getElementById("close-receipt-btn")?.addEventListener("click", close);
+  modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+  document.getElementById("receipt-print-btn")?.addEventListener("click", () => {
+    try {
+      if (frame && frame.contentWindow) {
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+      }
+    } catch (e) {
+      showAcctToast("Use your browser menu → Print → Save as PDF.");
+    }
+  });
 }
 
 function handleSignOut() {
@@ -1010,14 +1030,6 @@ window.printBookingReceipt = function (kind, id) {
 </style>
 </head>
 <body>
-  <div class="toolbar no-print">
-    <span class="toolbar-note">Official Travel Hub Receipt Preview &mdash; Ready to print or save as PDF</span>
-    <div class="tb-actions">
-      <button type="button" class="btn-close" onclick="window.close()">Close</button>
-      <button type="button" class="btn-print" onclick="window.print()">Print / Save PDF</button>
-    </div>
-  </div>
-
   <div class="sheet">
     <div class="watermark-tile" aria-hidden="true"></div>
     <div class="watermark-center" aria-hidden="true">
@@ -1125,6 +1137,16 @@ window.printBookingReceipt = function (kind, id) {
   </div>
 </body>
 </html>`;
+
+  const modal = document.getElementById("receipt-preview-modal");
+  const frame = document.getElementById("receipt-preview-frame");
+  const titleEl = document.getElementById("receipt-modal-title");
+  if (modal && frame) {
+    if (titleEl) titleEl.textContent = `Official Receipt — ${item.id}`;
+    frame.srcdoc = html;
+    modal.style.display = "flex";
+    return;
+  }
 
   const w = window.open("", "_blank", "width=880,height=960");
   if (!w) {

@@ -8885,3 +8885,29 @@ body:not(:has(#tab-explore.active)) .compare-bar {
   color: #0E3B2E !important;
   background: #EFEADF !important;
 }
+
+/* Fix leftover white-on-white headings across Explore, Account, Rooms & Transport */
+.listing-top-head h2,
+.sidebar-header h3,
+.place-section h4,
+.acct-panel-head h2,
+.acct-booking-top h3,
+.acct-saved-body h3,
+.acct-checklist-head h3,
+.acct-empty-card h3,
+.acct-device-title-row h3,
+.st-stay-body h3,
+.st-trn-title-wrap h3,
+.sb-confirmed h4 {
+  color: #0E3B2E !important;
+}
+
+.listing-top-head h2 {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  font-size: 24px !important;
+}
+
+.sidebar-header h3 {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  font-size: 16px !important;
+}

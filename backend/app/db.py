@@ -202,8 +202,8 @@ def get_database_info() -> Dict[str, Any]:
     if pg_url:
         is_supa = (
             "supabase" in pg_url.lower()
-            or bool((os.environ.get("SUPABASE_DB_URL") or os.environ.get("SUPABASE_POSTGRES_URL") or "").strip())
-            or bool((os.environ.get("SUPABASE_URL") or os.environ.get("NEXT_PUBLIC_SUPABASE_URL") or "").strip())
+            or pg_url == (os.environ.get("SUPABASE_DB_URL") or "").strip()
+            or pg_url == (os.environ.get("SUPABASE_POSTGRES_URL") or "").strip()
         )
         provider = "supabase" if is_supa else "vercel-neon"
         return {"backend": "postgres", "provider": provider, "configured": True}

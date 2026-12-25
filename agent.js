@@ -6,6 +6,9 @@ const AGENT_TOKEN_KEY = "travelhub_agent_token";
 let agentToken = localStorage.getItem(AGENT_TOKEN_KEY) || "";
 let currentAgent = null;
 let agentLeads = [];
+let partnerStays = [];
+let partnerTransports = [];
+let partnerBookings = [];
 let activeStatusFilter = "all";
 let catalogDestinations = [];
 
@@ -83,9 +86,9 @@ const AGENT_SHOWCASE_SPOTS = [
   },
   {
     region: "Direct Bookings",
-    stat: "Live Neon Sync",
-    title: "Your Profile Updates Go Live Instantly",
-    desc: "Edit pricing, languages, or availability anytime—changes appear immediately on the Traveler site."
+    stat: "Live Supabase Sync",
+    title: "Your Listings Go Live Instantly",
+    desc: "Add rooms, cabs, buses, or guide pricing anytime—changes appear immediately on the Traveler site."
   },
   {
     region: "Built for Guides",
@@ -202,8 +205,10 @@ function populateDestinationSelects(destinations) {
     .join("");
   const regSelect = document.getElementById("reg-destination");
   const profSelect = document.getElementById("prof-destination");
+  const staySelect = document.getElementById("stay-dest");
   if (regSelect) regSelect.innerHTML = optionsHtml;
   if (profSelect) profSelect.innerHTML = optionsHtml;
+  if (staySelect) staySelect.innerHTML = optionsHtml;
 }
 
 function populateQuickAgentSelect(agents) {
@@ -240,8 +245,8 @@ function setAgentAuthMode(mode) {
     regForm.style.display = "flex";
     void regForm.offsetWidth;
     regForm.classList.add("active");
-    if (heading) heading.textContent = "Register as a Local Guide";
-    if (sub) sub.textContent = "Create your partner account to appear on Travel Hub and receive direct leads.";
+    if (heading) heading.textContent = "Register Your Business";
+    if (sub) sub.textContent = "Join as a Local Guide, Hotel Owner, or Transport Operator — all in one Partner Hub.";
   } else {
     regForm.style.display = "none";
     regForm.classList.remove("active");
@@ -249,7 +254,7 @@ function setAgentAuthMode(mode) {
     void loginForm.offsetWidth;
     loginForm.classList.add("active");
     if (heading) heading.textContent = "Partner Sign In";
-    if (sub) sub.textContent = "Access your incoming traveler leads, update rates, and manage bookings.";
+    if (sub) sub.textContent = "One separate portal for Local Guides, Hotel Owners, and Transport Operators.";
   }
 }
 
@@ -268,16 +273,21 @@ function initAuthTabs() {
 
 function initDashboardTabs() {
   const tabBtns = document.querySelectorAll("[data-dash-tab]");
-  const leadsPanel = document.getElementById("agent-tab-leads");
-  const profPanel = document.getElementById("agent-tab-profile");
+  const panels = {
+    leads: document.getElementById("agent-tab-leads"),
+    stays: document.getElementById("agent-tab-stays"),
+    transports: document.getElementById("agent-tab-transports"),
+    profile: document.getElementById("agent-tab-profile"),
+  };
 
   tabBtns.forEach(btn => {
     btn.addEventListener("click", () => {
       tabBtns.forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       const target = btn.getAttribute("data-dash-tab");
-      leadsPanel.style.display = target === "leads" ? "block" : "none";
-      profPanel.style.display = target === "profile" ? "block" : "none";
+      Object.entries(panels).forEach(([key, el]) => {
+        if (el) el.style.display = key === target ? "block" : "none";
+      });
     });
   });
 
@@ -288,13 +298,16 @@ function initDashboardTabs() {
       agentToken = "";
       currentAgent = null;
       agentLeads = [];
+      partnerStays = [];
+      partnerTransports = [];
+      partnerBookings = [];
       resetAgentAuthCard();
       document.getElementById("agent-dashboard-view").style.display = "none";
       document.getElementById("agent-main-wrap").style.display = "none";
       document.getElementById("agent-top-header").style.display = "none";
       document.getElementById("agent-auth-view").style.display = "grid";
       logoutBtn.style.display = "none";
-      showToast("Signed out of Agent Portal.");
+      showToast("Signed out of Partner Hub.");
     });
   }
 
@@ -302,9 +315,31 @@ function initDashboardTabs() {
   if (refreshBtn) {
     refreshBtn.addEventListener("click", async () => {
       await loadAgentDashboard();
-      showToast("Leads refreshed.");
+      showToast("Dashboard refreshed.");
     });
   }
+}
+
+function getCheckedPartnerTypes(containerId) {
+  const wrap = document.getElementById(containerId);
+  if (!wrap) return ["guide"];
+  const vals = Array.from(wrap.querySelectorAll("input[type='checkbox']:checked")).map(i => i.value);
+  return vals.length ? vals : ["guide"];
+}
+
+function setCheckedPartnerTypes(containerId, types) {
+  const wrap = document.getElementById(containerId);
+  if (!wrap) return;
+  const set = new Set(Array.isArray(types) && types.length ? types : ["guide"]);
+  wrap.querySelectorAll("input[type='checkbox']").forEach(cb => {
+    cb.checked = set.has(cb.value);
+  });
+}
+
+function formatPartnerTypesLabel(types) {
+  const map = { guide: "Guide", stay: "Hotels & Rooms", transport: "Transports" };
+  const list = (Array.isArray(types) && types.length ? types : ["guide"]).map(t => map[t] || t);
+  return list.join(" • ");
 }
 
 function initLeadFilters() {
@@ -406,6 +441,7 @@ function initForms() {
       price_unit: document.getElementById("reg-unit").value.trim() || "per day (Full Guide Service)",
       specialties,
       bio: document.getElementById("reg-bio").value.trim(),
+      partner_types: getCheckedPartnerTypes("reg-partner-types"),
       password: document.getElementById("reg-password").value
     };
 
@@ -461,7 +497,8 @@ function initForms() {
       price_unit: document.getElementById("prof-unit").value.trim(),
       languages: langRaw ? langRaw.split(",").map(s => s.trim()).filter(Boolean) : ["English", "Hindi"],
       specialties: specRaw ? specRaw.split(",").map(s => s.trim()).filter(Boolean) : ["Local Guided Tours"],
-      bio: document.getElementById("prof-bio").value.trim()
+      bio: document.getElementById("prof-bio").value.trim(),
+      partner_types: getCheckedPartnerTypes("prof-partner-types")
     };
     if (newPassword) {
       payload.new_password = newPassword;
@@ -532,6 +569,7 @@ function initForms() {
       }
     });
   }
+  initStayAndTransportForms();
 }
 
 async function restoreSession() {
@@ -553,9 +591,13 @@ async function enterDashboard() {
 }
 
 async function loadAgentDashboard() {
-  const [meRes, leadsRes] = await Promise.all([
-    fetch(`${API_BASE}/api/agent/me`, { headers: { "X-Agent-Token": agentToken } }),
-    fetch(`${API_BASE}/api/agent/enquiries`, { headers: { "X-Agent-Token": agentToken } })
+  const headers = { "X-Agent-Token": agentToken };
+  const [meRes, leadsRes, staysRes, trnRes, bookingsRes] = await Promise.all([
+    fetch(`${API_BASE}/api/agent/me`, { headers }),
+    fetch(`${API_BASE}/api/agent/enquiries`, { headers }),
+    fetch(`${API_BASE}/api/partner/stays`, { headers }),
+    fetch(`${API_BASE}/api/partner/transports`, { headers }),
+    fetch(`${API_BASE}/api/partner/bookings`, { headers }),
   ]);
 
   if (!meRes.ok || !leadsRes.ok) {
@@ -565,11 +607,17 @@ async function loadAgentDashboard() {
   const meData = await meRes.json();
   currentAgent = meData.agent;
   agentLeads = await leadsRes.json();
+  partnerStays = staysRes.ok ? await staysRes.json() : [];
+  partnerTransports = trnRes.ok ? await trnRes.json() : [];
+  partnerBookings = bookingsRes.ok ? await bookingsRes.json() : [];
 
   renderAgentHeader();
   renderMetrics(meData.metrics);
   populateProfileForm();
   renderLeads();
+  renderPartnerBookings();
+  renderPartnerStays();
+  renderPartnerTransports();
 }
 
 function renderAgentHeader() {
@@ -579,7 +627,7 @@ function renderAgentHeader() {
   avatar.style.background = getAvatarColor(currentAgent.id || currentAgent.name);
 
   document.getElementById("dash-agent-name").textContent = currentAgent.name;
-  document.getElementById("dash-agent-badge").textContent = currentAgent.badge || "Verified Partner";
+  document.getElementById("dash-agent-badge").textContent = formatPartnerTypesLabel(currentAgent.partner_types);
   document.getElementById("dash-agent-meta").textContent =
     `${currentAgent.agency_name} • ${currentAgent.destination_name} • ID: ${currentAgent.id}`;
 }
@@ -605,9 +653,9 @@ function animateMetricValue(el, target) {
 
 function renderMetrics(metrics) {
   animateMetricValue(document.getElementById("kpi-total"), metrics.total_leads || 0);
-  animateMetricValue(document.getElementById("kpi-new"), metrics.new_leads || 0);
-  animateMetricValue(document.getElementById("kpi-progress"), metrics.in_progress || 0);
-  animateMetricValue(document.getElementById("kpi-booked"), metrics.booked_leads || 0);
+  animateMetricValue(document.getElementById("kpi-svc-bookings"), metrics.service_bookings_count || 0);
+  animateMetricValue(document.getElementById("kpi-stays"), metrics.stays_count || 0);
+  animateMetricValue(document.getElementById("kpi-transports"), metrics.transports_count || 0);
 
   document.querySelectorAll(".kpi-card").forEach((card, idx) => {
     card.classList.remove("stagger-item");
@@ -630,6 +678,7 @@ function populateProfileForm() {
   document.getElementById("prof-languages").value = (currentAgent.languages || []).join(", ");
   document.getElementById("prof-specialties").value = (currentAgent.specialties || []).join(", ");
   document.getElementById("prof-bio").value = currentAgent.bio || "";
+  setCheckedPartnerTypes("prof-partner-types", currentAgent.partner_types);
 }
 
 function renderLeads() {
@@ -720,6 +769,315 @@ window.saveLeadUpdate = async function(enquiryId) {
     }
     await loadAgentDashboard();
     showToast(`Updated ${enquiryId} to ${statusEl.value}.`);
+  } catch (err) {
+    showToast(err.message);
+  }
+};
+
+// ================= UNIFIED PARTNER STAYS, TRANSPORTS & BOOKINGS =================
+
+function initStayAndTransportForms() {
+  const stayForm = document.getElementById("partner-stay-form");
+  const stayCancel = document.getElementById("stay-cancel-edit-btn");
+  if (stayForm) {
+    stayForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("stay-edit-id").value.trim();
+      const btn = document.getElementById("stay-save-btn");
+      btn.disabled = true;
+      btn.textContent = editId ? "Updating..." : "Publishing...";
+
+      const amenitiesRaw = document.getElementById("stay-amenities").value.trim();
+      const payload = {
+        dest_id: document.getElementById("stay-dest").value,
+        name: document.getElementById("stay-name").value.trim(),
+        room_type: document.getElementById("stay-room-type").value.trim(),
+        category: document.getElementById("stay-category").value,
+        price: parseInt(document.getElementById("stay-price").value, 10) || 2500,
+        amenities: amenitiesRaw ? amenitiesRaw.split(",").map(s => s.trim()).filter(Boolean) : ["Free Wi-Fi"],
+        image_url: document.getElementById("stay-image-url").value.trim(),
+        free_cancel: document.getElementById("stay-free-cancel").checked,
+        is_active: document.getElementById("stay-is-active").checked,
+      };
+
+      try {
+        const url = editId
+          ? `${API_BASE}/api/partner/stays/${encodeURIComponent(editId)}`
+          : `${API_BASE}/api/partner/stays`;
+        const res = await fetch(url, {
+          method: editId ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json", "X-Agent-Token": agentToken },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Could not save room listing");
+        resetStayForm();
+        await loadAgentDashboard();
+        showToast(editId ? "Room listing updated!" : "Room listing published live on Travel Hub!");
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = document.getElementById("stay-edit-id").value ? "Update Room Listing" : "Publish Room Listing";
+      }
+    });
+  }
+  if (stayCancel) stayCancel.addEventListener("click", resetStayForm);
+
+  const trnForm = document.getElementById("partner-transport-form");
+  const trnCancel = document.getElementById("trn-cancel-edit-btn");
+  if (trnForm) {
+    trnForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("trn-edit-id").value.trim();
+      const btn = document.getElementById("trn-save-btn");
+      btn.disabled = true;
+      btn.textContent = editId ? "Updating..." : "Publishing...";
+
+      const tagsRaw = document.getElementById("trn-tags").value.trim();
+      const payload = {
+        type: document.getElementById("trn-type").value,
+        title: document.getElementById("trn-title").value.trim(),
+        provider: (currentAgent && currentAgent.agency_name) || "Travel Hub Partner",
+        capacity: document.getElementById("trn-capacity").value.trim(),
+        base_price: parseInt(document.getElementById("trn-price").value, 10) || 2200,
+        unit_label: document.getElementById("trn-unit").value.trim(),
+        rate_note: document.getElementById("trn-rate-note").value.trim(),
+        tags: tagsRaw ? tagsRaw.split(",").map(s => s.trim()).filter(Boolean) : ["AC"],
+        is_active: document.getElementById("trn-is-active").checked,
+      };
+
+      try {
+        const url = editId
+          ? `${API_BASE}/api/partner/transports/${encodeURIComponent(editId)}`
+          : `${API_BASE}/api/partner/transports`;
+        const res = await fetch(url, {
+          method: editId ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json", "X-Agent-Token": agentToken },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Could not save transport listing");
+        resetTransportForm();
+        await loadAgentDashboard();
+        showToast(editId ? "Transport updated!" : "Transport published live on Travel Hub!");
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = document.getElementById("trn-edit-id").value ? "Update Transport" : "Publish Transport";
+      }
+    });
+  }
+  if (trnCancel) trnCancel.addEventListener("click", resetTransportForm);
+}
+
+function resetStayForm() {
+  const form = document.getElementById("partner-stay-form");
+  if (form) form.reset();
+  document.getElementById("stay-edit-id").value = "";
+  document.getElementById("stay-free-cancel").checked = true;
+  document.getElementById("stay-is-active").checked = true;
+  document.getElementById("stay-form-heading").textContent = "Add a Hotel / Room Listing";
+  document.getElementById("stay-save-btn").textContent = "Publish Room Listing";
+  document.getElementById("stay-cancel-edit-btn").style.display = "none";
+}
+
+function resetTransportForm() {
+  const form = document.getElementById("partner-transport-form");
+  if (form) form.reset();
+  document.getElementById("trn-edit-id").value = "";
+  document.getElementById("trn-is-active").checked = true;
+  document.getElementById("trn-form-heading").textContent = "Add a Transport Service";
+  document.getElementById("trn-save-btn").textContent = "Publish Transport";
+  document.getElementById("trn-cancel-edit-btn").style.display = "none";
+}
+
+function renderPartnerStays() {
+  const container = document.getElementById("partner-stays-list");
+  if (!container) return;
+  if (!partnerStays.length) {
+    container.innerHTML = `<div class="tip-card" style="text-align:center;padding:28px 20px;"><h3>No Hotels or Rooms Listed Yet</h3><p>Use the form above to add your homestay, resort, cottage, or houseboat. It will appear live under Rooms on the Traveler site.</p></div>`;
+    return;
+  }
+
+  container.innerHTML = partnerStays.map(s => `
+    <article class="partner-item-card">
+      <div class="partner-item-top">
+        <div>
+          <span class="status-pill ${s.is_active ? "status-booked" : "status-archived"}">${s.is_active ? "Live" : "Paused"}</span>
+          <span class="spec-chip" style="margin-left:6px;text-transform:capitalize;">${escapeHtml(s.category)}</span>
+        </div>
+        <strong class="partner-item-price">&#8377;${Number(s.price || 0).toLocaleString("en-IN")}/night</strong>
+      </div>
+      <h4>${escapeHtml(s.name)}</h4>
+      <p class="partner-item-sub">${escapeHtml(s.room_type)} &bull; ${escapeHtml(s.city)}, ${escapeHtml(s.state)}</p>
+      <div class="partner-item-tags">
+        ${(s.amenities || []).map(a => `<span class="st-amenity-chip">${escapeHtml(a)}</span>`).join("")}
+      </div>
+      <div class="partner-item-actions">
+        <button type="button" class="btn-contact" onclick="editPartnerStay('${escapeHtml(s.id)}')">Edit</button>
+        <button type="button" class="btn-danger-outline" onclick="deletePartnerStay('${escapeHtml(s.id)}')">Delete</button>
+      </div>
+    </article>
+  `).join("");
+}
+
+window.editPartnerStay = function(stayId) {
+  const s = partnerStays.find(x => x.id === stayId);
+  if (!s) return;
+  document.getElementById("stay-edit-id").value = s.id;
+  document.getElementById("stay-name").value = s.name || "";
+  document.getElementById("stay-room-type").value = s.room_type || "";
+  document.getElementById("stay-dest").value = s.dest_id || "";
+  document.getElementById("stay-category").value = s.category || "boutique";
+  document.getElementById("stay-price").value = s.price || 2500;
+  document.getElementById("stay-amenities").value = (s.amenities || []).join(", ");
+  document.getElementById("stay-image-url").value = s.image_url || "";
+  document.getElementById("stay-free-cancel").checked = !!s.free_cancel;
+  document.getElementById("stay-is-active").checked = !!s.is_active;
+  document.getElementById("stay-form-heading").textContent = `Editing: ${s.name}`;
+  document.getElementById("stay-save-btn").textContent = "Update Room Listing";
+  document.getElementById("stay-cancel-edit-btn").style.display = "inline-flex";
+  document.getElementById("partner-stay-form").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+window.deletePartnerStay = async function(stayId) {
+  if (!window.confirm("Remove this room listing from Travel Hub?")) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/partner/stays/${encodeURIComponent(stayId)}`, {
+      method: "DELETE",
+      headers: { "X-Agent-Token": agentToken },
+    });
+    if (!res.ok) throw new Error("Could not delete room listing");
+    await loadAgentDashboard();
+    showToast("Room listing deleted.");
+  } catch (err) {
+    showToast(err.message);
+  }
+};
+
+function renderPartnerTransports() {
+  const container = document.getElementById("partner-transports-list");
+  if (!container) return;
+  if (!partnerTransports.length) {
+    container.innerHTML = `<div class="tip-card" style="text-align:center;padding:28px 20px;"><h3>No Transports Listed Yet</h3><p>Add your cab, tempo traveller, train assist, or bus service above to show it live under Transports on the Traveler site.</p></div>`;
+    return;
+  }
+
+  container.innerHTML = partnerTransports.map(t => `
+    <article class="partner-item-card">
+      <div class="partner-item-top">
+        <div>
+          <span class="status-pill ${t.is_active ? "status-booked" : "status-archived"}">${t.is_active ? "Live" : "Paused"}</span>
+          <span class="spec-chip" style="margin-left:6px;text-transform:capitalize;">${escapeHtml(t.type)}</span>
+        </div>
+        <strong class="partner-item-price">&#8377;${Number(t.base_price || 0).toLocaleString("en-IN")}</strong>
+      </div>
+      <h4>${escapeHtml(t.title)}</h4>
+      <p class="partner-item-sub">${escapeHtml(t.capacity)} &bull; ${escapeHtml(t.unit_label)}</p>
+      <p class="partner-item-note">${escapeHtml(t.rate_note || "")}</p>
+      <div class="partner-item-tags">
+        ${(t.tags || []).map(tag => `<span class="st-amenity-chip">${escapeHtml(tag)}</span>`).join("")}
+      </div>
+      <div class="partner-item-actions">
+        <button type="button" class="btn-contact" onclick="editPartnerTransport('${escapeHtml(t.id)}')">Edit</button>
+        <button type="button" class="btn-danger-outline" onclick="deletePartnerTransport('${escapeHtml(t.id)}')">Delete</button>
+      </div>
+    </article>
+  `).join("");
+}
+
+window.editPartnerTransport = function(trnId) {
+  const t = partnerTransports.find(x => x.id === trnId);
+  if (!t) return;
+  document.getElementById("trn-edit-id").value = t.id;
+  document.getElementById("trn-type").value = t.type || "cab";
+  document.getElementById("trn-title").value = t.title || "";
+  document.getElementById("trn-capacity").value = t.capacity || "";
+  document.getElementById("trn-price").value = t.base_price || 2200;
+  document.getElementById("trn-unit").value = t.unit_label || "";
+  document.getElementById("trn-tags").value = (t.tags || []).join(", ");
+  document.getElementById("trn-rate-note").value = t.rate_note || "";
+  document.getElementById("trn-is-active").checked = !!t.is_active;
+  document.getElementById("trn-form-heading").textContent = `Editing: ${t.title}`;
+  document.getElementById("trn-save-btn").textContent = "Update Transport";
+  document.getElementById("trn-cancel-edit-btn").style.display = "inline-flex";
+  document.getElementById("partner-transport-form").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+window.deletePartnerTransport = async function(trnId) {
+  if (!window.confirm("Remove this transport listing from Travel Hub?")) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/partner/transports/${encodeURIComponent(trnId)}`, {
+      method: "DELETE",
+      headers: { "X-Agent-Token": agentToken },
+    });
+    if (!res.ok) throw new Error("Could not delete transport listing");
+    await loadAgentDashboard();
+    showToast("Transport listing deleted.");
+  } catch (err) {
+    showToast(err.message);
+  }
+};
+
+function renderPartnerBookings() {
+  const container = document.getElementById("partner-bookings-list");
+  if (!container) return;
+  if (!partnerBookings.length) {
+    container.innerHTML = `<div class="tip-card" style="text-align:center;padding:24px 20px;"><h3>No Room or Transport Bookings Yet</h3><p>When a traveler books one of your registered Hotels/Rooms or Transports, the request will show up right here.</p></div>`;
+    return;
+  }
+
+  const statuses = ["Requested", "Confirmed", "Completed", "Cancelled"];
+  container.innerHTML = partnerBookings.map(b => {
+    const phoneDigits = String(b.customer_phone || "").replace(/\D/g, "");
+    const waDigits = phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits;
+    const replyMsg = encodeURIComponent(
+      `Namaste ${b.customer_name}! Confirming your ${b.booking_type === "room" ? "Room" : "Transport"} booking (${b.id}) for ${b.item_title}.`
+    );
+    return `
+      <article class="agent-lead-card">
+        <div class="lead-top">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="lead-id">${escapeHtml(b.id)}</span>
+            <span class="spec-chip" style="text-transform:capitalize;">${b.booking_type === "room" ? "Room / Stay" : "Transport"}</span>
+            <span class="status-pill status-${String(b.status || "requested").toLowerCase()}">${escapeHtml(b.status || "Requested")}</span>
+          </div>
+          <span class="lead-time">${escapeHtml(b.created_at || "")}</span>
+        </div>
+        <div class="agent-lead-body">
+          <div class="lead-dest">${escapeHtml(b.item_title)} &bull; &#8377;${Number(b.total_estimate || 0).toLocaleString("en-IN")}</div>
+          <div class="lead-traveler">
+            <strong>${escapeHtml(b.customer_name)}</strong> (${escapeHtml(b.customer_phone)}) &bull; ${escapeHtml(b.from_location ? `${b.from_location} → ` : "")}${escapeHtml(b.destination_name)} &bull; Dates: ${escapeHtml(b.check_in || "Flexible")}${b.check_out ? ` to ${escapeHtml(b.check_out)}` : ""}
+          </div>
+          <p class="agent-lead-note">${escapeHtml(b.notes || "No special requests.")}</p>
+        </div>
+        <div class="agent-lead-controls">
+          <select class="form-select lead-status-select" id="bk-status-${escapeHtml(b.id)}">
+            ${statuses.map(s => `<option value="${s}" ${s === b.status ? "selected" : ""}>${s}</option>`).join("")}
+          </select>
+          <button type="button" class="btn-contact" onclick="savePartnerBookingStatus('${escapeHtml(b.id)}')">Update</button>
+          ${waDigits ? `<a class="btn-whatsapp-sm" href="https://wa.me/${waDigits}?text=${replyMsg}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+window.savePartnerBookingStatus = async function(bookingId) {
+  const el = document.getElementById(`bk-status-${bookingId}`);
+  if (!el) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/partner/bookings/${encodeURIComponent(bookingId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "X-Agent-Token": agentToken },
+      body: JSON.stringify({ status: el.value }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Could not update booking");
+    await loadAgentDashboard();
+    showToast(`Booking ${bookingId} marked ${el.value}.`);
   } catch (err) {
     showToast(err.message);
   }

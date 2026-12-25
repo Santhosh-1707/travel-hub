@@ -35,6 +35,7 @@ class TouristAgent(BaseModel):
     price_unit: str # per day or per package
     bio: str
     experience_years: int
+    partner_types: List[str] = Field(default_factory=lambda: ["guide"])
 
 class Destination(BaseModel):
     id: str
@@ -74,6 +75,7 @@ class AgentRegisterRequest(BaseModel):
     languages: List[str] = Field(default_factory=lambda: ["English", "Hindi"])
     specialties: List[str] = Field(default_factory=lambda: ["Local Guided Tours", "Custom Itineraries"])
     bio: Optional[str] = None
+    partner_types: List[str] = Field(default_factory=lambda: ["guide"])
     password: str = Field(..., min_length=4)
 
 class AgentLoginRequest(BaseModel):
@@ -92,6 +94,7 @@ class AgentProfileUpdateRequest(BaseModel):
     languages: Optional[List[str]] = None
     specialties: Optional[List[str]] = None
     bio: Optional[str] = None
+    partner_types: Optional[List[str]] = None
     new_password: Optional[str] = Field(default=None, min_length=4)
 
 class EnquiryUpdateRequest(BaseModel):
@@ -135,3 +138,34 @@ class ServiceBookingRequest(BaseModel):
     customer_name: str
     customer_phone: str
     notes: Optional[str] = ""
+    partner_id: Optional[str] = ""
+
+
+class PartnerStayRequest(BaseModel):
+    dest_id: str
+    name: str
+    city: Optional[str] = ""
+    state: Optional[str] = ""
+    category: str = "boutique"
+    room_type: str
+    price: int = Field(..., ge=200, le=500000)
+    amenities: List[str] = Field(default_factory=list)
+    image_url: Optional[str] = ""
+    free_cancel: bool = True
+    is_active: bool = True
+
+
+class PartnerTransportRequest(BaseModel):
+    type: str = "cab"  # "cab", "train", "bus"
+    title: str
+    provider: Optional[str] = ""
+    capacity: Optional[str] = ""
+    base_price: int = Field(..., ge=100, le=500000)
+    unit_label: Optional[str] = ""
+    rate_note: Optional[str] = ""
+    tags: List[str] = Field(default_factory=list)
+    is_active: bool = True
+
+
+class BookingStatusUpdateRequest(BaseModel):
+    status: str

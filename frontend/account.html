@@ -33,7 +33,7 @@
           <a href="./" class="desktop-nav-item" style="text-decoration:none;">Plan Trip</a>
           <a href="./#tab-explore" class="desktop-nav-item" style="text-decoration:none;">Explore</a>
           <a href="./account.html" class="desktop-nav-item active" style="text-decoration:none;">My Account</a>
-          <a href="./agent.html" class="desktop-nav-item" style="text-decoration:none;">Agents</a>
+          <a href="./agent.html" class="desktop-nav-item" style="text-decoration:none;">Partner Hub</a>
         </nav>
 
         <div class="header-actions">
@@ -265,7 +265,7 @@
         <div class="site-footer-links">
           <a href="./">Trip Planner</a>
           <a href="./account.html">My Account</a>
-          <a href="./agent.html">Agent Portal</a>
+          <a href="./agent.html">Partner Hub</a>
           <a href="./legal.html">Privacy &amp; Terms</a>
         </div>
         <div class="site-footer-copy">&copy; 2026 Travel Hub. All rights reserved.</div>
@@ -278,6 +278,21 @@
 
   <script src="./static_data.js"></script>
   <script src="./account.js"></script>
+  <script>
+    (function () {
+      try {
+        const hasAgent = !!localStorage.getItem("travelhub_agent_token");
+        const hasUser = !!localStorage.getItem("travelhub_user_token");
+        if (hasAgent && !hasUser) {
+          const main = document.querySelector(".main-content") || document.body;
+          const banner = document.createElement("div");
+          banner.className = "partner-role-banner";
+          banner.innerHTML = '<div><strong>You are signed in as a Partner</strong><span>Guides, Hotels &amp; Rooms, and Transports live in your separate Partner Hub.</span></div><a href="./agent.html" class="btn-primary" style="text-decoration:none;width:auto;white-space:nowrap;">Open Partner Hub &rarr;</a>';
+          main.prepend(banner);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <script src="./scroll_motion.js"></script>
 </body>
 </html>

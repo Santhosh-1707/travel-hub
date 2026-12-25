@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Travel Hub Partner — Local Guide &amp; Operator Portal</title>
+  <title>Travel Hub Partner Hub — Guides, Hotels &amp; Transports</title>
   <meta name="theme-color" content="#FAF8F2">
-  <meta name="description" content="Manage traveler enquiries, update booking status, and keep your local guide profile updated on Travel Hub.">
+  <meta name="description" content="One unified Partner Hub for Local Guides, Hotels &amp; Rooms, and Transport operators on Travel Hub.">
   <link rel="icon" type="image/png" href="./logo.png">
   <link rel="stylesheet" href="./styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +24,7 @@
           </div>
           <div class="brand-text">
             <span class="brand-name">Travel <span class="brand-dot">Hub</span></span>
-            <span class="brand-tag">Agent Portal</span>
+            <span class="brand-tag">Partner Hub</span>
           </div>
         </a>
 
@@ -81,15 +81,15 @@
               <span class="auth-glass-pill">Live Profile Sync</span>
             </div>
 
-            <h2 class="auth-showcase-title">Grow your local guiding business without middleman cuts.</h2>
+            <h2 class="auth-showcase-title">Manage your guide services, hotels &amp; transports in one place.</h2>
 
             <div class="auth-spot-card" id="agent-spot-card">
               <div class="auth-spot-meta">
-                <span class="auth-spot-region" id="agent-spot-region">Partner Feature</span>
-                <span class="auth-spot-guides" id="agent-spot-stat">11 Indian States</span>
+                <span class="auth-spot-region" id="agent-spot-region">Unified Partner Hub</span>
+                <span class="auth-spot-guides" id="agent-spot-stat">0% Commission</span>
               </div>
-              <div class="auth-spot-name" id="agent-spot-title">Instant Traveler Lead Pipeline</div>
-              <div class="auth-spot-tagline" id="agent-spot-desc">Receive trip requests directly from travelers, reply on WhatsApp, and update booking statuses in real time.</div>
+              <div class="auth-spot-name" id="agent-spot-title">One Space for Guides, Stays &amp; Transports</div>
+              <div class="auth-spot-tagline" id="agent-spot-desc">List your guiding profile, hotel rooms, and cabs/buses/trains in a single dashboard—completely separate from Traveler accounts.</div>
             </div>
 
             <div class="auth-slide-dots" id="agent-slide-dots" aria-label="Slide controls">
@@ -117,14 +117,14 @@
         <div class="auth-card-shell" style="max-width: 470px;">
           <div class="auth-card-head" id="agent-auth-head">
             <h1 class="auth-heading" id="agent-auth-heading">Partner Sign In</h1>
-            <p class="auth-sub" id="agent-auth-sub">Access your incoming traveler leads, update rates, and manage bookings.</p>
+            <p class="auth-sub" id="agent-auth-sub">One separate portal for Local Guides, Hotel Owners, and Transport Operators.</p>
           </div>
 
           <!-- Sliding Pill Switcher -->
           <div class="auth-slider-tabs" role="tablist" data-active="login" id="agent-slider-tabs">
             <div class="auth-slider-thumb" aria-hidden="true"></div>
-            <button type="button" class="auth-slider-btn active" data-auth-tab="login" role="tab" aria-selected="true">Agent Sign In</button>
-            <button type="button" class="auth-slider-btn" data-auth-tab="register" role="tab" aria-selected="false">Register as Guide</button>
+            <button type="button" class="auth-slider-btn active" data-auth-tab="login" role="tab" aria-selected="true">Partner Sign In</button>
+            <button type="button" class="auth-slider-btn" data-auth-tab="register" role="tab" aria-selected="false">Register Business</button>
           </div>
 
           <!-- Login Form -->
@@ -176,14 +176,33 @@
 
           <!-- Register Form -->
           <form id="agent-register-form" class="auth-animated-form" style="display: none;">
+            <div class="auth-field">
+              <label>What services do you offer? *</label>
+              <div class="partner-type-picker" id="reg-partner-types">
+                <label class="partner-type-chip">
+                  <input type="checkbox" value="guide" checked>
+                  <span>Local Guide</span>
+                </label>
+                <label class="partner-type-chip">
+                  <input type="checkbox" value="stay">
+                  <span>Hotels &amp; Rooms</span>
+                </label>
+                <label class="partner-type-chip">
+                  <input type="checkbox" value="transport">
+                  <span>Transports</span>
+                </label>
+              </div>
+              <p class="key-hint" style="margin-top:4px;">Choose one or more — manage all of them inside this single Partner Hub.</p>
+            </div>
+
             <div class="form-grid-2">
               <div class="auth-field">
                 <label for="reg-name">Your Full Name *</label>
                 <input type="text" id="reg-name" required placeholder="e.g., Vikram Negi" class="form-input">
               </div>
               <div class="auth-field">
-                <label for="reg-agency">Agency Name *</label>
-                <input type="text" id="reg-agency" required placeholder="e.g., Himalayan Trails" class="form-input">
+                <label for="reg-agency">Business / Agency Name *</label>
+                <input type="text" id="reg-agency" required placeholder="e.g., Himalayan Trails / Pine Stay" class="form-input">
               </div>
             </div>
 
@@ -248,7 +267,7 @@
             <div id="register-error-box" class="form-error" style="display: none;"></div>
 
             <button type="submit" class="btn-primary auth-submit-btn" id="register-submit-btn">
-              <span>Create Guide Account</span>
+              <span>Create Partner Account</span>
             </button>
 
             <p class="auth-switch-hint">Already registered? <button type="button" class="auth-inline-link" data-jump-agent="login">Sign in</button></p>
@@ -284,33 +303,35 @@
             </div>
           </div>
 
-          <div class="agent-dash-tabs">
-            <button type="button" class="desktop-nav-item active" data-dash-tab="leads">Incoming Leads</button>
-            <button type="button" class="desktop-nav-item" data-dash-tab="profile">My Profile &amp; Pricing</button>
+          <div class="agent-dash-tabs" role="tablist" aria-label="Partner workspace sections">
+            <button type="button" class="desktop-nav-item active" data-dash-tab="leads">Leads &amp; Bookings</button>
+            <button type="button" class="desktop-nav-item" data-dash-tab="stays">My Hotels &amp; Rooms</button>
+            <button type="button" class="desktop-nav-item" data-dash-tab="transports">My Transports</button>
+            <button type="button" class="desktop-nav-item" data-dash-tab="profile">Profile &amp; Services</button>
           </div>
         </div>
 
         <!-- KPI Metrics -->
         <div class="kpi-grid">
           <div class="kpi-card">
-            <span class="kpi-label">Total Enquiries</span>
+            <span class="kpi-label">Guide Enquiries</span>
             <strong class="kpi-val" id="kpi-total">0</strong>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">New Leads</span>
-            <strong class="kpi-val kpi-accent" id="kpi-new">0</strong>
+            <span class="kpi-label">Room &amp; Transport Bookings</span>
+            <strong class="kpi-val kpi-accent" id="kpi-svc-bookings">0</strong>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Contacted / Quoted</span>
-            <strong class="kpi-val" id="kpi-progress">0</strong>
+            <span class="kpi-label">Listed Rooms</span>
+            <strong class="kpi-val" id="kpi-stays">0</strong>
           </div>
           <div class="kpi-card">
-            <span class="kpi-label">Booked Trips</span>
-            <strong class="kpi-val kpi-success" id="kpi-booked">0</strong>
+            <span class="kpi-label">Listed Transports</span>
+            <strong class="kpi-val kpi-success" id="kpi-transports">0</strong>
           </div>
         </div>
 
-        <!-- Tab 1: Incoming Leads -->
+        <!-- Tab 1: Incoming Leads & Service Bookings -->
         <div id="agent-tab-leads" class="dash-tab-panel active">
           <div class="leads-toolbar">
             <div class="filter-scroll" id="lead-status-filters" style="margin-bottom: 0;">
@@ -324,18 +345,185 @@
             <button type="button" class="btn-action-sm" id="refresh-leads-btn">Refresh</button>
           </div>
 
+          <h3 class="partner-subhead">Guide Trip Enquiries</h3>
           <div class="agent-leads-grid" id="agent-leads-list"></div>
+
+          <h3 class="partner-subhead" style="margin-top: 28px;">Room &amp; Transport Bookings</h3>
+          <div class="agent-leads-grid" id="partner-bookings-list"></div>
         </div>
 
-        <!-- Tab 2: Profile & Pricing -->
+        <!-- Tab 2: My Hotels & Rooms -->
+        <div id="agent-tab-stays" class="dash-tab-panel" style="display: none;">
+          <div class="planner-form-card" style="margin-bottom: 20px;">
+            <div class="view-header">
+              <h2 id="stay-form-heading">Add a Hotel / Room Listing</h2>
+              <p>Published rooms appear live on the Traveler site under <strong>Rooms</strong> so travelers can reserve directly from you.</p>
+            </div>
+
+            <form id="partner-stay-form" class="modal-form">
+              <input type="hidden" id="stay-edit-id" value="">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="stay-name">Property / Hotel Name *</label>
+                  <input type="text" id="stay-name" required placeholder="e.g., Nilgiri Mist Homestay" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="stay-room-type">Room Type *</label>
+                  <input type="text" id="stay-room-type" required placeholder="e.g., Valley View Deluxe Room" class="form-input">
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="stay-dest">Destination *</label>
+                  <select id="stay-dest" required class="form-select"></select>
+                </div>
+                <div class="form-group">
+                  <label for="stay-category">Stay Category *</label>
+                  <select id="stay-category" class="form-select">
+                    <option value="hill">Hill Retreat</option>
+                    <option value="heritage">Heritage Stay</option>
+                    <option value="beach">Beachfront</option>
+                    <option value="houseboat">Houseboat</option>
+                    <option value="boutique">Boutique Villa / Homestay</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="stay-price">Price Per Night (₹) *</label>
+                  <input type="number" id="stay-price" required min="200" step="100" value="2800" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="stay-amenities">Amenities (comma-separated)</label>
+                  <input type="text" id="stay-amenities" placeholder="Breakfast, Free Wi-Fi, AC, Parking" class="form-input">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="stay-image-url">Photo URL (optional — uses destination photo if blank)</label>
+                <input type="url" id="stay-image-url" placeholder="https://..." class="form-input">
+              </div>
+
+              <div class="partner-check-row">
+                <label class="partner-inline-check">
+                  <input type="checkbox" id="stay-free-cancel" checked>
+                  <span>Free cancellation before check-in</span>
+                </label>
+                <label class="partner-inline-check">
+                  <input type="checkbox" id="stay-is-active" checked>
+                  <span>Show live on Traveler site</span>
+                </label>
+              </div>
+
+              <div class="profile-form-actions">
+                <button type="submit" class="btn-primary profile-save-btn" id="stay-save-btn">Publish Room Listing</button>
+                <button type="button" class="btn-contact" id="stay-cancel-edit-btn" style="display: none;">Cancel Edit</button>
+              </div>
+            </form>
+          </div>
+
+          <h3 class="partner-subhead">Your Listed Hotels &amp; Rooms</h3>
+          <div class="partner-items-grid" id="partner-stays-list"></div>
+        </div>
+
+        <!-- Tab 3: My Transports -->
+        <div id="agent-tab-transports" class="dash-tab-panel" style="display: none;">
+          <div class="planner-form-card" style="margin-bottom: 20px;">
+            <div class="view-header">
+              <h2 id="trn-form-heading">Add a Transport Service</h2>
+              <p>Register your cabs, tempo travellers, trains, or buses. They appear live on the Traveler site under <strong>Transports</strong>.</p>
+            </div>
+
+            <form id="partner-transport-form" class="modal-form">
+              <input type="hidden" id="trn-edit-id" value="">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="trn-type">Transport Type *</label>
+                  <select id="trn-type" class="form-select">
+                    <option value="cab">Private Cab / Tempo Traveller</option>
+                    <option value="bus">Bus / Coach</option>
+                    <option value="train">Train / Rail Assist</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="trn-title">Vehicle / Route Title *</label>
+                  <input type="text" id="trn-title" required placeholder="e.g., Innova Crysta AC (Ooty &amp; Mysore)" class="form-input">
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="trn-capacity">Capacity / Class *</label>
+                  <input type="text" id="trn-capacity" required placeholder="e.g., 6 Seats • 4 Bags" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="trn-price">Base Rate (₹) *</label>
+                  <input type="number" id="trn-price" required min="100" step="50" value="3200" class="form-input">
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="trn-unit">Price Unit</label>
+                  <input type="text" id="trn-unit" placeholder="per day / per seat (est.)" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label for="trn-tags">Highlights / Tags (comma-separated)</label>
+                  <input type="text" id="trn-tags" placeholder="AC, Hill Permit, Airport Pickup" class="form-input">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="trn-rate-note">Rate Note / Coverage</label>
+                <input type="text" id="trn-rate-note" placeholder="e.g., Includes 200 km/day • ₹16/km extra" class="form-input">
+              </div>
+
+              <div class="partner-check-row">
+                <label class="partner-inline-check">
+                  <input type="checkbox" id="trn-is-active" checked>
+                  <span>Show live on Traveler site</span>
+                </label>
+              </div>
+
+              <div class="profile-form-actions">
+                <button type="submit" class="btn-primary profile-save-btn" id="trn-save-btn">Publish Transport</button>
+                <button type="button" class="btn-contact" id="trn-cancel-edit-btn" style="display: none;">Cancel Edit</button>
+              </div>
+            </form>
+          </div>
+
+          <h3 class="partner-subhead">Your Listed Transports</h3>
+          <div class="partner-items-grid" id="partner-transports-list"></div>
+        </div>
+
+        <!-- Tab 4: Profile & Services -->
         <div id="agent-tab-profile" class="dash-tab-panel" style="display: none;">
           <div class="planner-form-card">
             <div class="view-header">
-              <h2>Guide Profile &amp; Pricing</h2>
-              <p>Updates save directly to the database and appear immediately on the Traveler site.</p>
+              <h2>Partner Profile &amp; Active Services</h2>
+              <p>Updates save directly to Supabase and appear immediately on the Traveler site.</p>
             </div>
 
             <form id="agent-profile-form" class="modal-form">
+              <div class="form-group">
+                <label>Active Partner Services</label>
+                <div class="partner-type-picker" id="prof-partner-types">
+                  <label class="partner-type-chip">
+                    <input type="checkbox" value="guide">
+                    <span>Local Guide</span>
+                  </label>
+                  <label class="partner-type-chip">
+                    <input type="checkbox" value="stay">
+                    <span>Hotels &amp; Rooms</span>
+                  </label>
+                  <label class="partner-type-chip">
+                    <input type="checkbox" value="transport">
+                    <span>Transports</span>
+                  </label>
+                </div>
+              </div>
               <div class="form-grid-2">
                 <div class="form-group">
                   <label for="prof-name">Guide Name *</label>
@@ -417,6 +605,7 @@
   <div class="toast" id="toast-notification" role="status" aria-live="polite"></div>
 
   <script src="./static_data.js"></script>
+  <script src="./custom_select.js"></script>
   <script src="./agent.js"></script>
 </body>
 </html>

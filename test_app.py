@@ -124,7 +124,7 @@ def run_tests():
 
     agent_html = client.get("/agent")
     assert agent_html.status_code == 200
-    assert "Agent Portal" in agent_html.text
+    assert "Partner Hub" in agent_html.text
 
     reg_res = client.post("/api/agent/register", json={
         "name": "Test Guide",
@@ -319,14 +319,76 @@ def run_tests():
     assert u_del.json()["status"] == "deleted"
     print(f"✓ [11/12] My Account, Wallet, Devices, Room/Transport, Supabase Config & Delete Passed")
 
-    # 12. Test Agent Self-Delete Account
+    # 12. Test Unified Partner Hub: Hotels/Rooms, Transports & Routed Bookings
+    p_types_res = client.put("/api/agent/profile", headers={"X-Agent-Token": token}, json={
+        "partner_types": ["guide", "stay", "transport"]
+    })
+    assert p_types_res.status_code == 200
+    assert set(p_types_res.json()["agent"]["partner_types"]) == {"guide", "stay", "transport"}
+
+    stay_add = client.post("/api/partner/stays", headers={"X-Agent-Token": token}, json={
+        "dest_id": "ooty_coonoor",
+        "name": "Mist Crest Partner Homestay",
+        "room_type": "Valley Balcony Room",
+        "category": "hill",
+        "price": 3100,
+        "amenities": ["Breakfast", "Wi-Fi", "Bonfire"],
+        "free_cancel": True,
+        "is_active": True
+    })
+    assert stay_add.status_code == 200
+    p_stay_id = stay_add.json()["stay"]["id"]
+    pub_stays = client.get("/api/stays")
+    assert pub_stays.status_code == 200 and any(s["id"] == p_stay_id for s in pub_stays.json())
+
+    trn_add = client.post("/api/partner/transports", headers={"X-Agent-Token": token}, json={
+        "type": "cab",
+        "title": "Partner Innova AC (Ooty & Mysore)",
+        "capacity": "6 Seats • 4 Bags",
+        "base_price": 3500,
+        "unit_label": "per day",
+        "rate_note": "Includes 200 km/day",
+        "tags": ["AC", "Hill Permit"],
+        "is_active": True
+    })
+    assert trn_add.status_code == 200
+    p_trn_id = trn_add.json()["transport"]["id"]
+    pub_trns = client.get("/api/transports")
+    assert pub_trns.status_code == 200 and any(t["id"] == p_trn_id for t in pub_trns.json())
+
+    # Traveler books the partner's room -> appears in partner's bookings dashboard
+    p_bk = client.post("/api/booking", json={
+        "booking_type": "room",
+        "item_id": p_stay_id,
+        "item_title": "Mist Crest Partner Homestay — Valley Balcony Room",
+        "destination_name": "Ooty & Coonoor, Tamil Nadu",
+        "check_in": "2027-04-01",
+        "check_out": "2027-04-03",
+        "quantity": 1,
+        "guests": 2,
+        "total_estimate": 6200,
+        "customer_name": "Arjun Kumar",
+        "customer_phone": "+919800112233",
+        "partner_id": new_agent_id
+    })
+    assert p_bk.status_code == 200
+    p_bk_id = p_bk.json()["booking_id"]
+    p_bk_list = client.get("/api/partner/bookings", headers={"X-Agent-Token": token})
+    assert p_bk_list.status_code == 200 and any(b["id"] == p_bk_id for b in p_bk_list.json())
+    p_bk_upd = client.patch(f"/api/partner/bookings/{p_bk_id}", headers={"X-Agent-Token": token}, json={"status": "Confirmed"})
+    assert p_bk_upd.status_code == 200 and p_bk_upd.json()["booking"]["status"] == "Confirmed"
+    print(f"✓ [12/13] Unified Partner Hub Passed: stays ({p_stay_id}), transports ({p_trn_id}), routed booking ({p_bk_id} -> Confirmed)")
+
+    # 13. Test Agent Self-Delete Account (cascades stays & transports)
     del_res = client.delete("/api/agent/profile", headers={"X-Agent-Token": token})
     assert del_res.status_code == 200
     assert del_res.json()["deleted_agent_id"] == new_agent_id
-    print(f"✓ [12/12] Agent Account Deletion Passed: {new_agent_id} & its test enquiries removed")
+    assert not any(s["id"] == p_stay_id for s in client.get("/api/stays").json())
+    assert not any(t["id"] == p_trn_id for t in client.get("/api/transports").json())
+    print(f"✓ [13/13] Partner Account Deletion Passed: {new_agent_id}, stays, transports & enquiries removed")
 
     print("\n" + "=" * 60)
-    print("🎉 ALL 12 SYSTEM TESTS PASSED CLEANLY! USER + ACCOUNT + AGENT PORTALS READY!")
+    print("🎉 ALL 13 SYSTEM TESTS PASSED CLEANLY! TRAVELER + UNIFIED PARTNER HUB READY!")
     print("=" * 60)
 
 if __name__ == "__main__":

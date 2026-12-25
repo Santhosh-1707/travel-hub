@@ -26,6 +26,8 @@ _ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 
 DEFAULT_DEMO_AGENT_PASSCODE = "agent123"
 ALLOWED_LEAD_STATUSES = {"New Lead", "Contacted", "Quoted", "Booked", "Archived"}
+ALLOWED_PARTNER_TYPES = {"guide", "stay", "transport"}
+ALLOWED_BOOKING_STATUSES = {"Requested", "Confirmed", "Completed", "Cancelled"}
 
 _ENQUIRIES_SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS enquiries (
@@ -109,7 +111,49 @@ CREATE TABLE IF NOT EXISTS service_bookings (
     notes TEXT DEFAULT '',
     status TEXT DEFAULT 'Requested',
     whatsapp_url TEXT DEFAULT '',
+    partner_id TEXT DEFAULT '',
     created_at TEXT NOT NULL
+)
+"""
+
+_PARTNER_STAYS_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS partner_stays (
+    id TEXT PRIMARY KEY,
+    partner_id TEXT NOT NULL,
+    dest_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    city TEXT NOT NULL,
+    state TEXT NOT NULL,
+    category TEXT DEFAULT 'boutique',
+    room_type TEXT NOT NULL,
+    price INTEGER NOT NULL,
+    rating REAL DEFAULT 4.8,
+    reviews INTEGER DEFAULT 0,
+    amenities TEXT DEFAULT '[]',
+    image_url TEXT DEFAULT '',
+    free_cancel INTEGER DEFAULT 1,
+    is_active INTEGER DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+)
+"""
+
+_PARTNER_TRANSPORTS_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS partner_transports (
+    id TEXT PRIMARY KEY,
+    partner_id TEXT NOT NULL,
+    type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    capacity TEXT DEFAULT '',
+    base_price INTEGER NOT NULL,
+    unit_label TEXT DEFAULT 'per day',
+    rate_note TEXT DEFAULT '',
+    tags TEXT DEFAULT '[]',
+    rating REAL DEFAULT 4.8,
+    is_active INTEGER DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
 )
 """
 
@@ -132,6 +176,7 @@ CREATE TABLE IF NOT EXISTS agents (
     price_unit TEXT DEFAULT 'per day (Full Guide Service)',
     bio TEXT DEFAULT '',
     experience_years INTEGER DEFAULT 1,
+    partner_types TEXT DEFAULT 'guide',
     password_hash TEXT DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -289,6 +334,28 @@ def _ensure_users_columns(cursor, is_pg: bool) -> None:
             cursor.execute("ALTER TABLE users ADD COLUMN auth_user_id TEXT DEFAULT ''")
 
 
+def _ensure_agents_columns(cursor, is_pg: bool) -> None:
+    """Safely add partner_types column to pre-existing agents tables."""
+    if is_pg:
+        cursor.execute("ALTER TABLE agents ADD COLUMN IF NOT EXISTS partner_types TEXT DEFAULT 'guide'")
+    else:
+        cursor.execute("PRAGMA table_info(agents)")
+        existing = {row[1] for row in cursor.fetchall()}
+        if "partner_types" not in existing:
+            cursor.execute("ALTER TABLE agents ADD COLUMN partner_types TEXT DEFAULT 'guide'")
+
+
+def _ensure_service_bookings_columns(cursor, is_pg: bool) -> None:
+    """Safely add partner_id column to pre-existing service_bookings tables."""
+    if is_pg:
+        cursor.execute("ALTER TABLE service_bookings ADD COLUMN IF NOT EXISTS partner_id TEXT DEFAULT ''")
+    else:
+        cursor.execute("PRAGMA table_info(service_bookings)")
+        existing = {row[1] for row in cursor.fetchall()}
+        if "partner_id" not in existing:
+            cursor.execute("ALTER TABLE service_bookings ADD COLUMN partner_id TEXT DEFAULT ''")
+
+
 def _seed_default_agents(cursor, is_pg: bool) -> None:
     """Populate initial verified agents if not already stored."""
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
@@ -355,7 +422,11 @@ def init_db() -> None:
         cursor.execute(_USER_WALLET_SCHEMA_SQL)
         cursor.execute(_USER_SESSIONS_SCHEMA_SQL)
         cursor.execute(_SERVICE_BOOKINGS_SCHEMA_SQL)
+        _ensure_service_bookings_columns(cursor, is_pg)
         cursor.execute(_AGENTS_SCHEMA_SQL)
+        _ensure_agents_columns(cursor, is_pg)
+        cursor.execute(_PARTNER_STAYS_SCHEMA_SQL)
+        cursor.execute(_PARTNER_TRANSPORTS_SCHEMA_SQL)
         _seed_default_agents(cursor, is_pg)
         conn.commit()
         _initialized_targets.add(target_key)
@@ -587,6 +658,8 @@ def update_user_profile(user_id: str, updates: Dict[str, Any]) -> Optional[Dict[
         ("home_city", (updates.get("home_city") if updates.get("home_city") is not None else current.get("home_city", "")).strip()),
         ("updated_at", now_str),
     ]
+    if updates.get("partner_types") is not None:
+        fields.append(("partner_types", ",".join(_normalize_partner_types(updates["partner_types"]))))
     if updates.get("new_password"):
         fields.append(("password_hash", hash_password(updates["new_password"])))
 
@@ -909,6 +982,7 @@ def save_service_booking(record: Dict[str, Any]) -> Dict[str, Any]:
         record.get("notes", ""),
         record.get("status", "Requested"),
         record.get("whatsapp_url", ""),
+        record.get("partner_id", ""),
         created_at,
     )
     conn = get_connection()
@@ -920,8 +994,8 @@ def save_service_booking(record: Dict[str, Any]) -> Dict[str, Any]:
                 id, user_id, booking_type, item_id, item_title, provider_name,
                 destination_name, from_location, check_in, check_out, quantity,
                 guests, total_estimate, customer_name, customer_phone, notes,
-                status, whatsapp_url, created_at
-            ) VALUES ({', '.join([ph] * 19)})
+                status, whatsapp_url, partner_id, created_at
+            ) VALUES ({', '.join([ph] * 20)})
             """,
             values,
         )
@@ -966,11 +1040,25 @@ def _parse_json_list(raw_val: Any, fallback: List[str]) -> List[str]:
     return fallback
 
 
+def _normalize_partner_types(raw_val: Any) -> List[str]:
+    if isinstance(raw_val, list):
+        items = [str(x).strip().lower() for x in raw_val if str(x).strip().lower() in ALLOWED_PARTNER_TYPES]
+    elif isinstance(raw_val, str):
+        items = [x.strip().lower() for x in raw_val.split(",") if x.strip().lower() in ALLOWED_PARTNER_TYPES]
+    else:
+        items = []
+    # Deduplicate preserving order
+    seen = set()
+    cleaned = [x for x in items if not (x in seen or seen.add(x))]
+    return cleaned or ["guide"]
+
+
 def _sanitize_agent_row(row: Any) -> Dict[str, Any]:
     data = dict(row)
     has_custom_password = bool(data.pop("password_hash", ""))
     data["languages"] = _parse_json_list(data.get("languages"), ["English", "Hindi"])
     data["specialties"] = _parse_json_list(data.get("specialties"), ["Local Guided Tours"])
+    data["partner_types"] = _normalize_partner_types(data.get("partner_types"))
     data["has_custom_password"] = has_custom_password
     return data
 
@@ -1056,6 +1144,7 @@ def create_agent_record(payload: Dict[str, Any], password: str) -> Dict[str, Any
     pw_hash = hash_password(password)
     languages = payload.get("languages") or ["English", "Hindi"]
     specialties = payload.get("specialties") or ["Local Guided Tours", "Custom Itineraries"]
+    partner_types_str = ",".join(_normalize_partner_types(payload.get("partner_types")))
     bio = (payload.get("bio") or "").strip() or (
         f"Verified local travel specialist in {dest.name}, {dest.state}."
     )
@@ -1069,9 +1158,9 @@ def create_agent_record(payload: Dict[str, Any], password: str) -> Dict[str, Any
             INSERT INTO agents (
                 id, name, agency_name, destination_id, destination_name, state,
                 phone, whatsapp, rating, review_count, badge, languages, specialties,
-                price_starts_from, price_unit, bio, experience_years, password_hash,
-                created_at, updated_at
-            ) VALUES ({', '.join([ph] * 20)})
+                price_starts_from, price_unit, bio, experience_years, partner_types,
+                password_hash, created_at, updated_at
+            ) VALUES ({', '.join([ph] * 21)})
             """,
             (
                 agent_id,
@@ -1091,6 +1180,7 @@ def create_agent_record(payload: Dict[str, Any], password: str) -> Dict[str, Any
                 payload.get("price_unit") or "per day (Full Guide Service)",
                 bio,
                 int(payload.get("experience_years") or 1),
+                partner_types_str,
                 pw_hash,
                 now_str,
                 now_str,
@@ -1144,6 +1234,8 @@ def update_agent_profile(agent_id: str, updates: Dict[str, Any]) -> Optional[Dic
         ("bio", (updates.get("bio") if updates.get("bio") is not None else current["bio"]).strip()),
         ("updated_at", now_str),
     ]
+    if updates.get("partner_types") is not None:
+        fields.append(("partner_types", ",".join(_normalize_partner_types(updates["partner_types"]))))
     if updates.get("new_password"):
         fields.append(("password_hash", hash_password(updates["new_password"])))
 
@@ -1163,17 +1255,329 @@ def update_agent_profile(agent_id: str, updates: Dict[str, Any]) -> Optional[Dic
 
 
 def delete_agent_record(agent_id: str) -> bool:
-    """Delete an agent account and any enquiries assigned to it."""
+    """Delete an agent account, its stays/transports, and any enquiries assigned to it."""
     _ensure_initialized()
     ph = _ph()
     conn = get_connection()
     try:
         cursor = conn.cursor()
+        cursor.execute(f"DELETE FROM partner_stays WHERE partner_id = {ph}", (agent_id,))
+        cursor.execute(f"DELETE FROM partner_transports WHERE partner_id = {ph}", (agent_id,))
         cursor.execute(f"DELETE FROM enquiries WHERE agent_id = {ph}", (agent_id,))
         cursor.execute(f"DELETE FROM agents WHERE id = {ph}", (agent_id,))
         deleted = cursor.rowcount > 0
         conn.commit()
         return deleted
+    finally:
+        conn.close()
+
+
+# ---------- Partner Hotels / Stays & Transports ----------
+
+def _sanitize_stay_row(row: Any) -> Dict[str, Any]:
+    data = dict(row)
+    data["amenities"] = _parse_json_list(data.get("amenities"), ["Free Wi-Fi"])
+    data["free_cancel"] = bool(data.get("free_cancel"))
+    data["is_active"] = bool(data.get("is_active", 1))
+    data["price"] = int(data.get("price") or 0)
+    data["rating"] = float(data.get("rating") or 4.8)
+    data["reviews"] = int(data.get("reviews") or 0)
+    return data
+
+
+def _sanitize_transport_row(row: Any) -> Dict[str, Any]:
+    data = dict(row)
+    data["tags"] = _parse_json_list(data.get("tags"), ["AC"])
+    data["is_active"] = bool(data.get("is_active", 1))
+    data["base_price"] = int(data.get("base_price") or 0)
+    data["rating"] = float(data.get("rating") or 4.8)
+    return data
+
+
+def get_partner_stays(partner_id: Optional[str] = None, active_only: bool = False) -> List[Dict[str, Any]]:
+    _ensure_initialized()
+    ph = _ph()
+    clauses = []
+    params: List[Any] = []
+    if partner_id:
+        clauses.append(f"partner_id = {ph}")
+        params.append(partner_id)
+    if active_only:
+        clauses.append("is_active = 1")
+    where_sql = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"SELECT * FROM partner_stays{where_sql} ORDER BY created_at DESC", tuple(params))
+        return [_sanitize_stay_row(r) for r in cursor.fetchall()]
+    finally:
+        conn.close()
+
+
+def create_partner_stay(partner_id: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+    _ensure_initialized()
+    dest = next((d for d in DESTINATIONS if d.id == payload.get("dest_id")), None)
+    city = (payload.get("city") or (dest.name if dest else "")).strip() or "India"
+    state = (payload.get("state") or (dest.state if dest else "")).strip() or "India"
+    image_url = (payload.get("image_url") or (dest.image_url if dest else "")).strip()
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    stay_id = f"stay_p_{uuid.uuid4().hex[:6]}"
+    amenities = [str(a).strip() for a in (payload.get("amenities") or []) if str(a).strip()] or ["Free Wi-Fi"]
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"""
+            INSERT INTO partner_stays (
+                id, partner_id, dest_id, name, city, state, category, room_type,
+                price, rating, reviews, amenities, image_url, free_cancel,
+                is_active, created_at, updated_at
+            ) VALUES ({', '.join([ph] * 17)})
+            """,
+            (
+                stay_id,
+                partner_id,
+                payload.get("dest_id") or "ooty_coonoor",
+                payload["name"].strip(),
+                city,
+                state,
+                (payload.get("category") or "boutique").strip().lower(),
+                payload["room_type"].strip(),
+                int(payload["price"]),
+                4.9,
+                1,
+                json.dumps(amenities),
+                image_url,
+                1 if payload.get("free_cancel", True) else 0,
+                1 if payload.get("is_active", True) else 0,
+                now_str,
+                now_str,
+            ),
+        )
+        conn.commit()
+        cursor.execute(f"SELECT * FROM partner_stays WHERE id = {ph}", (stay_id,))
+        return _sanitize_stay_row(cursor.fetchone())
+    finally:
+        conn.close()
+
+
+def update_partner_stay(stay_id: str, partner_id: str, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"SELECT * FROM partner_stays WHERE id = {ph} AND partner_id = {ph}", (stay_id, partner_id))
+        if not cursor.fetchone():
+            return None
+        dest = next((d for d in DESTINATIONS if d.id == payload.get("dest_id")), None)
+        city = (payload.get("city") or (dest.name if dest else "")).strip() or "India"
+        state = (payload.get("state") or (dest.state if dest else "")).strip() or "India"
+        image_url = (payload.get("image_url") or (dest.image_url if dest else "")).strip()
+        amenities = [str(a).strip() for a in (payload.get("amenities") or []) if str(a).strip()] or ["Free Wi-Fi"]
+        now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        cursor.execute(
+            f"""
+            UPDATE partner_stays
+            SET dest_id = {ph}, name = {ph}, city = {ph}, state = {ph}, category = {ph},
+                room_type = {ph}, price = {ph}, amenities = {ph}, image_url = {ph},
+                free_cancel = {ph}, is_active = {ph}, updated_at = {ph}
+            WHERE id = {ph} AND partner_id = {ph}
+            """,
+            (
+                payload.get("dest_id") or "ooty_coonoor",
+                payload["name"].strip(),
+                city,
+                state,
+                (payload.get("category") or "boutique").strip().lower(),
+                payload["room_type"].strip(),
+                int(payload["price"]),
+                json.dumps(amenities),
+                image_url,
+                1 if payload.get("free_cancel", True) else 0,
+                1 if payload.get("is_active", True) else 0,
+                now_str,
+                stay_id,
+                partner_id,
+            ),
+        )
+        conn.commit()
+        cursor.execute(f"SELECT * FROM partner_stays WHERE id = {ph}", (stay_id,))
+        return _sanitize_stay_row(cursor.fetchone())
+    finally:
+        conn.close()
+
+
+def delete_partner_stay(stay_id: str, partner_id: str) -> bool:
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"DELETE FROM partner_stays WHERE id = {ph} AND partner_id = {ph}", (stay_id, partner_id))
+        deleted = cursor.rowcount > 0
+        conn.commit()
+        return deleted
+    finally:
+        conn.close()
+
+
+def get_partner_transports(partner_id: Optional[str] = None, active_only: bool = False) -> List[Dict[str, Any]]:
+    _ensure_initialized()
+    ph = _ph()
+    clauses = []
+    params: List[Any] = []
+    if partner_id:
+        clauses.append(f"partner_id = {ph}")
+        params.append(partner_id)
+    if active_only:
+        clauses.append("is_active = 1")
+    where_sql = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"SELECT * FROM partner_transports{where_sql} ORDER BY created_at DESC", tuple(params))
+        return [_sanitize_transport_row(r) for r in cursor.fetchall()]
+    finally:
+        conn.close()
+
+
+def create_partner_transport(partner_id: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+    _ensure_initialized()
+    t_type = (payload.get("type") or "cab").strip().lower()
+    if t_type not in ("cab", "train", "bus"):
+        raise ValueError("Transport type must be 'cab', 'train', or 'bus'.")
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    trn_id = f"trn_p_{uuid.uuid4().hex[:6]}"
+    unit_default = "per day" if t_type == "cab" else "per seat (est.)"
+    tags = [str(t).strip() for t in (payload.get("tags") or []) if str(t).strip()] or ["AC"]
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"""
+            INSERT INTO partner_transports (
+                id, partner_id, type, title, provider, capacity, base_price,
+                unit_label, rate_note, tags, rating, is_active, created_at, updated_at
+            ) VALUES ({', '.join([ph] * 14)})
+            """,
+            (
+                trn_id,
+                partner_id,
+                t_type,
+                payload["title"].strip(),
+                (payload.get("provider") or "Travel Hub Verified Partner").strip(),
+                (payload.get("capacity") or ("4 Seats • 2 Bags" if t_type == "cab" else "Per Seat")).strip(),
+                int(payload["base_price"]),
+                (payload.get("unit_label") or unit_default).strip(),
+                (payload.get("rate_note") or "Direct booking with zero commission").strip(),
+                json.dumps(tags),
+                4.9,
+                1 if payload.get("is_active", True) else 0,
+                now_str,
+                now_str,
+            ),
+        )
+        conn.commit()
+        cursor.execute(f"SELECT * FROM partner_transports WHERE id = {ph}", (trn_id,))
+        return _sanitize_transport_row(cursor.fetchone())
+    finally:
+        conn.close()
+
+
+def update_partner_transport(transport_id: str, partner_id: str, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    _ensure_initialized()
+    t_type = (payload.get("type") or "cab").strip().lower()
+    if t_type not in ("cab", "train", "bus"):
+        raise ValueError("Transport type must be 'cab', 'train', or 'bus'.")
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"SELECT * FROM partner_transports WHERE id = {ph} AND partner_id = {ph}", (transport_id, partner_id))
+        if not cursor.fetchone():
+            return None
+        unit_default = "per day" if t_type == "cab" else "per seat (est.)"
+        tags = [str(t).strip() for t in (payload.get("tags") or []) if str(t).strip()] or ["AC"]
+        now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+        cursor.execute(
+            f"""
+            UPDATE partner_transports
+            SET type = {ph}, title = {ph}, provider = {ph}, capacity = {ph}, base_price = {ph},
+                unit_label = {ph}, rate_note = {ph}, tags = {ph}, is_active = {ph}, updated_at = {ph}
+            WHERE id = {ph} AND partner_id = {ph}
+            """,
+            (
+                t_type,
+                payload["title"].strip(),
+                (payload.get("provider") or "Travel Hub Verified Partner").strip(),
+                (payload.get("capacity") or "4 Seats • 2 Bags").strip(),
+                int(payload["base_price"]),
+                (payload.get("unit_label") or unit_default).strip(),
+                (payload.get("rate_note") or "").strip(),
+                json.dumps(tags),
+                1 if payload.get("is_active", True) else 0,
+                now_str,
+                transport_id,
+                partner_id,
+            ),
+        )
+        conn.commit()
+        cursor.execute(f"SELECT * FROM partner_transports WHERE id = {ph}", (transport_id,))
+        return _sanitize_transport_row(cursor.fetchone())
+    finally:
+        conn.close()
+
+
+def delete_partner_transport(transport_id: str, partner_id: str) -> bool:
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"DELETE FROM partner_transports WHERE id = {ph} AND partner_id = {ph}", (transport_id, partner_id))
+        deleted = cursor.rowcount > 0
+        conn.commit()
+        return deleted
+    finally:
+        conn.close()
+
+
+def get_service_bookings_for_partner(partner_id: str) -> List[Dict[str, Any]]:
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"SELECT * FROM service_bookings WHERE partner_id = {ph} ORDER BY created_at DESC",
+            (partner_id,),
+        )
+        return [dict(r) for r in cursor.fetchall()]
+    finally:
+        conn.close()
+
+
+def update_service_booking_status(booking_id: str, partner_id: str, status: str) -> Optional[Dict[str, Any]]:
+    if status not in ALLOWED_BOOKING_STATUSES:
+        raise ValueError(f"Invalid status. Must be one of: {', '.join(sorted(ALLOWED_BOOKING_STATUSES))}")
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"UPDATE service_bookings SET status = {ph} WHERE id = {ph} AND partner_id = {ph}",
+            (status, booking_id, partner_id),
+        )
+        if cursor.rowcount == 0:
+            return None
+        conn.commit()
+        cursor.execute(f"SELECT * FROM service_bookings WHERE id = {ph}", (booking_id,))
+        row = cursor.fetchone()
+        return dict(row) if row else None
     finally:
         conn.close()
 

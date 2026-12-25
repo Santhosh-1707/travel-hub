@@ -36,6 +36,41 @@
   let staySort = "recommended";
   let trnFilter = "all";
   let activeBookingCtx = null;
+  let livePartnerStays = [];
+  let livePartnerTransports = [];
+
+  function getMergedStays() {
+    return [...livePartnerStays, ...STAYS_CATALOG];
+  }
+
+  function getMergedTransports() {
+    return [...livePartnerTransports, ...TRANSPORT_CATALOG];
+  }
+
+  async function loadLivePartnerListings() {
+    try {
+      const [sRes, tRes] = await Promise.all([
+        fetch(`${API_BASE}/api/stays`),
+        fetch(`${API_BASE}/api/transports`),
+      ]);
+      if (sRes.ok) {
+        const rows = await sRes.json();
+        if (Array.isArray(rows)) {
+          livePartnerStays = rows.map(r => ({ ...r, is_partner: true }));
+        }
+      }
+      if (tRes.ok) {
+        const rows = await tRes.json();
+        if (Array.isArray(rows)) {
+          livePartnerTransports = rows.map(r => ({ ...r, is_partner: true }));
+        }
+      }
+      renderStays();
+      renderTransport();
+    } catch (e) {
+      // Static mirror fallback keeps built-in catalog visible
+    }
+  }
 
   function esc(val) {
     return String(val ?? "")
@@ -85,7 +120,7 @@
     if (!listEl) return;
 
     const q = staySearch.trim().toLowerCase();
-    let items = STAYS_CATALOG.filter(s => {
+    let items = getMergedStays().filter(s => {
       if (stayCat !== "all" && s.category !== stayCat) return false;
       if (q && !`${s.name} ${s.city} ${s.state} ${s.room_type}`.toLowerCase().includes(q)) return false;
       return true;
@@ -105,8 +140,9 @@
     listEl.innerHTML = items.map(s => `
       <article class="st-stay-card">
         <div class="st-stay-img">
-          <img src="${esc(getDestImage(s.dest_id))}" alt="${esc(s.name)}" loading="lazy">
-          <span class="st-rating-badge">&#9733; ${s.rating.toFixed(2)}</span>
+          <img src="${esc(s.image_url || getDestImage(s.dest_id))}" alt="${esc(s.name)}" loading="lazy">
+          <span class="st-rating-badge">&#9733; ${Number(s.rating || 4.8).toFixed(2)}</span>
+          ${s.is_partner ? `<span class="st-partner-badge">Partner Direct</span>` : ""}
         </div>
         <div class="st-stay-body">
           <div class="st-stay-meta">${esc(s.city)}, ${esc(s.state)}</div>
@@ -128,7 +164,7 @@
 
     listEl.querySelectorAll("[data-book-stay]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const stay = STAYS_CATALOG.find(x => x.id === btn.getAttribute("data-book-stay"));
+        const stay = getMergedStays().find(x => x.id === btn.getAttribute("data-book-stay"));
         if (stay) openServiceBookingModal("room", stay);
       });
     });
@@ -147,16 +183,19 @@
   function renderTransport() {
     const grid = document.getElementById("transport-listings-grid");
     if (!grid) return;
-    const items = TRANSPORT_CATALOG.filter(t => trnFilter === "all" || t.type === trnFilter);
+    const items = getMergedTransports().filter(t => trnFilter === "all" || t.type === trnFilter);
 
     grid.innerHTML = items.map(t => `
       <article class="st-trn-card">
         <div class="st-trn-top">
           <div class="st-trn-icon-wrap" aria-hidden="true">${transportIcon(t.type)}</div>
           <div class="st-trn-title-wrap">
-            <span class="st-trn-type-pill type-${esc(t.type)}">${t.type === "cab" ? "Private Cab" : (t.type === "train" ? "Train" : "Bus")}</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="st-trn-type-pill type-${esc(t.type)}">${t.type === "cab" ? "Private Cab" : (t.type === "train" ? "Train" : "Bus")}</span>
+              ${t.is_partner ? `<span class="st-partner-pill">Partner Direct</span>` : ""}
+            </div>
             <h3>${esc(t.title)}</h3>
-            <div class="st-room-type">${esc(t.provider)} &bull; &#9733; ${t.rating.toFixed(2)}</div>
+            <div class="st-room-type">${esc(t.provider)} &bull; &#9733; ${Number(t.rating || 4.8).toFixed(2)}</div>
           </div>
         </div>
         <p class="st-trn-note">${esc(t.capacity)} &mdash; ${esc(t.rate_note)}</p>
@@ -175,7 +214,7 @@
 
     grid.querySelectorAll("[data-book-trn]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const item = TRANSPORT_CATALOG.find(x => x.id === btn.getAttribute("data-book-trn"));
+        const item = getMergedTransports().find(x => x.id === btn.getAttribute("data-book-trn"));
         if (item) openServiceBookingModal("transport", item);
       });
     });
@@ -268,7 +307,8 @@
       total_estimate: total,
       customer_name: document.getElementById("sb-name").value.trim(),
       customer_phone: document.getElementById("sb-phone").value.trim(),
-      notes: document.getElementById("sb-notes").value.trim()
+      notes: document.getElementById("sb-notes").value.trim(),
+      partner_id: item.partner_id || ""
     };
 
     const prefix = type === "room" ? "STAY" : "TRN";
@@ -350,6 +390,7 @@
   function initStaysAndTransport() {
     renderStays();
     renderTransport();
+    loadLivePartnerListings();
 
     const searchInput = document.getElementById("stays-search-input");
     if (searchInput) {

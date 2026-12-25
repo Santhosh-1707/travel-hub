@@ -22,6 +22,9 @@ from .models import (
     UserProfileUpdateRequest,
     WalletTxnRequest,
     ServiceBookingRequest,
+    PartnerStayRequest,
+    PartnerTransportRequest,
+    BookingStatusUpdateRequest,
 )
 from .data import DESTINATIONS, AGENTS
 from .ai_service import get_travel_recommendation
@@ -59,6 +62,16 @@ from .db import (
     add_user_wallet_txn,
     save_service_booking,
     get_service_bookings_for_user,
+    get_service_bookings_for_partner,
+    update_service_booking_status,
+    get_partner_stays,
+    create_partner_stay,
+    update_partner_stay,
+    delete_partner_stay,
+    get_partner_transports,
+    create_partner_transport,
+    update_partner_transport,
+    delete_partner_transport,
 )
 from .supabase_auth import (
     is_supabase_auth_configured,
@@ -551,6 +564,7 @@ def submit_service_booking(
         "notes": (req.notes or "").strip(),
         "status": "Requested",
         "whatsapp_url": wa_url,
+        "partner_id": (req.partner_id or "").strip(),
     }
     saved = save_service_booking(record)
     return {
@@ -566,6 +580,144 @@ def list_my_service_bookings(x_user_token: Optional[str] = Header(None, alias="X
     """Returns room and transport bookings created by the signed-in traveler."""
     user = _require_authenticated_user(x_user_token)
     return get_service_bookings_for_user(user["id"])
+
+
+# ================= PUBLIC PARTNER CATALOG (STAYS & TRANSPORTS) =================
+
+@app.get("/api/stays")
+def list_public_stays():
+    """Returns all active partner-registered hotels and rooms."""
+    try:
+        return get_partner_stays(active_only=True)
+    except Exception:
+        return []
+
+
+@app.get("/api/transports")
+def list_public_transports():
+    """Returns all active partner-registered cabs, trains, and buses."""
+    try:
+        return get_partner_transports(active_only=True)
+    except Exception:
+        return []
+
+
+# ================= PARTNER STAYS, TRANSPORTS & BOOKINGS API =================
+
+@app.get("/api/partner/stays")
+def list_my_partner_stays(x_agent_token: Optional[str] = Header(None, alias="X-Agent-Token")):
+    agent = _require_authenticated_agent(x_agent_token)
+    return get_partner_stays(partner_id=agent["id"])
+
+
+@app.post("/api/partner/stays")
+def add_my_partner_stay(
+    req: PartnerStayRequest,
+    x_agent_token: Optional[str] = Header(None, alias="X-Agent-Token"),
+):
+    agent = _require_authenticated_agent(x_agent_token)
+    stay = create_partner_stay(agent["id"], req.model_dump())
+    return {"status": "success", "stay": stay}
+
+
+@app.put("/api/partner/stays/{stay_id}")
+def edit_my_partner_stay(
+    stay_id: str,
+    req: PartnerStayRequest,
+    x_agent_token: Optional[str] = Header(None, alias="X-Agent-Token"),
+):
+    agent = _require_authenticated_agent(x_agent_token)
+    stay = update_partner_stay(stay_id, agent["id"], req.model_dump())
+    if not stay:
+        raise HTTPException(status_code=404, detail="Stay listing not found for your account")
+    return {"status": "success", "stay": stay}
+
+
+@app.delete("/api/partner/stays/{stay_id}")
+def remove_my_partner_stay(
+    stay_id: str,
+    x_agent_token: Optional[str] = Header(None, alias="X-Agent-Token"),
+):
+    agent = _require_authenticated_agent(x_agent_token)
+    deleted = delete_partner_stay(stay_id, agent["id"])
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Stay listing not found for your account")
+    return {"status": "success", "deleted_id": stay_id}
+
+
+@app.get("/api/partner/transports")
+def list_my_partner_transports(x_agent_token: Optional[str] = Header(None, alias="X-Agent-Token")):
+    agent = _require_authenticated_agent(x_agent_token)
+    return get_partner_transports(partner_id=agent["id"])
+
+
+@app.post("/api/partner/transports")
+def add_my_partner_transport(
+    req: PartnerTransportRequest,
+    x_agent_token: Optional[str] = Header(None, alias="X-Agent-Token"),
+):
+    agent = _require_authenticated_agent(x_agent_token)
+    payload = req.model_dump()
+    if not (payload.get("provider") or "").strip():
+        payload["provider"] = agent.get("agency_name") or agent.get("name") or "Travel Hub Partner"
+    try:
+        trn = create_partner_transport(agent["id"], payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"status": "success", "transport": trn}
+
+
+@app.put("/api/partner/transports/{transport_id}")
+def edit_my_partner_transport(
+    transport_id: str,
+    req: PartnerTransportRequest,
+    x_agent_token: Optional[str] = Header(None, alias="X-Agent-Token"),
+):
+    agent = _require_authenticated_agent(x_agent_token)
+    payload = req.model_dump()
+    if not (payload.get("provider") or "").strip():
+        payload["provider"] = agent.get("agency_name") or agent.get("name") or "Travel Hub Partner"
+    try:
+        trn = update_partner_transport(transport_id, agent["id"], payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not trn:
+        raise HTTPException(status_code=404, detail="Transport listing not found for your account")
+    return {"status": "success", "transport": trn}
+
+
+@app.delete("/api/partner/transports/{transport_id}")
+def remove_my_partner_transport(
+    transport_id: str,
+    x_agent_token: Optional[str] = Header(None, alias="X-Agent-Token"),
+):
+    agent = _require_authenticated_agent(x_agent_token)
+    deleted = delete_partner_transport(transport_id, agent["id"])
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Transport listing not found for your account")
+    return {"status": "success", "deleted_id": transport_id}
+
+
+@app.get("/api/partner/bookings")
+def list_my_partner_bookings(x_agent_token: Optional[str] = Header(None, alias="X-Agent-Token")):
+    agent = _require_authenticated_agent(x_agent_token)
+    return get_service_bookings_for_partner(agent["id"])
+
+
+@app.patch("/api/partner/bookings/{booking_id}")
+def patch_my_partner_booking(
+    booking_id: str,
+    req: BookingStatusUpdateRequest,
+    x_agent_token: Optional[str] = Header(None, alias="X-Agent-Token"),
+):
+    agent = _require_authenticated_agent(x_agent_token)
+    try:
+        updated = update_service_booking_status(booking_id, agent["id"], req.status)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not updated:
+        raise HTTPException(status_code=404, detail="Booking not found for your account")
+    return {"status": "success", "booking": updated}
 
 
 # ================= AGENT PORTAL API =================
@@ -597,6 +749,9 @@ def get_agent_dashboard(x_agent_token: Optional[str] = Header(None, alias="X-Age
     """Returns the signed-in agent profile and live lead pipeline stats."""
     agent = _require_authenticated_agent(x_agent_token)
     enquiries = get_enquiries_for_agent(agent["id"])
+    stays = get_partner_stays(partner_id=agent["id"])
+    transports = get_partner_transports(partner_id=agent["id"])
+    svc_bookings = get_service_bookings_for_partner(agent["id"])
     status_counts = {}
     for e in enquiries:
         st = e.get("status") or "New Lead"
@@ -609,6 +764,9 @@ def get_agent_dashboard(x_agent_token: Optional[str] = Header(None, alias="X-Age
             "new_leads": status_counts.get("New Lead", 0),
             "in_progress": status_counts.get("Contacted", 0) + status_counts.get("Quoted", 0),
             "booked_leads": status_counts.get("Booked", 0),
+            "stays_count": len(stays),
+            "transports_count": len(transports),
+            "service_bookings_count": len(svc_bookings),
         },
     }
 

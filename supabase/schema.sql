@@ -32,7 +32,45 @@ CREATE TABLE IF NOT EXISTS public.agents (
     price_unit TEXT DEFAULT 'per day (Full Guide Service)',
     bio TEXT DEFAULT '',
     experience_years INTEGER DEFAULT 1,
+    partner_types TEXT DEFAULT 'guide',
     password_hash TEXT DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public.partner_stays (
+    id TEXT PRIMARY KEY,
+    partner_id TEXT NOT NULL,
+    dest_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    city TEXT NOT NULL,
+    state TEXT NOT NULL,
+    category TEXT DEFAULT 'boutique',
+    room_type TEXT NOT NULL,
+    price INTEGER NOT NULL,
+    rating REAL DEFAULT 4.8,
+    reviews INTEGER DEFAULT 0,
+    amenities TEXT DEFAULT '[]',
+    image_url TEXT DEFAULT '',
+    free_cancel INTEGER DEFAULT 1,
+    is_active INTEGER DEFAULT 1,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public.partner_transports (
+    id TEXT PRIMARY KEY,
+    partner_id TEXT NOT NULL,
+    type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    capacity TEXT DEFAULT '',
+    base_price INTEGER NOT NULL,
+    unit_label TEXT DEFAULT 'per day',
+    rate_note TEXT DEFAULT '',
+    tags TEXT DEFAULT '[]',
+    rating REAL DEFAULT 4.8,
+    is_active INTEGER DEFAULT 1,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
@@ -98,6 +136,7 @@ CREATE TABLE IF NOT EXISTS public.service_bookings (
     notes TEXT DEFAULT '',
     status TEXT DEFAULT 'Requested',
     whatsapp_url TEXT DEFAULT '',
+    partner_id TEXT DEFAULT '',
     created_at TEXT NOT NULL
 );
 
@@ -106,6 +145,8 @@ CREATE TABLE IF NOT EXISTS public.service_bookings (
 -- while direct public anon access via PostgREST is restricted by default.
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.agents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.partner_stays ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.partner_transports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.enquiries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_wallet_txns ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_sessions ENABLE ROW LEVEL SECURITY;

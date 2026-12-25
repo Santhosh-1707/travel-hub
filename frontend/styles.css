@@ -8630,3 +8630,221 @@ body:not(:has(#tab-explore.active)) .compare-bar {
     padding: 10px 12px !important;
   }
 }
+
+/* =====================================================================
+   v9.8 UNIFIED PARTNER HUB (GUIDES, HOTELS/ROOMS & TRANSPORTS)
+   ===================================================================== */
+
+.partner-type-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.partner-type-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid #CFC6B0;
+  background: #FAF8F2;
+  color: #0E3B2E;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  user-select: none;
+}
+
+.partner-type-chip input {
+  accent-color: #0E3B2E;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+
+.partner-type-chip:has(input:checked) {
+  background: #0E3B2E;
+  border-color: #0E3B2E;
+  color: #FAF8F2;
+}
+
+.partner-type-chip:has(input:checked) input {
+  accent-color: #C59B27;
+}
+
+.agent-dash-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.partner-subhead {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 19px;
+  color: #0E3B2E;
+  margin: 4px 0 12px;
+}
+
+.partner-check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 4px 0;
+}
+
+.partner-inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #2E423B;
+  cursor: pointer;
+}
+
+.partner-inline-check input {
+  accent-color: #0E3B2E;
+  width: 15px;
+  height: 15px;
+}
+
+.partner-items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
+}
+
+.partner-item-card {
+  background: #FFFFFF;
+  border: 1px solid #DDD6C4;
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 4px 16px rgba(14, 59, 46, 0.05);
+}
+
+.partner-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.partner-item-price {
+  color: #0E3B2E;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.partner-item-card h4 {
+  font-family: 'Playfair Display', Georgia, serif;
+  color: #0E3B2E;
+  font-size: 17px;
+  margin: 2px 0 0;
+}
+
+.partner-item-sub {
+  font-size: 12.5px;
+  color: #5C7069;
+  margin: 0;
+}
+
+.partner-item-note {
+  font-size: 12px;
+  color: #465D55;
+  margin: 0;
+}
+
+.partner-item-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.partner-item-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid #EFEADF;
+}
+
+.partner-item-actions .btn-contact,
+.partner-item-actions .btn-danger-outline {
+  flex: 1;
+  justify-content: center;
+  min-height: 36px;
+  font-size: 12.5px;
+}
+
+.partner-role-banner {
+  background: #F4EFE4;
+  border: 1.5px solid #C59B27;
+  border-radius: 16px;
+  padding: 14px 18px;
+  margin: 12px 0 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.partner-role-banner strong {
+  display: block;
+  font-family: 'Playfair Display', Georgia, serif;
+  color: #0E3B2E;
+  font-size: 16px;
+}
+
+.partner-role-banner span {
+  font-size: 13px;
+  color: #465D55;
+}
+
+.st-partner-badge {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  background: #0E3B2E;
+  color: #FAF8F2;
+  border: 1px solid #C59B27;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.st-partner-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(197, 155, 39, 0.16);
+  color: #8A6A12;
+  border: 1px solid rgba(197, 155, 39, 0.45);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .agent-dash-tabs {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+  }
+  .agent-dash-tabs .desktop-nav-item {
+    white-space: nowrap;
+    flex: 0 0 auto;
+    font-size: 12.5px;
+    padding: 8px 12px;
+  }
+}

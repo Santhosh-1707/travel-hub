@@ -8925,3 +8925,41 @@ body:not(:has(#tab-explore.active)) .compare-bar {
   font-family: 'Playfair Display', Georgia, serif !important;
   font-size: 16px !important;
 }
+
+/* Apply Filters button inside Explore sidebar */
+.sidebar-apply-wrap {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #EAE4D4;
+}
+
+.sidebar-apply-btn {
+  width: 100% !important;
+  height: 42px !important;
+  border-radius: 12px !important;
+  background: #0E3B2E !important;
+  color: #FFFFFF !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  border: 1.5px solid #0E3B2E !important;
+  cursor: pointer;
+  transition: background 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+
+.sidebar-apply-btn:hover {
+  background: #092A20 !important;
+}
+
+.sidebar-apply-btn.has-pending {
+  border-color: #C59B27 !important;
+  box-shadow: 0 0 0 3px rgba(197, 155, 39, 0.24) !important;
+}
+
+@media (max-width: 1023px) {
+  .sidebar-apply-wrap {
+    position: sticky;
+    bottom: 0;
+    background: #FFFFFF;
+    padding-bottom: 4px;
+  }
+}

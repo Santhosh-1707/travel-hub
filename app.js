@@ -1236,12 +1236,43 @@ async function initExploreTab() {
     return fallback;
   };
 
+  const applyBtn = document.getElementById("listing-apply-btn");
+  const appliedSidebar = {
+    tnOnly: false,
+    multiOnly: false,
+    region: "all",
+    budget: "all",
+  };
+
+  const readStagedSidebar = () => ({
+    tnOnly: Boolean(tnCheckbox && tnCheckbox.checked),
+    multiOnly: Boolean(multiGuideCheckbox && multiGuideCheckbox.checked),
+    region: getCheckedValue(regionRadios, "all"),
+    budget: getCheckedValue(budgetRadios, "all"),
+  });
+
+  const countSelectedFilters = (st) =>
+    (st.tnOnly ? 1 : 0) +
+    (st.multiOnly ? 1 : 0) +
+    (st.region !== "all" ? 1 : 0) +
+    (st.budget !== "all" ? 1 : 0);
+
+  const updateApplyBtnState = () => {
+    if (!applyBtn) return;
+    const staged = readStagedSidebar();
+    const hasPending =
+      staged.tnOnly !== appliedSidebar.tnOnly ||
+      staged.multiOnly !== appliedSidebar.multiOnly ||
+      staged.region !== appliedSidebar.region ||
+      staged.budget !== appliedSidebar.budget;
+    const selCount = countSelectedFilters(staged);
+    applyBtn.classList.toggle("has-pending", hasPending);
+    applyBtn.textContent = selCount > 0 ? `Apply Filters (${selCount})` : "Apply Filters";
+  };
+
   const applyExploreFilter = () => {
     const q = (searchInput ? searchInput.value : "").trim().toLowerCase();
-    const tnOnly = Boolean(tnCheckbox && tnCheckbox.checked);
-    const multiOnly = Boolean(multiGuideCheckbox && multiGuideCheckbox.checked);
-    const region = getCheckedValue(regionRadios, "all");
-    const budget = getCheckedValue(budgetRadios, "all");
+    const { tnOnly, multiOnly, region, budget } = appliedSidebar;
     const sortBy = sortSelect ? sortSelect.value : "recommended";
 
     const wishlist = getWishlist();
@@ -1295,6 +1326,7 @@ async function initExploreTab() {
   activeExploreFilterFn = applyExploreFilter;
   updateSavedPillCount();
   initCompareEvents();
+  updateApplyBtnState();
   applyExploreFilter();
 
   pills.forEach(pill => {
@@ -1302,21 +1334,50 @@ async function initExploreTab() {
       pills.forEach(p => p.classList.remove("active"));
       pill.classList.add("active");
       activeCat = pill.getAttribute("data-cat") || "all";
-      if (tnCheckbox && activeCat === "tamilnadu") tnCheckbox.checked = true;
-      else if (tnCheckbox && activeCat === "all") tnCheckbox.checked = false;
-      activeExploreFilterFn = applyExploreFilter;
-  updateSavedPillCount();
-  initCompareEvents();
-  applyExploreFilter();
+      if (tnCheckbox && activeCat === "tamilnadu") {
+        tnCheckbox.checked = true;
+        appliedSidebar.tnOnly = true;
+      } else if (tnCheckbox && activeCat === "all") {
+        tnCheckbox.checked = false;
+        appliedSidebar.tnOnly = false;
+      }
+      updateApplyBtnState();
+      applyExploreFilter();
     });
   });
 
   if (searchInput) searchInput.addEventListener("input", applyExploreFilter);
   if (sortSelect) sortSelect.addEventListener("change", applyExploreFilter);
-  if (tnCheckbox) tnCheckbox.addEventListener("change", applyExploreFilter);
-  if (multiGuideCheckbox) multiGuideCheckbox.addEventListener("change", applyExploreFilter);
-  regionRadios.forEach(r => r.addEventListener("change", applyExploreFilter));
-  budgetRadios.forEach(r => r.addEventListener("change", applyExploreFilter));
+
+  // Sidebar filters stage selections until user taps "Apply Filters"
+  if (tnCheckbox) tnCheckbox.addEventListener("change", updateApplyBtnState);
+  if (multiGuideCheckbox) multiGuideCheckbox.addEventListener("change", updateApplyBtnState);
+  regionRadios.forEach(r => r.addEventListener("change", updateApplyBtnState));
+  budgetRadios.forEach(r => r.addEventListener("change", updateApplyBtnState));
+
+  if (applyBtn) {
+    applyBtn.addEventListener("click", () => {
+      const staged = readStagedSidebar();
+      appliedSidebar.tnOnly = staged.tnOnly;
+      appliedSidebar.multiOnly = staged.multiOnly;
+      appliedSidebar.region = staged.region;
+      appliedSidebar.budget = staged.budget;
+      updateApplyBtnState();
+      applyExploreFilter();
+
+      if (sidebar && sidebar.classList.contains("is-open")) {
+        sidebar.classList.remove("is-open");
+        if (filterToggle) filterToggle.setAttribute("aria-expanded", "false");
+      }
+      if (window.innerWidth < 1024) {
+        const resultsEl = document.getElementById("all-destinations-grid");
+        if (resultsEl) resultsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      const subtitle = document.getElementById("listing-count-subtitle");
+      const msg = subtitle ? subtitle.textContent.split("•")[0].trim() : "Filters applied";
+      showToast(msg);
+    });
+  }
 
   if (resetBtn) {
     resetBtn.addEventListener("click", () => {
@@ -1328,10 +1389,12 @@ async function initExploreTab() {
       if (multiGuideCheckbox) multiGuideCheckbox.checked = false;
       regionRadios.forEach(r => { r.checked = r.value === "all"; });
       budgetRadios.forEach(r => { r.checked = r.value === "all"; });
-      activeExploreFilterFn = applyExploreFilter;
-  updateSavedPillCount();
-  initCompareEvents();
-  applyExploreFilter();
+      appliedSidebar.tnOnly = false;
+      appliedSidebar.multiOnly = false;
+      appliedSidebar.region = "all";
+      appliedSidebar.budget = "all";
+      updateApplyBtnState();
+      applyExploreFilter();
     });
   }
 
@@ -1347,7 +1410,7 @@ function renderDestinationsGrid(destinations) {
   const grid = document.getElementById("all-destinations-grid");
   if (!destinations || destinations.length === 0) {
     grid.innerHTML = `<div class="tip-card" style="text-align:center; padding:36px 20px;">
-      <strong style="display:block; font-size:16px; color:#FFFFFF; margin-bottom:6px;">No matching places found</strong>
+      <strong style="display:block; font-size:16px; color:#0E3B2E; margin-bottom:6px;">No matching places found</strong>
       <p style="font-size:13px; color:var(--text-muted);">Try clearing filters or searching for "Ooty", "Madurai", "Kashmir", or "Beaches".</p>
     </div>`;
     return;

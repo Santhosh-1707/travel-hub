@@ -670,6 +670,7 @@ function populateProfileForm() {
   document.getElementById("prof-name").value = currentAgent.name || "";
   document.getElementById("prof-agency").value = currentAgent.agency_name || "";
   document.getElementById("prof-destination").value = currentAgent.destination_id || "";
+  document.getElementById("prof-destination").dispatchEvent(new Event("change", { bubbles: true }));
   document.getElementById("prof-exp").value = currentAgent.experience_years || 1;
   document.getElementById("prof-phone").value = currentAgent.phone || "";
   document.getElementById("prof-whatsapp").value = currentAgent.whatsapp || "";
@@ -930,7 +931,9 @@ window.editPartnerStay = function(stayId) {
   document.getElementById("stay-name").value = s.name || "";
   document.getElementById("stay-room-type").value = s.room_type || "";
   document.getElementById("stay-dest").value = s.dest_id || "";
+  document.getElementById("stay-dest").dispatchEvent(new Event("change", { bubbles: true }));
   document.getElementById("stay-category").value = s.category || "boutique";
+  document.getElementById("stay-category").dispatchEvent(new Event("change", { bubbles: true }));
   document.getElementById("stay-price").value = s.price || 2500;
   document.getElementById("stay-amenities").value = (s.amenities || []).join(", ");
   document.getElementById("stay-image-url").value = s.image_url || "";
@@ -993,6 +996,7 @@ window.editPartnerTransport = function(trnId) {
   if (!t) return;
   document.getElementById("trn-edit-id").value = t.id;
   document.getElementById("trn-type").value = t.type || "cab";
+  document.getElementById("trn-type").dispatchEvent(new Event("change", { bubbles: true }));
   document.getElementById("trn-title").value = t.title || "";
   document.getElementById("trn-capacity").value = t.capacity || "";
   document.getElementById("trn-price").value = t.base_price || 2200;

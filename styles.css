@@ -4373,7 +4373,7 @@ img {
 
 .service-tab:hover {
   border-color: var(--teal);
-  color: #FFFFFF;
+  color: #0E3B2E;
 }
 
 .service-tab.active {
@@ -4634,8 +4634,10 @@ img {
   cursor: pointer;
 }
 
-.filter-check:hover {
-  color: #FFFFFF;
+.filter-check:hover,
+.filter-check:focus-within,
+.filter-check:active {
+  color: #0E3B2E;
 }
 
 /* Horizontal Listing Cards */
@@ -5922,8 +5924,8 @@ img {
 }
 
 .acct-tab-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.06);
+  color: #0E3B2E;
+  background: rgba(14, 59, 46, 0.06);
 }
 
 .acct-tab-btn.active {
@@ -8847,4 +8849,39 @@ body:not(:has(#tab-explore.active)) .compare-bar {
     font-size: 12.5px;
     padding: 8px 12px;
   }
+}
+
+/* =====================================================================
+   v9.9 FILTER, TAB & DROPDOWN CONTRAST FIXES
+   ===================================================================== */
+.filter-check,
+.filter-check span {
+  color: #344C44 !important;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.filter-check:hover,
+.filter-check:hover span,
+.filter-check:focus-within,
+.filter-check:focus-within span,
+.filter-check:active,
+.filter-check:active span,
+.filter-check:has(input:checked),
+.filter-check:has(input:checked) span {
+  color: #0E3B2E !important;
+}
+
+.filter-check:has(input:checked) span {
+  font-weight: 600 !important;
+}
+
+.service-tab:hover:not(.active) {
+  color: #0E3B2E !important;
+  background: #F4EFE4 !important;
+  border-color: #C59B27 !important;
+}
+
+.acct-tab-btn:hover:not(.active) {
+  color: #0E3B2E !important;
+  background: #EFEADF !important;
 }

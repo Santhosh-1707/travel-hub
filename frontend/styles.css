@@ -8095,3 +8095,267 @@ input::placeholder {
 .th-sel-option.is-selected .th-sel-check {
   opacity: 1;
 }
+
+/* =====================================================================
+   v9.6 MOBILE HEADER FIT & FULL CONTRAST FIXES (Place Page + Listings)
+   ===================================================================== */
+
+/* 1. Mobile Header: prevent My Account clipping on phones (320px-600px) */
+@media (max-width: 640px) {
+  .top-header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .top-header .header-inner {
+    padding: 8px 12px !important;
+    gap: 8px !important;
+  }
+  .top-header .brand-link {
+    gap: 7px !important;
+    min-width: 0;
+  }
+  .top-header .brand-logo-img {
+    width: 32px !important;
+    height: 32px !important;
+  }
+  .top-header .brand-name {
+    font-size: 16px !important;
+    white-space: nowrap !important;
+  }
+  .top-header .brand-tag {
+    display: none !important;
+  }
+  .header-actions {
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+  .header-actions .partner-link {
+    display: none !important;
+  }
+  .header-actions .enquiries-btn:not(.user-auth-btn) {
+    padding: 6px 8px !important;
+    gap: 4px !important;
+    min-height: 34px !important;
+  }
+  .header-actions .enquiries-btn:not(.user-auth-btn) .enquiries-label {
+    display: none !important;
+  }
+  .header-actions .user-auth-btn {
+    padding: 6px 11px !important;
+    font-size: 12px !important;
+    gap: 5px !important;
+    min-height: 34px !important;
+    white-space: nowrap !important;
+  }
+  .header-actions .user-auth-btn svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+}
+
+/* 2. Explore Listing Card Price Box (fix dark gray background hiding amount) */
+.listing-card-price-col {
+  background: #F4EFE4 !important;
+  border-color: #DDD6C4 !important;
+}
+
+.listing-price-kicker {
+  color: #5C7069 !important;
+}
+
+.listing-price-val {
+  color: #0E3B2E !important;
+}
+
+.listing-price-unit {
+  color: #344C44 !important;
+}
+
+.listing-card-title,
+.listing-sidebar-title,
+.listing-filter-title,
+.listing-result-count,
+.listing-results-head h2,
+.listing-results-head h3,
+.listing-check-label,
+.listing-sort-label,
+.compare-check-lbl {
+  color: #0E3B2E !important;
+}
+
+.listing-card-foot,
+.listing-card-desc,
+.listing-card-loc {
+  color: #526860 !important;
+}
+
+.listing-cat-tag,
+.listing-verified-pill {
+  background: rgba(14, 59, 46, 0.1) !important;
+  color: #0E3B2E !important;
+  border-color: rgba(14, 59, 46, 0.28) !important;
+}
+
+.listing-card-img .listing-cat-tag,
+.pp-hero .listing-cat-tag {
+  background: rgba(14, 59, 46, 0.92) !important;
+  color: #FCE9B0 !important;
+  border-color: rgba(197, 155, 39, 0.65) !important;
+}
+
+/* 3. Place Details Full Page — Fact Cards, Hero Tagline, Viewpoints, Calculator */
+.pp-hero-scrim {
+  background: linear-gradient(
+    to top,
+    rgba(10, 32, 24, 0.92) 0%,
+    rgba(10, 32, 24, 0.5) 54%,
+    rgba(10, 32, 24, 0.16) 100%
+  ) !important;
+}
+
+.pp-title {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  color: #FFFFFF !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45) !important;
+}
+
+.pp-tagline {
+  color: #F4EFE4 !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45) !important;
+}
+
+.place-fact {
+  background: #FFFFFF !important;
+  border: 1px solid #DDD6C4 !important;
+  box-shadow: 0 2px 8px rgba(14, 59, 46, 0.04) !important;
+}
+
+.place-fact small {
+  color: #5C7069 !important;
+}
+
+.place-fact strong {
+  color: #0E3B2E !important;
+  font-weight: 700 !important;
+}
+
+.pp-viewpoint-card,
+.pp-route-step,
+.pp-review-card,
+.pp-guide-preview {
+  background: #FAF8F2 !important;
+  border: 1px solid #E5DEC9 !important;
+  color: #0E3B2E !important;
+}
+
+.pp-viewpoint-card strong,
+.pp-route-step strong,
+.pp-review-card strong,
+.pp-vp-title,
+.pp-guide-preview strong,
+.pp-confirm-card strong,
+.pp-calc-total strong,
+.pp-rating-pill {
+  color: #0E3B2E !important;
+}
+
+.pp-viewpoint-card p,
+.pp-viewpoint-card small,
+.pp-route-step p,
+.pp-review-card p,
+.pp-review-text,
+.pp-perks,
+.pp-confirm-sub,
+.pp-calc-label,
+.pp-pack-progress {
+  color: #526860 !important;
+}
+
+.pp-vp-num,
+.pp-step-num {
+  background: #0E3B2E !important;
+  color: #FCE9B0 !important;
+}
+
+.pp-perks li::before {
+  color: #C59B27 !important;
+}
+
+.pp-confirm-btn {
+  background: #0E3B2E !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 10px rgba(14, 59, 46, 0.18) !important;
+}
+
+.pp-confirm-price,
+.pp-calc-box,
+.pp-calc-result {
+  background: #F4EFE4 !important;
+  border-color: #DDD6C4 !important;
+  color: #0E3B2E !important;
+}
+
+.pp-confirm-price strong,
+.pp-calc-result strong {
+  color: #0E3B2E !important;
+}
+
+.pp-rating-pill {
+  background: rgba(197, 155, 39, 0.16) !important;
+  border: 1px solid rgba(197, 155, 39, 0.45) !important;
+  color: #8A6A12 !important;
+}
+
+.pp-share-wa,
+.btn-whatsapp-sm {
+  background: #166534 !important;
+  color: #FFFFFF !important;
+  border-color: #166534 !important;
+}
+
+/* 4. Place Page Mobile Sticky Confirm Bar + Prevent Scroll-Top Overlap */
+.pp-mobile-bar {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border-top: 1px solid #DDD6C4 !important;
+  box-shadow: 0 -6px 20px rgba(14, 59, 46, 0.1) !important;
+}
+
+.pp-mobile-price small {
+  color: #5C7069 !important;
+}
+
+.pp-mobile-price strong {
+  color: #0E3B2E !important;
+}
+
+/* Keep floating scroll-top button clear above mobile sticky confirm bar */
+body:has(#tab-place-detail.active) .scroll-top-btn {
+  bottom: calc(146px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* 5. Compare Bar & Modal + Account Hero Contrast */
+.compare-bar-info strong {
+  color: #0E3B2E !important;
+}
+
+.compare-bar-info span {
+  color: #526860 !important;
+}
+
+.compare-table th {
+  color: #FFFFFF !important;
+}
+
+.compare-table td strong {
+  color: #0E3B2E !important;
+}
+
+.pp-map-link {
+  color: #0E3B2E !important;
+}
+
+.btn-back-link,
+.pp-back-btn {
+  background: #FFFFFF !important;
+  color: #0E3B2E !important;
+  border: 1px solid #CFC6B0 !important;
+}

@@ -9,7 +9,8 @@ import requests
 
 
 def get_supabase_url() -> str:
-    return (os.environ.get("SUPABASE_URL") or os.environ.get("NEXT_PUBLIC_SUPABASE_URL") or "").strip().rstrip("/")
+    url = (os.environ.get("SUPABASE_URL") or os.environ.get("NEXT_PUBLIC_SUPABASE_URL") or "").strip().rstrip("/")
+    return url if url.startswith("https://") else ""
 
 
 def get_supabase_anon_key() -> str:

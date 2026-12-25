@@ -219,7 +219,10 @@ def get_connection():
                 "DATABASE_URL is configured for PostgreSQL, but 'psycopg' is not installed. "
                 "Install it with: pip install \"psycopg[binary]>=3.2.0\""
             )
-        return psycopg.connect(pg_url, row_factory=dict_row)
+        connect_kwargs: Dict[str, Any] = {"row_factory": dict_row}
+        if ":6543" in pg_url or "pooler.supabase.com" in pg_url.lower():
+            connect_kwargs["prepare_threshold"] = None
+        return psycopg.connect(pg_url, **connect_kwargs)
 
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row

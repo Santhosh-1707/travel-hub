@@ -1,40 +1,40 @@
 :root {
-  color-scheme: dark;
-  --font-display: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color-scheme: light;
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  --primary: #2CFF05;
-  --primary-dark: #22CC04;
-  --primary-soft: rgba(44, 255, 5, 0.12);
-  --primary-border: rgba(44, 255, 5, 0.35);
-  --secondary: #BF00FF;
-  --secondary-soft: rgba(191, 0, 255, 0.16);
-  --secondary-border: rgba(191, 0, 255, 0.45);
-  --teal: #42EAFF;
-  --teal-soft: rgba(66, 234, 255, 0.12);
-  --whatsapp: #2CFF05;
-  --whatsapp-dark: #22CC04;
-  --on-neon: #000000;
+  --primary: #0E3B2E;
+  --primary-dark: #092A20;
+  --primary-soft: rgba(14, 59, 46, 0.08);
+  --primary-border: rgba(14, 59, 46, 0.24);
+  --secondary: #C59B27;
+  --secondary-soft: rgba(197, 155, 39, 0.14);
+  --secondary-border: rgba(197, 155, 39, 0.42);
+  --teal: #0E3B2E;
+  --teal-soft: rgba(14, 59, 46, 0.07);
+  --whatsapp: #166534;
+  --whatsapp-dark: #14532D;
+  --on-neon: #FFFFFF;
 
-  --bg-page: #000000;
-  --bg-surface: #0A0A0F;
-  --bg-subtle: #14141F;
-  --text-main: #FFFFFF;
-  --text-secondary: #D4D4E0;
-  --text-muted: #9CA3AF;
-  --border: #242433;
-  --border-strong: #3A3A52;
+  --bg-page: #FAF8F2;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F2EDE1;
+  --text-main: #0E3B2E;
+  --text-secondary: #344C44;
+  --text-muted: #5C7069;
+  --border: #DDD6C4;
+  --border-strong: #C9BFA6;
 
   --radius-xs: 8px;
   --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --radius-xl: 22px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
 
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.55);
-  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.65);
-  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(191, 0, 255, 0.08);
-  --shadow-lg: 0 22px 52px rgba(0, 0, 0, 0.9), 0 0 28px rgba(66, 234, 255, 0.08);
+  --shadow-xs: 0 1px 2px rgba(14, 59, 46, 0.05);
+  --shadow-sm: 0 4px 14px rgba(14, 59, 46, 0.07);
+  --shadow-md: 0 10px 26px rgba(14, 59, 46, 0.09), 0 0 0 1px rgba(221, 214, 196, 0.65);
+  --shadow-lg: 0 18px 42px rgba(14, 59, 46, 0.12);
 }
 
 *,
@@ -6933,4 +6933,696 @@ img {
   .st-toolbar {
     grid-template-columns: 1fr;
   }
+}
+
+/* =====================================================================
+   THEME 4: IVORY HERITAGE & EMERALD (TH Compass Luxury Editorial)
+   Warm Paper #FAF8F2 • White #FFFFFF • Emerald #0E3B2E • Gold #C59B27
+   ===================================================================== */
+
+body,
+.app-shell,
+.account-page-body,
+.auth-page-body {
+  background-color: #FAF8F2 !important;
+  color: #0E3B2E !important;
+}
+
+/* Logo Mark */
+.brand-mark {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.brand-logo-img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
+}
+
+.brand-logo-img-sm {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
+  background: #FFFFFF;
+  border-radius: 6px;
+  padding: 2px;
+}
+
+.brand-name {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  color: #0E3B2E !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+}
+
+.brand-dot {
+  color: #C59B27 !important;
+}
+
+.brand-tag {
+  color: #5C7069 !important;
+}
+
+/* Scroll Progress Bar */
+#scroll-progress-bar,
+.scroll-progress-bar {
+  background: linear-gradient(90deg, #0E3B2E, #C59B27) !important;
+  box-shadow: none !important;
+}
+
+/* Top Header */
+.top-header {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-bottom: 1px solid #DDD6C4 !important;
+  box-shadow: 0 2px 12px rgba(14, 59, 46, 0.05) !important;
+}
+
+.top-header.scrolled {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border-bottom-color: #C9BFA6 !important;
+  box-shadow: 0 4px 18px rgba(14, 59, 46, 0.08) !important;
+}
+
+.desktop-nav {
+  background: #F4EFE4 !important;
+  border: 1px solid #DDD6C4 !important;
+}
+
+.desktop-nav-item {
+  color: #344C44 !important;
+}
+
+.desktop-nav-item:hover {
+  color: #0E3B2E !important;
+  background: rgba(14, 59, 46, 0.06) !important;
+}
+
+.desktop-nav-item.active {
+  background: #0E3B2E !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+.partner-link,
+.enquiries-btn {
+  background: #FFFFFF !important;
+  color: #0E3B2E !important;
+  border: 1px solid #CFC6B0 !important;
+  box-shadow: none !important;
+}
+
+.partner-link:hover,
+.enquiries-btn:hover {
+  background: #F4EFE4 !important;
+  border-color: #0E3B2E !important;
+}
+
+.leads-count-pill {
+  background: #C59B27 !important;
+  color: #FFFFFF !important;
+}
+
+.user-auth-btn,
+.acct-header-signin {
+  background: #0E3B2E !important;
+  color: #FFFFFF !important;
+  border-color: #0E3B2E !important;
+  box-shadow: none !important;
+}
+
+.user-auth-btn:hover,
+.acct-header-signin:hover {
+  background: #092A20 !important;
+}
+
+/* Primary & Secondary Buttons */
+.btn-primary {
+  background: #0E3B2E !important;
+  color: #FFFFFF !important;
+  border: 1px solid #0E3B2E !important;
+  box-shadow: 0 2px 8px rgba(14, 59, 46, 0.14) !important;
+}
+
+.btn-primary:hover {
+  background: #092A20 !important;
+  box-shadow: 0 4px 12px rgba(14, 59, 46, 0.2) !important;
+}
+
+.btn-contact,
+.btn-secondary {
+  background: #FFFFFF !important;
+  color: #0E3B2E !important;
+  border: 1px solid #C9BFA6 !important;
+  box-shadow: none !important;
+}
+
+.btn-contact:hover,
+.btn-secondary:hover {
+  background: #F4EFE4 !important;
+  border-color: #0E3B2E !important;
+}
+
+/* Accent Text Utilities */
+.txt-purple,
+.txt-cyan {
+  color: #C59B27 !important;
+}
+
+.txt-green {
+  color: #0E3B2E !important;
+}
+
+/* Editorial Hero */
+.editorial-hero {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F4EFE4 100%) !important;
+  border: 1px solid #DDD6C4 !important;
+  box-shadow: 0 8px 28px rgba(14, 59, 46, 0.06) !important;
+}
+
+.editorial-hero-bg {
+  background: radial-gradient(circle at 18% 20%, rgba(197, 155, 39, 0.14), transparent 50%),
+              radial-gradient(circle at 82% 80%, rgba(14, 59, 46, 0.09), transparent 50%) !important;
+  opacity: 1 !important;
+}
+
+.editorial-kicker {
+  color: #8A6A12 !important;
+  background: rgba(197, 155, 39, 0.12) !important;
+  border: 1px solid rgba(197, 155, 39, 0.35) !important;
+}
+
+.editorial-title {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  color: #0E3B2E !important;
+  text-shadow: none !important;
+}
+
+.editorial-desc {
+  color: #465D55 !important;
+}
+
+/* Service Tabs */
+.service-tab {
+  background: #FFFFFF !important;
+  color: #344C44 !important;
+  border: 1px solid #CFC6B0 !important;
+  box-shadow: none !important;
+}
+
+.service-tab:hover {
+  border-color: #0E3B2E !important;
+  color: #0E3B2E !important;
+}
+
+.service-tab.active {
+  background: #C59B27 !important;
+  color: #FFFFFF !important;
+  border-color: #C59B27 !important;
+  box-shadow: 0 2px 10px rgba(197, 155, 39, 0.25) !important;
+}
+
+/* Floating Command Bar */
+.command-bar {
+  background: #FFFFFF !important;
+  border: 1px solid #C9BFA6 !important;
+  box-shadow: 0 12px 30px rgba(14, 59, 46, 0.08) !important;
+}
+
+.command-input,
+.command-select,
+.form-input,
+.form-select,
+.form-textarea {
+  background: #FAF8F2 !important;
+  color: #0E3B2E !important;
+  border: 1px solid #CFC6B0 !important;
+}
+
+.command-input::placeholder,
+.form-input::placeholder,
+input::placeholder {
+  color: #7A8B84 !important;
+}
+
+.command-input:focus,
+.command-select:focus,
+.form-input:focus {
+  border-color: #0E3B2E !important;
+  box-shadow: 0 0 0 3px rgba(14, 59, 46, 0.1) !important;
+}
+
+.command-duration {
+  background: #FAF8F2 !important;
+  border: 1px solid #CFC6B0 !important;
+  color: #0E3B2E !important;
+}
+
+.range-slider {
+  accent-color: #0E3B2E !important;
+}
+
+/* Cards, Sections, Deals, Split Explorer, Tailor Card */
+.deal-card,
+.tailor-card,
+.featured-route-card,
+.dest-card,
+.listing-card,
+.listing-sidebar,
+.agent-card,
+.tip-card,
+.itinerary-card,
+.pp-card,
+.pp-confirm-card,
+.st-stay-card,
+.st-trn-card,
+.st-route-bar,
+.acct-stat-card,
+.acct-booking-card,
+.acct-saved-card,
+.acct-device-card,
+.acct-empty-card,
+.modal-sheet,
+.compare-bar,
+.search-filter-box {
+  background: #FFFFFF !important;
+  border: 1px solid #DDD6C4 !important;
+  color: #0E3B2E !important;
+  box-shadow: 0 4px 16px rgba(14, 59, 46, 0.05) !important;
+}
+
+.deal-card strong,
+.tailor-card h2,
+.tailor-card h3,
+.dest-card h3,
+.listing-card h3,
+.agent-card h3,
+.tip-card h3,
+.pp-card h2,
+.pp-card h3,
+.pp-section-title,
+.st-stay-body h3,
+.st-trn-title-wrap h3,
+.acct-stat-value,
+.acct-panel-head h2,
+.acct-booking-top h3,
+.acct-saved-body h3,
+.acct-device-title-row h3,
+.acct-empty-card h3,
+.view-header h2,
+.sb-confirmed h4 {
+  color: #0E3B2E !important;
+}
+
+.deal-card small,
+.view-header p,
+.place-overview-text,
+.st-room-type,
+.st-trn-note,
+.st-reviews-txt,
+.acct-panel-head p,
+.acct-booking-guide,
+.acct-saved-body p,
+.acct-control-sub,
+.acct-stat-sub,
+.acct-empty-card p,
+.modal-subtitle,
+.sb-confirmed p,
+.sb-est-sub {
+  color: #526860 !important;
+}
+
+.deal-badge,
+.st-count-pill,
+.acct-booking-id,
+.st-stay-meta {
+  background: rgba(197, 155, 39, 0.14) !important;
+  color: #8A6A12 !important;
+  border-color: rgba(197, 155, 39, 0.4) !important;
+}
+
+/* Filter Pills & Chips */
+.filter-pill,
+.vibe-chip,
+.st-amenity-chip {
+  background: #FAF8F2 !important;
+  color: #344C44 !important;
+  border: 1px solid #CFC6B0 !important;
+}
+
+.filter-pill:hover,
+.vibe-chip:hover {
+  border-color: #0E3B2E !important;
+  color: #0E3B2E !important;
+}
+
+.filter-pill.active,
+.vibe-chip.active {
+  background: #0E3B2E !important;
+  color: #FFFFFF !important;
+  border-color: #0E3B2E !important;
+  box-shadow: none !important;
+}
+
+/* Prices & Ratings */
+.st-price-val,
+.sb-est-total,
+.acct-saved-meta strong,
+.acct-txn-amt.is-credit,
+.st-free-tag {
+  color: #0E3B2E !important;
+}
+
+.st-rating-badge {
+  background: #0E3B2E !important;
+  border-color: #C59B27 !important;
+  color: #F4DE9A !important;
+}
+
+.st-stay-price-col {
+  background: #FAF8F2 !important;
+  border-left-color: #DDD6C4 !important;
+}
+
+.st-trn-icon-wrap {
+  background: rgba(14, 59, 46, 0.08) !important;
+  border-color: rgba(14, 59, 46, 0.2) !important;
+  color: #0E3B2E !important;
+}
+
+.st-trn-type-pill.type-cab { background: rgba(14, 59, 46, 0.1) !important; color: #0E3B2E !important; border-color: rgba(14, 59, 46, 0.28) !important; }
+.st-trn-type-pill.type-train { background: rgba(197, 155, 39, 0.14) !important; color: #8A6A12 !important; border-color: rgba(197, 155, 39, 0.4) !important; }
+.st-trn-type-pill.type-bus { background: rgba(52, 76, 68, 0.1) !important; color: #344C44 !important; border-color: rgba(52, 76, 68, 0.28) !important; }
+
+.sb-estimate-bar {
+  background: #F4EFE4 !important;
+  border: 1px solid #C59B27 !important;
+}
+
+.sb-est-label {
+  color: #8A6A12 !important;
+}
+
+/* My Account Page Heritage Styling */
+.acct-hero-card {
+  background: linear-gradient(135deg, #0E3B2E 0%, #154E3E 100%) !important;
+  border: 1px solid #C59B27 !important;
+  box-shadow: 0 12px 30px rgba(14, 59, 46, 0.16) !important;
+}
+
+.acct-hero-card .acct-name,
+.acct-hero-card .acct-meta,
+.acct-hero-card .acct-member-since {
+  color: #FAF8F2 !important;
+}
+
+.acct-hero-card .btn-primary {
+  background: #C59B27 !important;
+  border-color: #C59B27 !important;
+  color: #FFFFFF !important;
+}
+
+.acct-hero-card .btn-primary:hover {
+  background: #A9831D !important;
+}
+
+.acct-hero-card .btn-contact {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.4) !important;
+  color: #FFFFFF !important;
+}
+
+.acct-avatar {
+  background: #C59B27 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25) !important;
+}
+
+.acct-status-pill,
+.acct-status-pill.is-signed-in {
+  background: rgba(197, 155, 39, 0.24) !important;
+  border-color: #C59B27 !important;
+  color: #FCE9B0 !important;
+}
+
+.acct-tabs {
+  background: #F4EFE4 !important;
+  border: 1px solid #DDD6C4 !important;
+}
+
+.acct-tab-btn {
+  color: #344C44 !important;
+}
+
+.acct-tab-btn.active {
+  background: #0E3B2E !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+.acct-booking-meta,
+.acct-txn-item {
+  background: #FAF8F2 !important;
+  border-color: #E6DFCE !important;
+  color: #344C44 !important;
+}
+
+.acct-booking-agent-notes {
+  background: rgba(14, 59, 46, 0.06) !important;
+  border-left-color: #0E3B2E !important;
+  color: #0E3B2E !important;
+}
+
+.acct-wallet-card {
+  background: linear-gradient(135deg, #0E3B2E 0%, #165140 100%) !important;
+  border: 1px solid #C59B27 !important;
+  color: #FAF8F2 !important;
+}
+
+.acct-wallet-kicker {
+  color: #F4DE9A !important;
+}
+
+.acct-wallet-balance {
+  color: #FFFFFF !important;
+}
+
+.acct-wallet-note {
+  color: #DCE8E2 !important;
+}
+
+.acct-wallet-chip {
+  background: rgba(197, 155, 39, 0.22) !important;
+  border-color: #C59B27 !important;
+  color: #FCE9B0 !important;
+}
+
+.acct-credit-btn {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.4) !important;
+  color: #FFFFFF !important;
+}
+
+.acct-credit-btn:hover {
+  background: #C59B27 !important;
+  border-color: #C59B27 !important;
+}
+
+.acct-wallet-card .btn-primary {
+  background: #C59B27 !important;
+  border-color: #C59B27 !important;
+  color: #FFFFFF !important;
+}
+
+.acct-device-card.is-current {
+  border-color: #0E3B2E !important;
+  box-shadow: 0 4px 16px rgba(14, 59, 46, 0.09) !important;
+}
+
+.acct-device-icon {
+  background: rgba(14, 59, 46, 0.08) !important;
+  border-color: rgba(14, 59, 46, 0.22) !important;
+  color: #0E3B2E !important;
+}
+
+.acct-this-device-pill {
+  background: rgba(14, 59, 46, 0.1) !important;
+  border-color: #0E3B2E !important;
+  color: #0E3B2E !important;
+}
+
+.acct-inline-link,
+.pp-map-link {
+  color: #0E3B2E !important;
+  font-weight: 600;
+}
+
+.acct-progress-fill {
+  background: linear-gradient(90deg, #0E3B2E, #C59B27) !important;
+}
+
+.acct-status-tag.st-green { background: rgba(14, 59, 46, 0.1) !important; border-color: rgba(14, 59, 46, 0.35) !important; color: #0E3B2E !important; }
+.acct-status-tag.st-cyan { background: rgba(197, 155, 39, 0.14) !important; border-color: rgba(197, 155, 39, 0.45) !important; color: #8A6A12 !important; }
+.acct-status-tag.st-purple { background: rgba(52, 76, 68, 0.1) !important; border-color: rgba(52, 76, 68, 0.3) !important; color: #344C44 !important; }
+.acct-status-tag.st-danger { background: rgba(185, 28, 28, 0.1) !important; border-color: rgba(185, 28, 28, 0.35) !important; color: #991B1B !important; }
+
+.acct-danger-btn {
+  background: rgba(185, 28, 28, 0.08) !important;
+  border-color: rgba(185, 28, 28, 0.4) !important;
+  color: #991B1B !important;
+}
+
+.txt-danger {
+  color: #991B1B !important;
+}
+
+/* Auth & Agent Portal */
+.auth-form-panel,
+.auth-card-shell {
+  background: #FAF8F2 !important;
+  color: #0E3B2E !important;
+}
+
+.auth-heading,
+.auth-card-shell h1,
+.auth-card-shell h2 {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  color: #0E3B2E !important;
+}
+
+.auth-sub,
+.auth-switch-hint,
+.pw-meter-label,
+.auth-field label {
+  color: #465D55 !important;
+}
+
+.auth-input {
+  background: #FFFFFF !important;
+  color: #0E3B2E !important;
+  border: 1px solid #CFC6B0 !important;
+}
+
+.auth-slider-tabs {
+  background: #EFEADF !important;
+  border: 1px solid #DDD6C4 !important;
+}
+
+.auth-slider-thumb {
+  background: #0E3B2E !important;
+}
+
+.auth-slider-btn {
+  color: #344C44 !important;
+}
+
+.auth-slider-btn.active {
+  color: #FFFFFF !important;
+}
+
+.auth-back-link,
+.auth-inline-link {
+  color: #0E3B2E !important;
+}
+
+.auth-brand-pill {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #0E3B2E !important;
+}
+
+/* Footer */
+.site-footer {
+  background: #0E3B2E !important;
+  border-top: 3px solid #C59B27 !important;
+  color: #FAF8F2 !important;
+}
+
+.site-footer .brand-name {
+  color: #FFFFFF !important;
+}
+
+.site-footer .brand-dot {
+  color: #E8C563 !important;
+}
+
+.site-footer p,
+.site-footer-copy {
+  color: #CFE0D9 !important;
+}
+
+.site-footer-links a {
+  color: #FAF8F2 !important;
+}
+
+.site-footer-links a:hover {
+  color: #E8C563 !important;
+}
+
+/* Mobile Bottom Nav, Scroll-Top & Toast */
+.bottom-nav {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border-top: 1px solid #DDD6C4 !important;
+}
+
+.nav-item {
+  color: #5C7069 !important;
+}
+
+.nav-item.active {
+  color: #0E3B2E !important;
+}
+
+.scroll-top-btn {
+  background: #0E3B2E !important;
+  color: #FFFFFF !important;
+  border: 1px solid #C59B27 !important;
+  box-shadow: 0 6px 18px rgba(14, 59, 46, 0.22) !important;
+}
+
+.toast {
+  background: #0E3B2E !important;
+  color: #FFFFFF !important;
+  border: 1px solid #C59B27 !important;
+  box-shadow: 0 10px 26px rgba(14, 59, 46, 0.22) !important;
+}
+
+.modal-overlay {
+  background: rgba(14, 59, 46, 0.45) !important;
+}
+
+.close-modal-btn {
+  background: #F4EFE4 !important;
+  color: #0E3B2E !important;
+  border-color: #CFC6B0 !important;
+}
+
+.pp-pack-item {
+  background: #FAF8F2 !important;
+  border-color: #DDD6C4 !important;
+  color: #0E3B2E !important;
+}
+
+.pp-pack-item.checked {
+  background: rgba(14, 59, 46, 0.08) !important;
+  border-color: #0E3B2E !important;
+}
+
+.listing-heart-btn {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #0E3B2E !important;
+  border-color: #DDD6C4 !important;
+}
+
+.compare-table th {
+  background: #0E3B2E !important;
+  color: #FFFFFF !important;
+}
+
+.compare-table td {
+  color: #344C44 !important;
+  border-color: #DDD6C4 !important;
 }

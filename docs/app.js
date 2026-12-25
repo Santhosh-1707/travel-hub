@@ -407,6 +407,7 @@ function switchTab(targetId) {
 
   window.scrollTo({ top: 0, behavior: "smooth" });
   initScrollReveal();
+  updateCompareBar();
 }
 
 function initNavigation() {
@@ -1470,7 +1471,8 @@ function updateCompareBar() {
   const countEl = document.getElementById("compare-bar-count");
   const namesEl = document.getElementById("compare-bar-names");
   if (!bar) return;
-  if (compareIds.length === 0) {
+  const exploreActive = document.getElementById("tab-explore")?.classList.contains("active");
+  if (!exploreActive || compareIds.length === 0) {
     bar.style.display = "none";
     return;
   }

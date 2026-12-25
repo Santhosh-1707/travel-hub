@@ -210,6 +210,29 @@ def get_database_info() -> Dict[str, Any]:
     return {"backend": "sqlite", "provider": "local", "configured": True}
 
 
+from urllib.parse import quote
+
+def _normalize_postgres_url(raw_url: str) -> str:
+    """Safely percent-encode special characters (spaces, '@', etc.) inside the password part of a Postgres URI."""
+    url = (raw_url or "").strip()
+    if "://" not in url:
+        return url
+    scheme, rest = url.split("://", 1)
+    if "@" not in rest:
+        return url
+    userinfo, hostpart = rest.rsplit("@", 1)
+    if ":" not in userinfo:
+        return url
+    user, password = userinfo.split(":", 1)
+    # Remove accidental surrounding [ ] brackets if copied straight from a template
+    if password.startswith("[") and password.endswith("]"):
+        password = password[1:-1]
+    # Avoid double-encoding if already percent-encoded
+    if "%" not in password:
+        password = quote(password, safe="")
+    return f"{scheme}://{user}:{password}@{hostpart}"
+
+
 def get_connection():
     """Return a database connection for Postgres (when configured) or local SQLite."""
     pg_url = _get_postgres_url()
@@ -219,10 +242,11 @@ def get_connection():
                 "DATABASE_URL is configured for PostgreSQL, but 'psycopg' is not installed. "
                 "Install it with: pip install \"psycopg[binary]>=3.2.0\""
             )
+        safe_url = _normalize_postgres_url(pg_url)
         connect_kwargs: Dict[str, Any] = {"row_factory": dict_row}
-        if ":6543" in pg_url or "pooler.supabase.com" in pg_url.lower():
+        if ":6543" in safe_url or "pooler.supabase.com" in safe_url.lower():
             connect_kwargs["prepare_threshold"] = None
-        return psycopg.connect(pg_url, **connect_kwargs)
+        return psycopg.connect(safe_url, **connect_kwargs)
 
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row

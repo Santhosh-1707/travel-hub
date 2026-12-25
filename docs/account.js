@@ -742,97 +742,399 @@ window.printBookingReceipt = function (kind, id) {
   if (!item) return;
 
   const isSvc = kind === "service";
+  const serviceKindLabel = isSvc
+    ? (item.booking_type === "room" ? "Hotel / Room Reservation" : "Transport Reservation")
+    : "Local Guide Trip Itinerary";
   const title = isSvc ? (item.item_title || "Service Booking") : (item.destination_name || "India Trip Itinerary");
-  const subtitle = isSvc
-    ? `${item.from_location ? `${item.from_location} → ` : ""}${item.destination_name || ""}`
-    : `Local Guide: ${item.agent_name || "Verified Guide"} (${item.agency_name || "Travel Hub Partner"})`;
+  const providerName = isSvc
+    ? (item.provider_name || "Travel Hub Verified Partner")
+    : `${item.agent_name || "Verified Local Guide"}`;
+  const providerSub = isSvc
+    ? `${item.from_location ? `${item.from_location} → ` : ""}${item.destination_name || "India"}`
+    : `${item.agency_name || "Verified Operator"} • ${item.destination_name || "India"}`;
   const dates = isSvc
     ? (item.check_in ? (item.check_out ? `${item.check_in} to ${item.check_out}` : item.check_in) : "Flexible")
     : (item.travel_dates || "Flexible");
   const guests = isSvc ? (item.guests || 2) : (item.num_travelers || 2);
-  const amount = isSvc ? `₹${Number(item.total_estimate || 0).toLocaleString("en-IN")}` : "Quoted directly by guide";
-  const customer = isSvc ? (item.customer_name || (currentUser && currentUser.name) || "Traveler") : (item.traveler_name || (currentUser && currentUser.name) || "Traveler");
-  const phone = isSvc ? (item.customer_phone || (currentUser && currentUser.phone) || "") : (item.traveler_phone || (currentUser && currentUser.phone) || "");
-  const status = item.status || (isSvc ? "Requested" : "New Lead");
+  const amountNum = Number(item.total_estimate || 0);
+  const amount = isSvc && amountNum > 0 ? `₹${amountNum.toLocaleString("en-IN")}` : "Quoted Directly";
+  const customer = isSvc
+    ? (item.customer_name || (currentUser && currentUser.name) || "Traveler")
+    : (item.traveler_name || (currentUser && currentUser.name) || "Traveler");
+  const phone = isSvc
+    ? (item.customer_phone || (currentUser && currentUser.phone) || "—")
+    : (item.traveler_phone || (currentUser && currentUser.phone) || "—");
+  const email = (currentUser && currentUser.email) ? currentUser.email : "Guest / Direct Booking";
+  const status = String(item.status || (isSvc ? "Requested" : "New Lead")).toUpperCase();
+  const isCancelled = status === "CANCELLED";
+  const statusBg = isCancelled ? "#FEF2F2" : (status === "CONFIRMED" || status === "BOOKED" || status === "COMPLETED" ? "#ECFDF5" : "#F4EFE4");
+  const statusFg = isCancelled ? "#991B1B" : (status === "CONFIRMED" || status === "BOOKED" || status === "COMPLETED" ? "#065F46" : "#0E3B2E");
+  const statusBd = isCancelled ? "#FCA5A5" : (status === "CONFIRMED" || status === "BOOKED" || status === "COMPLETED" ? "#6EE7B7" : "#C59B27");
+  const issuedOn = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
   const logoUrl = `${window.location.origin}${window.location.pathname.replace(/account\.html.*$/, "")}logo.png`;
 
   const dests = getDestinations();
   const matchedDest = !isSvc && item.destination_id ? dests.find(d => d.id === item.destination_id) : null;
   const highlightsHtml = matchedDest && Array.isArray(matchedDest.highlights) && matchedDest.highlights.length
-    ? `<div class="sec"><h3>Key Viewpoints &amp; Highlights</h3><ul>${matchedDest.highlights.map(h => `<li>${esc(h)}</li>`).join("")}</ul></div>`
+    ? `<div class="itinerary-box">
+        <div class="section-lbl">Planned Viewpoints &amp; Key Highlights</div>
+        <div class="hl-grid">${matchedDest.highlights.map(h => `<div class="hl-item">&#10003; ${esc(h)}</div>`).join("")}</div>
+      </div>`
     : "";
 
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Travel Hub Receipt — ${esc(item.id)}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Travel Hub Official Receipt — ${esc(item.id)}</title>
 <style>
-  body{font-family:Inter,Arial,sans-serif;background:#FAF8F2;color:#0E3B2E;margin:0;padding:28px;}
-  .sheet{max-width:720px;margin:0 auto;background:#FFFFFF;border:1px solid #DDD6C4;border-radius:16px;padding:28px 32px;}
-  .head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #C59B27;padding-bottom:16px;margin-bottom:20px;}
-  .brand{display:flex;align-items:center;gap:12px;}
-  .brand img{width:46px;height:46px;object-fit:contain;}
-  .brand h1{margin:0;font-family:Georgia,serif;font-size:22px;color:#0E3B2E;}
-  .brand span{font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#8A6A12;}
-  .badge{background:#F4EFE4;border:1px solid #C59B27;color:#0E3B2E;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;}
-  h2{font-family:Georgia,serif;margin:0 0 4px;font-size:21px;color:#0E3B2E;}
-  .sub{color:#526860;font-size:13.5px;margin:0 0 18px;}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;}
-  .box{background:#FAF8F2;border:1px solid #E5DEC9;border-radius:10px;padding:10px 14px;}
-  .lbl{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#8A6A12;font-weight:700;}
-  .val{font-size:14px;font-weight:600;color:#0E3B2E;margin-top:3px;}
-  .sec{border-top:1px solid #EFEADF;padding-top:14px;margin-top:14px;font-size:13.5px;color:#2E423B;}
-  .sec h3{font-family:Georgia,serif;margin:0 0 8px;font-size:15px;color:#0E3B2E;}
-  .sec ul{margin:0;padding-left:18px;}
-  .total{display:flex;justify-content:space-between;align-items:center;background:#F4EFE4;border:1px solid #DDD6C4;border-radius:10px;padding:14px 16px;margin-top:18px;}
-  .total strong{font-size:19px;color:#0E3B2E;}
-  .foot{margin-top:20px;font-size:12px;color:#5C7069;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
-  .print-btn{background:#0E3B2E;color:#FFFFFF;border:none;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer;}
-  @media print { body{background:#FFFFFF;padding:0;} .sheet{border:none;padding:0;} .no-print{display:none !important;} }
+  @page { size: A4; margin: 12mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body {
+    margin: 0;
+    padding: 24px 16px 40px;
+    background: #EFEADF;
+    color: #0E3B2E;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  }
+  .toolbar {
+    max-width: 794px;
+    margin: 0 auto 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .toolbar-note { font-size: 13px; color: #344C44; font-weight: 500; }
+  .tb-actions { display: flex; gap: 8px; }
+  .btn-print {
+    background: #0E3B2E; color: #FFFFFF; border: 1px solid #0E3B2E;
+    border-radius: 9px; padding: 9px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .btn-close {
+    background: #FFFFFF; color: #0E3B2E; border: 1px solid #CFC6B0;
+    border-radius: 9px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .sheet {
+    position: relative;
+    max-width: 794px;
+    margin: 0 auto;
+    background: #FFFFFF;
+    border: 1px solid #D5CCBA;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 18px 46px rgba(14, 59, 46, 0.14);
+  }
+  /* Subtle repeating diagonal Travel Hub watermark background */
+  .watermark-tile {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='160' viewBox='0 0 260 160'%3E%3Ctext x='130' y='88' text-anchor='middle' transform='rotate(-28 130 80)' fill='%230E3B2E' fill-opacity='0.045' font-family='Georgia, serif' font-weight='700' font-size='22' letter-spacing='4'%3ETRAVEL HUB%3C/text%3E%3C/svg%3E");
+    background-repeat: repeat;
+  }
+  /* Center hero watermark crest */
+  .watermark-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-30deg);
+    pointer-events: none;
+    z-index: 1;
+    text-align: center;
+    opacity: 0.065;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .watermark-center .wm-main {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 74px;
+    font-weight: 700;
+    letter-spacing: 10px;
+    color: #0E3B2E;
+    line-height: 1;
+  }
+  .watermark-center .wm-sub {
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 6px;
+    color: #8A6A12;
+    text-transform: uppercase;
+  }
+  .accent-top { height: 7px; background: linear-gradient(90deg, #0E3B2E 0%, #0E3B2E 68%, #C59B27 68%, #C59B27 100%); position: relative; z-index: 2; }
+  .inner { position: relative; z-index: 2; padding: 30px 36px 28px; }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 18px;
+    border-bottom: 2px solid #C59B27;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { width: 52px; height: 52px; object-fit: contain; border-radius: 10px; background: #FAF8F2; border: 1px solid #E5DEC9; padding: 3px; }
+  .brand-name { font-family: Georgia, 'Times New Roman', serif; font-size: 26px; font-weight: 700; color: #0E3B2E; letter-spacing: 0.5px; line-height: 1.05; }
+  .brand-name span { color: #C59B27; }
+  .brand-tag { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.14em; color: #526860; font-weight: 700; margin-top: 3px; }
+  .doc-meta { text-align: right; }
+  .doc-kicker { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.14em; color: #8A6A12; font-weight: 700; }
+  .doc-id { font-family: Georgia, serif; font-size: 18px; font-weight: 700; color: #0E3B2E; margin: 2px 0 6px; }
+  .status-pill {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    background: ${statusBg};
+    color: ${statusFg};
+    border: 1px solid ${statusBd};
+  }
+  .meta-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin: 18px 0;
+    background: #FAF8F2;
+    border: 1px solid #E5DEC9;
+    border-radius: 8px;
+    padding: 11px 16px;
+  }
+  .meta-cell .lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.09em; color: #8A6A12; font-weight: 700; }
+  .meta-cell .val { font-size: 12.5px; font-weight: 700; color: #0E3B2E; margin-top: 2px; }
+  .parties {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .party-box {
+    border: 1px solid #E5DEC9;
+    border-radius: 8px;
+    padding: 12px 15px;
+    background: rgba(255, 255, 255, 0.85);
+  }
+  .section-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: #8A6A12; font-weight: 700; margin-bottom: 5px; }
+  .party-name { font-family: Georgia, serif; font-size: 15.5px; font-weight: 700; color: #0E3B2E; margin: 0 0 3px; }
+  .party-line { font-size: 12px; color: #465D55; margin: 2px 0; line-height: 1.4; }
+  table.summary {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 18px;
+    border: 1px solid #DDD6C4;
+  }
+  table.summary thead th {
+    background: #F4EFE4;
+    color: #0E3B2E;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    font-weight: 700;
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1.5px solid #C59B27;
+  }
+  table.summary thead th.num, table.summary tbody td.num { text-align: right; white-space: nowrap; }
+  table.summary tbody td {
+    padding: 12px;
+    font-size: 12.5px;
+    color: #2E423B;
+    border-bottom: 1px solid #EFEADF;
+    vertical-align: top;
+    background: rgba(255, 255, 255, 0.82);
+  }
+  table.summary tbody td strong { color: #0E3B2E; font-size: 13.5px; display: block; margin-bottom: 2px; }
+  table.summary tbody tr.total-row td {
+    background: #F4EFE4;
+    border-bottom: none;
+    border-top: 1.5px solid #0E3B2E;
+    font-weight: 700;
+    color: #0E3B2E;
+    font-size: 14px;
+    padding: 13px 12px;
+  }
+  table.summary tbody tr.total-row td.num { font-family: Georgia, serif; font-size: 18px; }
+  .itinerary-box, .notes-box {
+    border: 1px solid #E5DEC9;
+    border-radius: 8px;
+    padding: 12px 15px;
+    margin-bottom: 14px;
+    background: rgba(250, 248, 242, 0.86);
+  }
+  .hl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 12px; color: #2E423B; margin-top: 4px; }
+  .notes-text { margin: 0; font-size: 12px; color: #2E423B; line-height: 1.5; }
+  .sign-footer {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px dashed #CFC6B0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 18px;
+  }
+  .seal {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    border: 1.5px solid #0E3B2E;
+    border-radius: 8px;
+    padding: 8px 12px;
+    background: rgba(250, 248, 242, 0.9);
+  }
+  .seal-mark {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 1.5px solid #C59B27; display: flex; align-items: center; justify-content: center;
+    font-family: Georgia, serif; font-size: 11px; font-weight: 700; color: #0E3B2E; background: #FFFFFF;
+  }
+  .seal-txt strong { display: block; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #0E3B2E; }
+  .seal-txt span { font-size: 10px; color: #526860; }
+  .sig-block { text-align: right; }
+  .sig-line { font-family: Georgia, serif; font-style: italic; font-size: 17px; color: #0E3B2E; padding-bottom: 3px; border-bottom: 1px solid #8A6A12; display: inline-block; min-width: 180px; }
+  .sig-cap { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #526860; margin-top: 4px; font-weight: 600; }
+  .disclaimer {
+    margin-top: 16px;
+    font-size: 10.5px;
+    color: #5C7069;
+    text-align: center;
+    line-height: 1.45;
+  }
+  .accent-bottom { height: 5px; background: #0E3B2E; position: relative; z-index: 2; }
+  @media print {
+    body { background: #FFFFFF; padding: 0; }
+    .no-print { display: none !important; }
+    .sheet { border: none; border-radius: 0; box-shadow: none; max-width: none; }
+  }
 </style>
 </head>
 <body>
+  <div class="toolbar no-print">
+    <span class="toolbar-note">Official Travel Hub Receipt Preview &mdash; Ready to print or save as PDF</span>
+    <div class="tb-actions">
+      <button type="button" class="btn-close" onclick="window.close()">Close</button>
+      <button type="button" class="btn-print" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </div>
+
   <div class="sheet">
-    <div class="head">
-      <div class="brand">
-        <img src="${esc(logoUrl)}" alt="Travel Hub">
-        <div><h1>Travel Hub</h1><span>Official Booking Receipt &amp; Itinerary</span></div>
+    <div class="watermark-tile" aria-hidden="true"></div>
+    <div class="watermark-center" aria-hidden="true">
+      <div class="wm-main">TRAVEL HUB</div>
+      <div class="wm-sub">Official Verified Receipt</div>
+    </div>
+
+    <div class="accent-top"></div>
+    <div class="inner">
+      <div class="header">
+        <div class="brand">
+          <img src="${esc(logoUrl)}" alt="Travel Hub Logo">
+          <div>
+            <div class="brand-name">Travel <span>Hub</span></div>
+            <div class="brand-tag">Direct India Travel &amp; Verified Guides &bull; 0% Commission</div>
+          </div>
+        </div>
+        <div class="doc-meta">
+          <div class="doc-kicker">Official Booking Receipt</div>
+          <div class="doc-id">${esc(item.id)}</div>
+          <span class="status-pill">${esc(status)}</span>
+        </div>
       </div>
-      <div class="badge">${esc(status)}</div>
+
+      <div class="meta-strip">
+        <div class="meta-cell"><div class="lbl">Booking Type</div><div class="val">${esc(serviceKindLabel)}</div></div>
+        <div class="meta-cell"><div class="lbl">Issue Date</div><div class="val">${esc(issuedOn)}</div></div>
+        <div class="meta-cell"><div class="lbl">Travel Dates</div><div class="val">${esc(dates)}</div></div>
+      </div>
+
+      <div class="parties">
+        <div class="party-box">
+          <div class="section-lbl">Billed To / Traveler</div>
+          <p class="party-name">${esc(customer)}</p>
+          <p class="party-line">Phone: ${esc(phone)}</p>
+          <p class="party-line">Account: ${esc(email)}</p>
+        </div>
+        <div class="party-box">
+          <div class="section-lbl">Fulfilled By / Verified Partner</div>
+          <p class="party-name">${esc(providerName)}</p>
+          <p class="party-line">${esc(providerSub)}</p>
+          <p class="party-line">Booking Channel: Direct Partner Network</p>
+        </div>
+      </div>
+
+      <table class="summary">
+        <thead>
+          <tr>
+            <th>Description</th>
+            <th>Schedule / Route</th>
+            <th class="num">Guests</th>
+            <th class="num">Amount (INR)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <strong>${esc(title)}</strong>
+              <span>${esc(serviceKindLabel)} &bull; Ref: ${esc(item.id)}</span>
+            </td>
+            <td>${esc(dates)}<br><small style="color:#5C7069;">${esc(providerSub)}</small></td>
+            <td class="num">${esc(guests)}</td>
+            <td class="num">${esc(amount)}</td>
+          </tr>
+          <tr>
+            <td>
+              <strong>Travel Hub Platform Fee</strong>
+              <span>Direct traveler-to-partner connection (zero middleman markup)</span>
+            </td>
+            <td>Included</td>
+            <td class="num">&mdash;</td>
+            <td class="num">&#8377;0</td>
+          </tr>
+          <tr class="total-row">
+            <td colspan="3">Estimated Payable Total</td>
+            <td class="num">${esc(amount)}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      ${highlightsHtml}
+      ${item.notes ? `<div class="notes-box"><div class="section-lbl">Traveler Notes &amp; Preferences</div><p class="notes-text">${esc(item.notes)}</p></div>` : ""}
+      ${item.agent_notes ? `<div class="notes-box"><div class="section-lbl">Partner / Guide Confirmation Note</div><p class="notes-text">${esc(item.agent_notes)}</p></div>` : ""}
+
+      <div class="sign-footer">
+        <div class="seal">
+          <div class="seal-mark">TH</div>
+          <div class="seal-txt">
+            <strong>Verified Direct Booking</strong>
+            <span>0% Commission &bull; Watermarked Official Copy</span>
+          </div>
+        </div>
+        <div class="sig-block">
+          <div class="sig-line">Travel Hub</div>
+          <div class="sig-cap">Authorized Operations Desk</div>
+        </div>
+      </div>
+
+      <p class="disclaimer">
+        This is a computer-generated official booking receipt and itinerary summary issued by Travel Hub.<br>
+        Final settlement is made directly with the verified guide, hotel, or transport partner. Website: travel-hub-green.vercel.app
+      </p>
     </div>
-    <h2>${esc(title)}</h2>
-    <p class="sub">${esc(subtitle)}</p>
-    <div class="grid">
-      <div class="box"><div class="lbl">Booking ID</div><div class="val">${esc(item.id)}</div></div>
-      <div class="box"><div class="lbl">Travel Dates</div><div class="val">${esc(dates)}</div></div>
-      <div class="box"><div class="lbl">Traveler</div><div class="val">${esc(customer)} ${phone ? `(${esc(phone)})` : ""}</div></div>
-      <div class="box"><div class="lbl">Guests / Travelers</div><div class="val">${esc(guests)}</div></div>
-    </div>
-    ${item.notes ? `<div class="sec"><h3>Special Notes</h3><p style="margin:0;">${esc(item.notes)}</p></div>` : ""}
-    ${item.agent_notes ? `<div class="sec"><h3>Partner / Guide Reply</h3><p style="margin:0;">${esc(item.agent_notes)}</p></div>` : ""}
-    ${highlightsHtml}
-    <div class="total">
-      <span>Estimated Total <small style="color:#5C7069;">(Travel Hub Fee: ₹0 / 0%)</small></span>
-      <strong>${esc(amount)}</strong>
-    </div>
-    <div class="foot">
-      <span>Generated on ${esc(new Date().toLocaleDateString("en-IN"))} &bull; Direct 0% Commission Platform</span>
-      <button class="print-btn no-print" onclick="window.print()">Print / Save as PDF</button>
-    </div>
+    <div class="accent-bottom"></div>
   </div>
 </body>
 </html>`;
 
-  const w = window.open("", "_blank", "width=820,height=900");
+  const w = window.open("", "_blank", "width=880,height=960");
   if (!w) {
-    showAcctToast("Please allow pop-ups to print or save your PDF receipt.");
+    showAcctToast("Please allow pop-ups to open your official Travel Hub receipt.");
     return;
   }
   w.document.open();
   w.document.write(html);
   w.document.close();
-  setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 350);
+  setTimeout(() => { try { w.focus(); } catch (e) {} }, 250);
 };
 
 function renderBookings() {

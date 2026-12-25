@@ -7893,8 +7893,15 @@ input::placeholder {
 }
 
 .th-sel-wrap.is-command {
-  flex: 0 0 auto;
+  flex: 1 1 160px;
   min-width: 158px;
+}
+
+@media (min-width: 960px) {
+  .th-sel-wrap.is-command {
+    width: 176px;
+    flex: 0 0 176px;
+  }
 }
 
 .th-sel-native {

@@ -754,6 +754,36 @@ window.cancelAccountBooking = async function (kind, id) {
   }
 };
 
+function formatDMY(rawDate) {
+  const s = String(rawDate || "").trim();
+  if (!s) return "";
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+  return s;
+}
+
+function buildReceiptId(bookingId) {
+  const yr = new Date().getFullYear();
+  const suffix = String(bookingId || "000000").replace(/[^A-Za-z0-9]/g, "").slice(-6).toUpperCase();
+  return `TH-RCP-${yr}-${suffix}`;
+}
+
+function lookupAgentDetails(item) {
+  const agents = Array.isArray(window.STATIC_AGENTS) ? window.STATIC_AGENTS : [];
+  if (item.agent_id) {
+    const byId = agents.find(a => a.id === item.agent_id);
+    if (byId) return byId;
+  }
+  if (item.agent_name) {
+    const byName = agents.find(a => a.name && a.name.toLowerCase() === String(item.agent_name).toLowerCase());
+    if (byName) return byName;
+  }
+  if (item.destination_id) {
+    return agents.find(a => a.destination_id === item.destination_id) || null;
+  }
+  return null;
+}
+
 window.printBookingReceipt = function (kind, id) {
   const list = kind === "service"
     ? (currentUser ? cloudServiceBookings : getLocalServiceBookings())
@@ -762,42 +792,155 @@ window.printBookingReceipt = function (kind, id) {
   if (!item) return;
 
   const isSvc = kind === "service";
-  const serviceKindLabel = isSvc
-    ? (item.booking_type === "room" ? "Hotel / Room Reservation" : "Transport Reservation")
-    : "Local Guide Trip Itinerary";
+  const isRoom = isSvc && item.booking_type === "room";
+  const isTransport = isSvc && item.booking_type === "transport";
+  const serviceKindLabel = isRoom
+    ? "Hotel / Room Reservation"
+    : (isTransport ? "Transport Reservation" : "Local Guide Trip Itinerary");
+
+  const bookingId = item.id || (isRoom ? "STAY-000000" : isTransport ? "TRN-000000" : "ENQ-000000");
+  const receiptId = buildReceiptId(bookingId);
   const title = isSvc ? (item.item_title || "Service Booking") : (item.destination_name || "India Trip Itinerary");
-  const providerName = isSvc
-    ? (item.provider_name || "Travel Hub Verified Partner")
-    : `${item.agent_name || "Verified Local Guide"}`;
-  const providerSub = isSvc
+  const locationText = isSvc
     ? `${item.from_location ? `${item.from_location} → ` : ""}${item.destination_name || "India"}`
-    : `${item.agency_name || "Verified Operator"} • ${item.destination_name || "India"}`;
-  const dates = isSvc
-    ? (item.check_in ? (item.check_out ? `${item.check_in} to ${item.check_out}` : item.check_in) : "Flexible")
-    : (item.travel_dates || "Flexible");
-  const guests = isSvc ? (item.guests || 2) : (item.num_travelers || 2);
-  const amountNum = Number(item.total_estimate || 0);
-  const amount = isSvc && amountNum > 0 ? `₹${amountNum.toLocaleString("en-IN")}` : "Quoted Directly";
-  const customer = isSvc
+    : (item.destination_name || "India");
+
+  // Date formatting strictly DD/MM/YYYY or DD/MM/YYYY - DD/MM/YYYY
+  let travelDateDisplay = "Flexible";
+  if (isSvc) {
+    const d1 = formatDMY(item.check_in);
+    const d2 = formatDMY(item.check_out);
+    if (d1 && d2) travelDateDisplay = `${d1} - ${d2}`;
+    else if (d1) travelDateDisplay = d1;
+  } else if (item.travel_dates) {
+    const parts = String(item.travel_dates).split(/\s*(?:to|–|—|\s-\s)\s*/i).map(formatDMY).filter(Boolean);
+    travelDateDisplay = parts.length >= 2 ? `${parts[0]} - ${parts[1]}` : (parts[0] || String(item.travel_dates));
+  }
+
+  // Traveler details
+  const customerName = isSvc
     ? (item.customer_name || (currentUser && currentUser.name) || "Traveler")
     : (item.traveler_name || (currentUser && currentUser.name) || "Traveler");
-  const phone = isSvc
-    ? (item.customer_phone || (currentUser && currentUser.phone) || "—")
-    : (item.traveler_phone || (currentUser && currentUser.phone) || "—");
-  const email = (currentUser && currentUser.email) ? currentUser.email : "Guest / Direct Booking";
+  const customerPhone = isSvc
+    ? (item.customer_phone || (currentUser && currentUser.phone) || "Not provided")
+    : (item.traveler_phone || (currentUser && currentUser.phone) || "Not provided");
+  const customerEmail = item.customer_email || item.traveler_email || (currentUser && currentUser.email) || "Not provided (Guest)";
+
+  // Local Guide details
+  const matchedGuide = lookupAgentDetails(item);
+  const guideName = !isSvc
+    ? (item.agent_name || (matchedGuide && matchedGuide.name) || "Assigned Local Guide")
+    : (matchedGuide ? matchedGuide.name : "Dedicated Travel Hub Guide Support");
+  const guidePhone = item.agent_phone || (matchedGuide && matchedGuide.phone) || "Shared on confirmation";
+  const guideAgency = !isSvc
+    ? (item.agency_name || (matchedGuide && matchedGuide.agency_name) || "Travel Hub Verified Partner")
+    : (matchedGuide && matchedGuide.agency_name) || "Travel Hub Verified Network";
+
+  // Adults & Children breakdown
+  const totalGuests = Math.max(1, Number(isSvc ? (item.guests || 2) : (item.num_travelers || 2)));
+  const childCount = Math.max(0, Number(item.children_count ?? item.children ?? 0));
+  const adultCount = item.adults_count != null || item.adults != null
+    ? Math.max(0, Number(item.adults_count ?? item.adults))
+    : Math.max(1, totalGuests - childCount);
+  const effectiveTotal = adultCount + childCount;
+
+  // Room details (shown when booking is a Hotel / Room)
+  const roomNumber = item.room_number || `Assigned at check-in (Ref #${String(bookingId).slice(-4)})`;
+  const hotelName = item.provider_name || title.split("—")[0].trim() || "Partner Hotel / Stay";
+  const hotelLocation = item.destination_name || "India";
+  const hotelPhone = item.provider_phone || item.hotel_phone || (matchedGuide && matchedGuide.phone) || "Shared on confirmation";
+
+  // Separate Charges Breakdown
+  const totalNum = Number(item.total_estimate || 0);
+  const hasFixedAmount = isSvc && totalNum > 0;
+  const qty = Math.max(1, Number(item.quantity || 1));
+  let baseCharge = 0;
+  let taxCharge = 0;
+  if (hasFixedAmount) {
+    taxCharge = Math.round(totalNum * 0.05);
+    baseCharge = Math.max(0, totalNum - taxCharge);
+  }
+  const chargeRowsHtml = hasFixedAmount
+    ? `
+      <tr>
+        <td><strong>${isRoom ? "Room / Accommodation Charge" : "Transport / Vehicle Charge"}</strong><span>${esc(title)} &bull; Qty: ${esc(qty)}</span></td>
+        <td>${esc(travelDateDisplay)}</td>
+        <td class="num">&#8377;${baseCharge.toLocaleString("en-IN")}</td>
+      </tr>
+      <tr>
+        <td><strong>Local Guide Assistance</strong><span>Optional sightseeing &amp; route support (${esc(guideName)})</span></td>
+        <td>Direct Partner</td>
+        <td class="num">Included</td>
+      </tr>
+      <tr>
+        <td><strong>Taxes &amp; Local Permits (5% Est.)</strong><span>Standard applicable GST &amp; local permit estimate</span></td>
+        <td>Included in total</td>
+        <td class="num">&#8377;${taxCharge.toLocaleString("en-IN")}</td>
+      </tr>
+      <tr>
+        <td><strong>Travel Hub Platform Fee</strong><span>Zero middleman markup &mdash; direct booking benefit</span></td>
+        <td>0% Commission</td>
+        <td class="num">&#8377;0</td>
+      </tr>
+      <tr class="total-row">
+        <td colspan="2">Grand Total Payable (Estimated)</td>
+        <td class="num">&#8377;${totalNum.toLocaleString("en-IN")}</td>
+      </tr>`
+    : `
+      <tr>
+        <td><strong>Local Guide Service Charge</strong><span>${esc(guideName)} &bull; ${esc(guideAgency)}</span></td>
+        <td>${esc(travelDateDisplay)}</td>
+        <td class="num">Direct Quote</td>
+      </tr>
+      <tr>
+        <td><strong>Accommodation / Room Charge</strong><span>Selected directly with partner property (if opted)</span></td>
+        <td>${esc(locationText)}</td>
+        <td class="num">As Selected</td>
+      </tr>
+      <tr>
+        <td><strong>Local Transport Charge</strong><span>Cab / Bus / Train transfer (if opted)</span></td>
+        <td>${esc(locationText)}</td>
+        <td class="num">As Selected</td>
+      </tr>
+      <tr>
+        <td><strong>Travel Hub Platform Fee</strong><span>Zero middleman markup &mdash; direct booking benefit</span></td>
+        <td>0% Commission</td>
+        <td class="num">&#8377;0</td>
+      </tr>
+      <tr class="total-row">
+        <td colspan="2">Grand Total Payable</td>
+        <td class="num">Direct Quote</td>
+      </tr>`;
+
+  const roomSectionHtml = isRoom
+    ? `<div class="hotel-box">
+        <div class="section-lbl">Hotel &amp; Room Allocation Details</div>
+        <div class="room-grid">
+          <div><span class="mini-lbl">Hotel / Stay Name</span><strong>${esc(hotelName)}</strong></div>
+          <div><span class="mini-lbl">Room Number</span><strong>${esc(roomNumber)}</strong></div>
+          <div><span class="mini-lbl">Hotel Location</span><strong>${esc(hotelLocation)}</strong></div>
+          <div><span class="mini-lbl">Hotel Mobile Number</span><strong>${esc(hotelPhone)}</strong></div>
+        </div>
+      </div>`
+    : "";
+
   const status = String(item.status || (isSvc ? "Requested" : "New Lead")).toUpperCase();
   const isCancelled = status === "CANCELLED";
   const statusBg = isCancelled ? "#FEF2F2" : (status === "CONFIRMED" || status === "BOOKED" || status === "COMPLETED" ? "#ECFDF5" : "#F4EFE4");
   const statusFg = isCancelled ? "#991B1B" : (status === "CONFIRMED" || status === "BOOKED" || status === "COMPLETED" ? "#065F46" : "#0E3B2E");
   const statusBd = isCancelled ? "#FCA5A5" : (status === "CONFIRMED" || status === "BOOKED" || status === "COMPLETED" ? "#6EE7B7" : "#C59B27");
-  const issuedOn = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  const issuedOn = new Date().toLocaleDateString("en-GB"); // DD/MM/YYYY
   const logoUrl = `${window.location.origin}${window.location.pathname.replace(/account\.html.*$/, "")}logo.png`;
+
+  // Scannable Verification QR Code encoding Booking ID + Receipt ID + Verification link
+  const verifyPayload = `https://travel-hub-green.vercel.app/account.html?verify=${encodeURIComponent(receiptId)}&bid=${encodeURIComponent(bookingId)}&loc=${encodeURIComponent(locationText)}&status=${encodeURIComponent(status)}`;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=6&color=0E3B2E&bgcolor=FFFFFF&data=${encodeURIComponent(verifyPayload)}`;
 
   const dests = getDestinations();
   const matchedDest = !isSvc && item.destination_id ? dests.find(d => d.id === item.destination_id) : null;
   const highlightsHtml = matchedDest && Array.isArray(matchedDest.highlights) && matchedDest.highlights.length
     ? `<div class="itinerary-box">
-        <div class="section-lbl">Planned Viewpoints &amp; Key Highlights</div>
+        <div class="section-lbl">Planned Viewpoints &amp; Highlights &mdash; ${esc(locationText)}</div>
         <div class="hl-grid">${matchedDest.highlights.map(h => `<div class="hl-item">&#10003; ${esc(h)}</div>`).join("")}</div>
       </div>`
     : "";
@@ -807,34 +950,16 @@ window.printBookingReceipt = function (kind, id) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Travel Hub Official Receipt — ${esc(item.id)}</title>
+<title>Travel Hub Official Receipt — ${esc(receiptId)}</title>
 <style>
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4; margin: 10mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   body {
     margin: 0;
-    padding: 24px 16px 40px;
+    padding: 18px 14px 32px;
     background: #EFEADF;
     color: #0E3B2E;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-  }
-  .toolbar {
-    max-width: 794px;
-    margin: 0 auto 14px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
-  .toolbar-note { font-size: 13px; color: #344C44; font-weight: 500; }
-  .tb-actions { display: flex; gap: 8px; }
-  .btn-print {
-    background: #0E3B2E; color: #FFFFFF; border: 1px solid #0E3B2E;
-    border-radius: 9px; padding: 9px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
-  }
-  .btn-close {
-    background: #FFFFFF; color: #0E3B2E; border: 1px solid #CFC6B0;
-    border-radius: 9px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
   }
   .sheet {
     position: relative;
@@ -846,186 +971,88 @@ window.printBookingReceipt = function (kind, id) {
     overflow: hidden;
     box-shadow: 0 18px 46px rgba(14, 59, 46, 0.14);
   }
-  /* Subtle repeating diagonal Travel Hub watermark background */
   .watermark-tile {
     position: absolute;
     inset: 0;
     pointer-events: none;
     z-index: 1;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='160' viewBox='0 0 260 160'%3E%3Ctext x='130' y='88' text-anchor='middle' transform='rotate(-28 130 80)' fill='%230E3B2E' fill-opacity='0.045' font-family='Georgia, serif' font-weight='700' font-size='22' letter-spacing='4'%3ETRAVEL HUB%3C/text%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='250' height='150' viewBox='0 0 250 150'%3E%3Ctext x='125' y='84' text-anchor='middle' transform='rotate(-28 125 75)' fill='%230E3B2E' fill-opacity='0.048' font-family='Georgia, serif' font-weight='700' font-size='21' letter-spacing='4'%3ETRAVEL HUB%3C/text%3E%3C/svg%3E");
     background-repeat: repeat;
   }
-  /* Center hero watermark crest */
   .watermark-center {
     position: absolute;
-    top: 50%;
+    top: 48%;
     left: 50%;
     transform: translate(-50%, -50%) rotate(-30deg);
     pointer-events: none;
     z-index: 1;
     text-align: center;
-    opacity: 0.065;
+    opacity: 0.068;
     white-space: nowrap;
-    user-select: none;
   }
-  .watermark-center .wm-main {
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: 74px;
-    font-weight: 700;
-    letter-spacing: 10px;
-    color: #0E3B2E;
-    line-height: 1;
-  }
-  .watermark-center .wm-sub {
-    margin-top: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: 6px;
-    color: #8A6A12;
-    text-transform: uppercase;
-  }
+  .watermark-center .wm-main { font-family: Georgia, serif; font-size: 72px; font-weight: 700; letter-spacing: 10px; color: #0E3B2E; line-height: 1; }
+  .watermark-center .wm-sub { margin-top: 6px; font-size: 13px; font-weight: 700; letter-spacing: 6px; color: #8A6A12; text-transform: uppercase; }
   .accent-top { height: 7px; background: linear-gradient(90deg, #0E3B2E 0%, #0E3B2E 68%, #C59B27 68%, #C59B27 100%); position: relative; z-index: 2; }
-  .inner { position: relative; z-index: 2; padding: 30px 36px 28px; }
-  .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 16px;
-    padding-bottom: 18px;
-    border-bottom: 2px solid #C59B27;
-  }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .brand img { width: 52px; height: 52px; object-fit: contain; border-radius: 10px; background: #FAF8F2; border: 1px solid #E5DEC9; padding: 3px; }
-  .brand-name { font-family: Georgia, 'Times New Roman', serif; font-size: 26px; font-weight: 700; color: #0E3B2E; letter-spacing: 0.5px; line-height: 1.05; }
+  .inner { position: relative; z-index: 2; padding: 22px 30px 22px; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding-bottom: 14px; border-bottom: 2px solid #C59B27; }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand img { width: 48px; height: 48px; object-fit: contain; border-radius: 10px; background: #FAF8F2; border: 1px solid #E5DEC9; padding: 3px; }
+  .brand-name { font-family: Georgia, serif; font-size: 24px; font-weight: 700; color: #0E3B2E; line-height: 1.05; }
   .brand-name span { color: #C59B27; }
-  .brand-tag { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.14em; color: #526860; font-weight: 700; margin-top: 3px; }
+  .brand-tag { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.13em; color: #526860; font-weight: 700; margin-top: 3px; }
   .doc-meta { text-align: right; }
-  .doc-kicker { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.14em; color: #8A6A12; font-weight: 700; }
-  .doc-id { font-family: Georgia, serif; font-size: 18px; font-weight: 700; color: #0E3B2E; margin: 2px 0 6px; }
-  .status-pill {
-    display: inline-block;
-    padding: 4px 12px;
-    border-radius: 999px;
-    font-size: 10.5px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    background: ${statusBg};
-    color: ${statusFg};
-    border: 1px solid ${statusBd};
-  }
-  .meta-strip {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    margin: 18px 0;
-    background: #FAF8F2;
-    border: 1px solid #E5DEC9;
-    border-radius: 8px;
-    padding: 11px 16px;
-  }
-  .meta-cell .lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.09em; color: #8A6A12; font-weight: 700; }
-  .meta-cell .val { font-size: 12.5px; font-weight: 700; color: #0E3B2E; margin-top: 2px; }
-  .parties {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    margin-bottom: 20px;
-  }
-  .party-box {
-    border: 1px solid #E5DEC9;
-    border-radius: 8px;
-    padding: 12px 15px;
-    background: rgba(255, 255, 255, 0.85);
-  }
-  .section-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: #8A6A12; font-weight: 700; margin-bottom: 5px; }
-  .party-name { font-family: Georgia, serif; font-size: 15.5px; font-weight: 700; color: #0E3B2E; margin: 0 0 3px; }
-  .party-line { font-size: 12px; color: #465D55; margin: 2px 0; line-height: 1.4; }
-  table.summary {
-    width: 100%;
-    border-collapse: collapse;
-    margin-bottom: 18px;
-    border: 1px solid #DDD6C4;
-  }
-  table.summary thead th {
-    background: #F4EFE4;
-    color: #0E3B2E;
-    font-size: 10.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.07em;
-    font-weight: 700;
-    padding: 10px 12px;
-    text-align: left;
-    border-bottom: 1.5px solid #C59B27;
-  }
+  .doc-kicker { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.13em; color: #8A6A12; font-weight: 700; }
+  .id-pair { font-size: 11.5px; color: #2E423B; margin: 2px 0; }
+  .id-pair strong { color: #0E3B2E; font-family: Georgia, serif; font-size: 13px; }
+  .status-pill { display: inline-block; margin-top: 4px; padding: 3px 11px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; background: ${statusBg}; color: ${statusFg}; border: 1px solid ${statusBd}; }
+  .meta-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0; background: #FAF8F2; border: 1px solid #E5DEC9; border-radius: 8px; padding: 10px 14px; }
+  .meta-cell .lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: #8A6A12; font-weight: 700; }
+  .meta-cell .val { font-size: 12px; font-weight: 700; color: #0E3B2E; margin-top: 2px; line-height: 1.3; }
+  .meta-cell .subval { font-size: 10.5px; color: #526860; margin-top: 1px; }
+  .parties { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .party-box { border: 1px solid #E5DEC9; border-radius: 8px; padding: 10px 13px; background: rgba(255,255,255,0.88); }
+  .section-lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.1em; color: #8A6A12; font-weight: 700; margin-bottom: 4px; }
+  .party-name { font-family: Georgia, serif; font-size: 15px; font-weight: 700; color: #0E3B2E; margin: 0 0 3px; }
+  .party-line { font-size: 11.5px; color: #344C44; margin: 2px 0; line-height: 1.35; }
+  .party-line strong { color: #0E3B2E; }
+  .hotel-box { border: 1.5px solid #C59B27; border-radius: 8px; padding: 10px 13px; background: rgba(250,248,242,0.92); margin-bottom: 14px; }
+  .room-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 14px; margin-top: 4px; }
+  .mini-lbl { display: block; font-size: 9.5px; color: #5C7069; text-transform: uppercase; letter-spacing: 0.05em; }
+  .room-grid strong { font-size: 12px; color: #0E3B2E; }
+  table.summary { width: 100%; border-collapse: collapse; margin-bottom: 14px; border: 1px solid #DDD6C4; }
+  table.summary thead th { background: #F4EFE4; color: #0E3B2E; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 700; padding: 8px 10px; text-align: left; border-bottom: 1.5px solid #C59B27; }
   table.summary thead th.num, table.summary tbody td.num { text-align: right; white-space: nowrap; }
-  table.summary tbody td {
-    padding: 12px;
-    font-size: 12.5px;
-    color: #2E423B;
-    border-bottom: 1px solid #EFEADF;
-    vertical-align: top;
-    background: rgba(255, 255, 255, 0.82);
-  }
-  table.summary tbody td strong { color: #0E3B2E; font-size: 13.5px; display: block; margin-bottom: 2px; }
-  table.summary tbody tr.total-row td {
-    background: #F4EFE4;
-    border-bottom: none;
-    border-top: 1.5px solid #0E3B2E;
-    font-weight: 700;
-    color: #0E3B2E;
-    font-size: 14px;
-    padding: 13px 12px;
-  }
-  table.summary tbody tr.total-row td.num { font-family: Georgia, serif; font-size: 18px; }
-  .itinerary-box, .notes-box {
-    border: 1px solid #E5DEC9;
-    border-radius: 8px;
-    padding: 12px 15px;
-    margin-bottom: 14px;
-    background: rgba(250, 248, 242, 0.86);
-  }
-  .hl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 12px; color: #2E423B; margin-top: 4px; }
-  .notes-text { margin: 0; font-size: 12px; color: #2E423B; line-height: 1.5; }
-  .sign-footer {
-    margin-top: 22px;
-    padding-top: 16px;
-    border-top: 1px dashed #CFC6B0;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    gap: 18px;
-  }
-  .seal {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    border: 1.5px solid #0E3B2E;
-    border-radius: 8px;
-    padding: 8px 12px;
-    background: rgba(250, 248, 242, 0.9);
-  }
-  .seal-mark {
-    width: 30px; height: 30px; border-radius: 50%;
-    border: 1.5px solid #C59B27; display: flex; align-items: center; justify-content: center;
-    font-family: Georgia, serif; font-size: 11px; font-weight: 700; color: #0E3B2E; background: #FFFFFF;
-  }
-  .seal-txt strong { display: block; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #0E3B2E; }
-  .seal-txt span { font-size: 10px; color: #526860; }
+  table.summary tbody td { padding: 8px 10px; font-size: 11.5px; color: #2E423B; border-bottom: 1px solid #EFEADF; vertical-align: top; background: rgba(255,255,255,0.85); }
+  table.summary tbody td strong { color: #0E3B2E; font-size: 12px; display: block; }
+  table.summary tbody tr.total-row td { background: #F4EFE4; border-bottom: none; border-top: 1.5px solid #0E3B2E; font-weight: 700; color: #0E3B2E; font-size: 13px; padding: 10px; }
+  table.summary tbody tr.total-row td.num { font-family: Georgia, serif; font-size: 16px; }
+  .itinerary-box, .notes-box { border: 1px solid #E5DEC9; border-radius: 8px; padding: 9px 13px; margin-bottom: 11px; background: rgba(250,248,242,0.88); }
+  .hl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 11px; color: #2E423B; margin-top: 3px; }
+  .notes-text { margin: 0; font-size: 11.5px; color: #2E423B; line-height: 1.4; }
+  .policy-qr-row { display: grid; grid-template-columns: minmax(0, 1fr) 152px; gap: 12px; align-items: stretch; margin-top: 12px; }
+  .policy-box { border: 1px solid #D5CCBA; border-left: 4px solid #C59B27; border-radius: 8px; padding: 10px 13px; background: rgba(250,248,242,0.92); }
+  .policy-box ul { margin: 4px 0 0; padding-left: 16px; font-size: 11px; color: #2E423B; line-height: 1.55; }
+  .policy-box li strong { color: #0E3B2E; }
+  .qr-box { border: 1px solid #0E3B2E; border-radius: 8px; padding: 8px; text-align: center; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .qr-box img { width: 96px; height: 96px; display: block; border-radius: 4px; }
+  .qr-box strong { font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #0E3B2E; }
+  .qr-box span { font-size: 8.5px; color: #526860; word-break: break-all; }
+  .sign-footer { margin-top: 14px; padding-top: 12px; border-top: 1px dashed #CFC6B0; display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; }
+  .seal { display: inline-flex; align-items: center; gap: 9px; border: 1.5px solid #0E3B2E; border-radius: 8px; padding: 6px 11px; background: rgba(250,248,242,0.92); }
+  .seal-mark { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid #C59B27; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; font-size: 10.5px; font-weight: 700; color: #0E3B2E; background: #FFFFFF; }
+  .seal-txt strong { display: block; font-size: 10px; letter-spacing: 0.07em; text-transform: uppercase; color: #0E3B2E; }
+  .seal-txt span { font-size: 9.5px; color: #526860; }
   .sig-block { text-align: right; }
-  .sig-line { font-family: Georgia, serif; font-style: italic; font-size: 17px; color: #0E3B2E; padding-bottom: 3px; border-bottom: 1px solid #8A6A12; display: inline-block; min-width: 180px; }
-  .sig-cap { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #526860; margin-top: 4px; font-weight: 600; }
-  .disclaimer {
-    margin-top: 16px;
-    font-size: 10.5px;
-    color: #5C7069;
-    text-align: center;
-    line-height: 1.45;
-  }
+  .sig-line { font-family: Georgia, serif; font-style: italic; font-size: 16px; color: #0E3B2E; padding-bottom: 2px; border-bottom: 1px solid #8A6A12; display: inline-block; min-width: 165px; }
+  .sig-cap { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #526860; margin-top: 3px; font-weight: 600; }
+  .disclaimer { margin-top: 10px; font-size: 9.5px; color: #5C7069; text-align: center; line-height: 1.4; }
   .accent-bottom { height: 5px; background: #0E3B2E; position: relative; z-index: 2; }
-  @media print {
-    body { background: #FFFFFF; padding: 0; }
-    .no-print { display: none !important; }
-    .sheet { border: none; border-radius: 0; box-shadow: none; max-width: none; }
+  @media print { body { background: #FFFFFF; padding: 0; } .sheet { border: none; border-radius: 0; box-shadow: none; max-width: none; } }
+  @media (max-width: 600px) {
+    .inner { padding: 16px; }
+    .meta-strip, .parties, .room-grid, .hl-grid, .policy-qr-row { grid-template-columns: 1fr; }
+    .header { flex-direction: column; }
+    .doc-meta { text-align: left; }
   }
 </style>
 </head>
@@ -1049,70 +1076,68 @@ window.printBookingReceipt = function (kind, id) {
         </div>
         <div class="doc-meta">
           <div class="doc-kicker">Official Booking Receipt</div>
-          <div class="doc-id">${esc(item.id)}</div>
+          <div class="id-pair">Booking ID: <strong>${esc(bookingId)}</strong></div>
+          <div class="id-pair">Receipt ID: <strong>${esc(receiptId)}</strong></div>
           <span class="status-pill">${esc(status)}</span>
         </div>
       </div>
 
       <div class="meta-strip">
-        <div class="meta-cell"><div class="lbl">Booking Type</div><div class="val">${esc(serviceKindLabel)}</div></div>
-        <div class="meta-cell"><div class="lbl">Issue Date</div><div class="val">${esc(issuedOn)}</div></div>
-        <div class="meta-cell"><div class="lbl">Travel Dates</div><div class="val">${esc(dates)}</div></div>
+        <div class="meta-cell"><div class="lbl">Selected Location</div><div class="val">${esc(locationText)}</div></div>
+        <div class="meta-cell"><div class="lbl">Travel Date</div><div class="val">${esc(travelDateDisplay)}</div></div>
+        <div class="meta-cell"><div class="lbl">Total Travelers</div><div class="val">${esc(effectiveTotal)} ${effectiveTotal === 1 ? "Member" : "Members"}</div><div class="subval">${esc(adultCount)} Adult${adultCount === 1 ? "" : "s"} &bull; ${esc(childCount)} Child${childCount === 1 ? "" : "ren"}</div></div>
+        <div class="meta-cell"><div class="lbl">Receipt Date</div><div class="val">${esc(issuedOn)}</div><div class="subval">${esc(serviceKindLabel)}</div></div>
       </div>
 
       <div class="parties">
         <div class="party-box">
-          <div class="section-lbl">Billed To / Traveler</div>
-          <p class="party-name">${esc(customer)}</p>
-          <p class="party-line">Phone: ${esc(phone)}</p>
-          <p class="party-line">Account: ${esc(email)}</p>
+          <div class="section-lbl">Traveler Details</div>
+          <p class="party-name">${esc(customerName)}</p>
+          <p class="party-line"><strong>Mobile:</strong> ${esc(customerPhone)}</p>
+          <p class="party-line"><strong>Email:</strong> ${esc(customerEmail)}</p>
         </div>
         <div class="party-box">
-          <div class="section-lbl">Fulfilled By / Verified Partner</div>
-          <p class="party-name">${esc(providerName)}</p>
-          <p class="party-line">${esc(providerSub)}</p>
-          <p class="party-line">Booking Channel: Direct Partner Network</p>
+          <div class="section-lbl">Local Guide &amp; Partner Details</div>
+          <p class="party-name">${esc(guideName)}</p>
+          <p class="party-line"><strong>Guide Mobile:</strong> ${esc(guidePhone)}</p>
+          <p class="party-line"><strong>Agency:</strong> ${esc(guideAgency)}</p>
         </div>
       </div>
+
+      ${roomSectionHtml}
 
       <table class="summary">
         <thead>
           <tr>
-            <th>Description</th>
-            <th>Schedule / Route</th>
-            <th class="num">Guests</th>
+            <th>Charge Description</th>
+            <th>Details / Schedule</th>
             <th class="num">Amount (INR)</th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td>
-              <strong>${esc(title)}</strong>
-              <span>${esc(serviceKindLabel)} &bull; Ref: ${esc(item.id)}</span>
-            </td>
-            <td>${esc(dates)}<br><small style="color:#5C7069;">${esc(providerSub)}</small></td>
-            <td class="num">${esc(guests)}</td>
-            <td class="num">${esc(amount)}</td>
-          </tr>
-          <tr>
-            <td>
-              <strong>Travel Hub Platform Fee</strong>
-              <span>Direct traveler-to-partner connection (zero middleman markup)</span>
-            </td>
-            <td>Included</td>
-            <td class="num">&mdash;</td>
-            <td class="num">&#8377;0</td>
-          </tr>
-          <tr class="total-row">
-            <td colspan="3">Estimated Payable Total</td>
-            <td class="num">${esc(amount)}</td>
-          </tr>
+          ${chargeRowsHtml}
         </tbody>
       </table>
 
       ${highlightsHtml}
-      ${item.notes ? `<div class="notes-box"><div class="section-lbl">Traveler Notes &amp; Preferences</div><p class="notes-text">${esc(item.notes)}</p></div>` : ""}
-      ${item.agent_notes ? `<div class="notes-box"><div class="section-lbl">Partner / Guide Confirmation Note</div><p class="notes-text">${esc(item.agent_notes)}</p></div>` : ""}
+      ${item.notes ? `<div class="notes-box"><div class="section-lbl">Traveler Notes &amp; Requests</div><p class="notes-text">${esc(item.notes)}</p></div>` : ""}
+      ${item.agent_notes ? `<div class="notes-box"><div class="section-lbl">Guide / Partner Confirmation Note</div><p class="notes-text">${esc(item.agent_notes)}</p></div>` : ""}
+
+      <div class="policy-qr-row">
+        <div class="policy-box">
+          <div class="section-lbl">Important Terms &amp; Cancellation Policy</div>
+          <ul>
+            <li><strong>Free cancellation</strong> up to <strong>12 days</strong> before the travel date.</li>
+            <li><strong>50% cancellation fee</strong> if cancelled within <strong>7 days</strong> of travel (remaining 50% will be refunded).</li>
+            <li><strong>Valid Government ID proof</strong> (Aadhaar / Passport / Driving License) must be carried by all guests.</li>
+          </ul>
+        </div>
+        <div class="qr-box">
+          <img src="${esc(qrUrl)}" alt="Travel Hub Verification QR Code">
+          <strong>Verify Booking</strong>
+          <span>${esc(receiptId)}</span>
+        </div>
+      </div>
 
       <div class="sign-footer">
         <div class="seal">
@@ -1129,8 +1154,7 @@ window.printBookingReceipt = function (kind, id) {
       </div>
 
       <p class="disclaimer">
-        This is a computer-generated official booking receipt and itinerary summary issued by Travel Hub.<br>
-        Final settlement is made directly with the verified guide, hotel, or transport partner. Website: travel-hub-green.vercel.app
+        Computer-generated official receipt &amp; itinerary issued by Travel Hub (${esc(receiptId)}). Scan the QR code above to verify booking status online. Website: travel-hub-green.vercel.app
       </p>
     </div>
     <div class="accent-bottom"></div>
@@ -1142,7 +1166,7 @@ window.printBookingReceipt = function (kind, id) {
   const frame = document.getElementById("receipt-preview-frame");
   const titleEl = document.getElementById("receipt-modal-title");
   if (modal && frame) {
-    if (titleEl) titleEl.textContent = `Official Receipt — ${item.id}`;
+    if (titleEl) titleEl.textContent = `Official Receipt — ${receiptId}`;
     frame.srcdoc = html;
     modal.style.display = "flex";
     return;

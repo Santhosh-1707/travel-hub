@@ -7904,6 +7904,17 @@ input::placeholder {
   }
 }
 
+.th-sel-wrap.is-sort {
+  width: 210px;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 640px) {
+  .th-sel-wrap.is-sort {
+    width: 100%;
+  }
+}
+
 .th-sel-native {
   position: absolute !important;
   opacity: 0 !important;

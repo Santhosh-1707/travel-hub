@@ -25,7 +25,7 @@ DB_PATH = _PRIMARY_DB_PATH if os.path.exists(_PRIMARY_DB_PATH) or not os.path.ex
 _ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 DEFAULT_DEMO_AGENT_PASSCODE = "agent123"
-ALLOWED_LEAD_STATUSES = {"New Lead", "Contacted", "Quoted", "Booked", "Archived"}
+ALLOWED_LEAD_STATUSES = {"New Lead", "Contacted", "Quoted", "Booked", "Cancelled", "Archived"}
 ALLOWED_PARTNER_TYPES = {"guide", "stay", "transport"}
 ALLOWED_BOOKING_STATUSES = {"Requested", "Confirmed", "Completed", "Cancelled"}
 
@@ -1578,6 +1578,111 @@ def update_service_booking_status(booking_id: str, partner_id: str, status: str)
         cursor.execute(f"SELECT * FROM service_bookings WHERE id = {ph}", (booking_id,))
         row = cursor.fetchone()
         return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def modify_user_service_booking(
+    booking_id: str,
+    user_id: str,
+    action: str,
+    check_in: Optional[str] = None,
+    check_out: Optional[str] = None,
+    guests: Optional[int] = None,
+    notes: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Allow a signed-in traveler to cancel or reschedule their own room/transport booking."""
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"SELECT * FROM service_bookings WHERE id = {ph} AND user_id = {ph}",
+            (booking_id, user_id),
+        )
+        existing = cursor.fetchone()
+        if not existing:
+            return None
+        row = dict(existing)
+        act = (action or "reschedule").strip().lower()
+        if act == "cancel":
+            cursor.execute(
+                f"UPDATE service_bookings SET status = {ph} WHERE id = {ph} AND user_id = {ph}",
+                ("Cancelled", booking_id, user_id),
+            )
+        elif act == "reschedule":
+            new_ci = check_in.strip() if check_in is not None else (row.get("check_in") or "")
+            new_co = check_out.strip() if check_out is not None else (row.get("check_out") or "")
+            new_guests = int(guests) if guests is not None else int(row.get("guests") or 2)
+            new_notes = notes.strip() if notes is not None else (row.get("notes") or "")
+            next_status = "Requested" if row.get("status") == "Cancelled" else (row.get("status") or "Requested")
+            cursor.execute(
+                f"""
+                UPDATE service_bookings
+                SET check_in = {ph}, check_out = {ph}, guests = {ph}, notes = {ph}, status = {ph}
+                WHERE id = {ph} AND user_id = {ph}
+                """,
+                (new_ci, new_co, new_guests, new_notes, next_status, booking_id, user_id),
+            )
+        else:
+            raise ValueError("action must be 'reschedule' or 'cancel'.")
+        conn.commit()
+        cursor.execute(f"SELECT * FROM service_bookings WHERE id = {ph}", (booking_id,))
+        updated = cursor.fetchone()
+        return dict(updated) if updated else None
+    finally:
+        conn.close()
+
+
+def modify_user_enquiry(
+    enquiry_id: str,
+    user_id: str,
+    action: str,
+    travel_dates: Optional[str] = None,
+    num_travelers: Optional[int] = None,
+    notes: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Allow a signed-in traveler to cancel or reschedule their own guide trip enquiry."""
+    _ensure_initialized()
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"SELECT * FROM enquiries WHERE id = {ph} AND user_id = {ph}",
+            (enquiry_id, user_id),
+        )
+        existing = cursor.fetchone()
+        if not existing:
+            return None
+        row = dict(existing)
+        act = (action or "reschedule").strip().lower()
+        if act == "cancel":
+            cursor.execute(
+                f"UPDATE enquiries SET status = {ph}, updated_at = {ph} WHERE id = {ph} AND user_id = {ph}",
+                ("Cancelled", now_str, enquiry_id, user_id),
+            )
+        elif act == "reschedule":
+            new_dates = travel_dates.strip() if travel_dates is not None else (row.get("travel_dates") or "")
+            new_num = int(num_travelers) if num_travelers is not None else int(row.get("num_travelers") or 2)
+            new_notes = notes.strip() if notes is not None else (row.get("notes") or "")
+            next_status = "New Lead" if row.get("status") == "Cancelled" else (row.get("status") or "New Lead")
+            cursor.execute(
+                f"""
+                UPDATE enquiries
+                SET travel_dates = {ph}, num_travelers = {ph}, notes = {ph}, status = {ph}, updated_at = {ph}
+                WHERE id = {ph} AND user_id = {ph}
+                """,
+                (new_dates, new_num, new_notes, next_status, now_str, enquiry_id, user_id),
+            )
+        else:
+            raise ValueError("action must be 'reschedule' or 'cancel'.")
+        conn.commit()
+        cursor.execute(f"SELECT * FROM enquiries WHERE id = {ph}", (enquiry_id,))
+        updated = cursor.fetchone()
+        return dict(updated) if updated else None
     finally:
         conn.close()
 

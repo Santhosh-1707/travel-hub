@@ -169,3 +169,18 @@ class PartnerTransportRequest(BaseModel):
 
 class BookingStatusUpdateRequest(BaseModel):
     status: str
+
+
+class TravelerEnquiryModifyRequest(BaseModel):
+    action: str = "reschedule"  # "reschedule" or "cancel"
+    travel_dates: Optional[str] = None
+    num_travelers: Optional[int] = Field(default=None, ge=1, le=30)
+    notes: Optional[str] = None
+
+
+class TravelerServiceBookingModifyRequest(BaseModel):
+    action: str = "reschedule"  # "reschedule" or "cancel"
+    check_in: Optional[str] = None
+    check_out: Optional[str] = None
+    guests: Optional[int] = Field(default=None, ge=1, le=30)
+    notes: Optional[str] = None

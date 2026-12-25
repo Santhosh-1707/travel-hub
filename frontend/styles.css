@@ -8963,3 +8963,36 @@ body:not(:has(#tab-explore.active)) .compare-bar {
     padding-bottom: 4px;
   }
 }
+
+/* Booking actions & Reschedule modal polish */
+.acct-booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.acct-booking-actions .acct-danger-btn {
+  padding: 8px 14px;
+  font-size: 13px;
+  min-height: 38px;
+  border-radius: 10px;
+}
+
+.acct-status-tag.st-danger {
+  background: rgba(185, 28, 28, 0.1) !important;
+  color: #991B1B !important;
+  border: 1px solid rgba(185, 28, 28, 0.32) !important;
+}
+
+#reschedule-modal .modal-sheet {
+  background: #FAF8F2 !important;
+  border: 1px solid #DDD6C4 !important;
+  border-radius: 20px !important;
+}
+
+#resch-modal-title {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  color: #0E3B2E !important;
+  font-size: 21px !important;
+}

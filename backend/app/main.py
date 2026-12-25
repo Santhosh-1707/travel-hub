@@ -25,6 +25,8 @@ from .models import (
     PartnerStayRequest,
     PartnerTransportRequest,
     BookingStatusUpdateRequest,
+    TravelerEnquiryModifyRequest,
+    TravelerServiceBookingModifyRequest,
 )
 from .data import DESTINATIONS, AGENTS
 from .ai_service import get_travel_recommendation
@@ -64,6 +66,8 @@ from .db import (
     get_service_bookings_for_user,
     get_service_bookings_for_partner,
     update_service_booking_status,
+    modify_user_service_booking,
+    modify_user_enquiry,
     get_partner_stays,
     create_partner_stay,
     update_partner_stay,
@@ -580,6 +584,55 @@ def list_my_service_bookings(x_user_token: Optional[str] = Header(None, alias="X
     """Returns room and transport bookings created by the signed-in traveler."""
     user = _require_authenticated_user(x_user_token)
     return get_service_bookings_for_user(user["id"])
+
+
+@app.patch("/api/user/bookings/{booking_id}")
+def modify_my_service_booking(
+    booking_id: str,
+    req: TravelerServiceBookingModifyRequest,
+    x_user_token: Optional[str] = Header(None, alias="X-User-Token"),
+):
+    """Lets a signed-in traveler cancel or reschedule their own room or transport booking."""
+    user = _require_authenticated_user(x_user_token)
+    try:
+        updated = modify_user_service_booking(
+            booking_id=booking_id,
+            user_id=user["id"],
+            action=req.action,
+            check_in=req.check_in,
+            check_out=req.check_out,
+            guests=req.guests,
+            notes=req.notes,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not updated:
+        raise HTTPException(status_code=404, detail="Booking not found for your account")
+    return {"status": "success", "booking": updated}
+
+
+@app.patch("/api/user/enquiries/{enquiry_id}")
+def modify_my_user_enquiry(
+    enquiry_id: str,
+    req: TravelerEnquiryModifyRequest,
+    x_user_token: Optional[str] = Header(None, alias="X-User-Token"),
+):
+    """Lets a signed-in traveler cancel or reschedule their own guide trip enquiry."""
+    user = _require_authenticated_user(x_user_token)
+    try:
+        updated = modify_user_enquiry(
+            enquiry_id=enquiry_id,
+            user_id=user["id"],
+            action=req.action,
+            travel_dates=req.travel_dates,
+            num_travelers=req.num_travelers,
+            notes=req.notes,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not updated:
+        raise HTTPException(status_code=404, detail="Trip enquiry not found for your account")
+    return {"status": "success", "enquiry": updated}
 
 
 # ================= PUBLIC PARTNER CATALOG (STAYS & TRANSPORTS) =================

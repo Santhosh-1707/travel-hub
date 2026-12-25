@@ -307,6 +307,28 @@ def run_tests():
     sb_list = client.get("/api/user/bookings", headers={"X-User-Token": u_token})
     assert sb_list.status_code == 200 and len(sb_list.json()) == 2
 
+    # Traveler Reschedule & Cancel check on room booking & guide enquiry
+    rb_id = rb.json()["booking_id"]
+    rb_resch = client.patch(f"/api/user/bookings/{rb_id}", headers={"X-User-Token": u_token}, json={
+        "action": "reschedule",
+        "check_in": "2027-03-18",
+        "check_out": "2027-03-21",
+        "guests": 3,
+        "notes": "Early check-in requested"
+    })
+    assert rb_resch.status_code == 200 and rb_resch.json()["booking"]["check_in"] == "2027-03-18" and rb_resch.json()["booking"]["guests"] == 3
+    rb_cancel = client.patch(f"/api/user/bookings/{rb_id}", headers={"X-User-Token": u_token}, json={"action": "cancel"})
+    assert rb_cancel.status_code == 200 and rb_cancel.json()["booking"]["status"] == "Cancelled"
+
+    enq_resch = client.patch(f"/api/user/enquiries/{u_enq_id}", headers={"X-User-Token": u_token}, json={
+        "action": "reschedule",
+        "travel_dates": "2027-02-22",
+        "num_travelers": 3
+    })
+    assert enq_resch.status_code == 200 and enq_resch.json()["enquiry"]["travel_dates"] == "2027-02-22"
+    enq_cancel = client.patch(f"/api/user/enquiries/{u_enq_id}", headers={"X-User-Token": u_token}, json={"action": "cancel"})
+    assert enq_cancel.status_code == 200 and enq_cancel.json()["enquiry"]["status"] == "Cancelled"
+
     # Supabase readiness public config check (must expose no secrets)
     cfg = client.get("/api/config")
     assert cfg.status_code == 200

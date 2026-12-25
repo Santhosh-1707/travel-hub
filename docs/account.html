@@ -273,6 +273,44 @@
     </footer>
   </div>
 
+  <!-- Reschedule Booking Modal -->
+  <div class="modal-overlay" id="reschedule-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="resch-modal-title">
+    <div class="modal-sheet modal-sheet-sm">
+      <div class="modal-drag-bar"></div>
+      <div class="modal-header">
+        <div>
+          <h3 id="resch-modal-title">Reschedule Booking</h3>
+          <p class="modal-subtitle" id="resch-modal-subtitle">Update your travel dates, travelers, or notes.</p>
+        </div>
+        <button type="button" class="close-modal-btn" id="close-resch-btn" aria-label="Close">&times;</button>
+      </div>
+      <form id="reschedule-form" class="modal-form">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="resch-date-1" id="resch-date-1-lbl">Check-In / Travel Date *</label>
+            <input type="text" id="resch-date-1" required placeholder="e.g., 2027-02-14 or Flexible" class="form-input">
+          </div>
+          <div class="form-group" id="resch-date-2-wrap">
+            <label for="resch-date-2">Check-Out Date</label>
+            <input type="date" id="resch-date-2" class="form-input">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="resch-guests">Guests / Travelers *</label>
+          <input type="number" id="resch-guests" min="1" max="30" required value="2" class="form-input">
+        </div>
+        <div class="form-group">
+          <label for="resch-notes">Updated Notes (optional)</label>
+          <textarea id="resch-notes" rows="2" placeholder="Arrival time, room preference, pickup point..." class="form-input"></textarea>
+        </div>
+        <div class="acct-form-actions" style="justify-content:flex-end;">
+          <button type="button" class="btn-contact" id="cancel-resch-btn">Close</button>
+          <button type="submit" class="btn-primary" id="save-resch-btn" style="width:auto;">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div class="toast" id="acct-toast" role="status" aria-live="polite"></div>
 

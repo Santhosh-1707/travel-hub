@@ -15,6 +15,7 @@ let cloudServiceBookings = [];
 let walletState = { balance: 0, transactions: [] };
 let deviceSessions = [];
 let toastTimer = null;
+let activeReschCtx = null;
 
 document.addEventListener("DOMContentLoaded", () => {
   initTabs();
@@ -261,6 +262,7 @@ function initActions() {
   }
 
   initWalletAndDeviceActions();
+  initRescheduleModal();
 }
 
 function handleSignOut() {
@@ -585,9 +587,253 @@ function statusPillClass(status) {
   const s = String(status || "New").toLowerCase();
   if (s === "booked" || s === "confirmed" || s === "completed") return "st-green";
   if (s === "contacted" || s === "quoted") return "st-cyan";
-  if (s === "cancelled") return "st-danger";
+  if (s === "cancelled" || s === "archived") return "st-danger";
   return "st-purple";
 }
+
+function saveLocalLeads(list) {
+  try { localStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
+function saveLocalServiceBookings(list) {
+  try { localStorage.setItem(SVC_BOOKINGS_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
+function initRescheduleModal() {
+  const modal = document.getElementById("reschedule-modal");
+  if (!modal) return;
+  const close = () => { modal.style.display = "none"; activeReschCtx = null; };
+  document.getElementById("close-resch-btn")?.addEventListener("click", close);
+  document.getElementById("cancel-resch-btn")?.addEventListener("click", close);
+  modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+
+  document.getElementById("reschedule-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!activeReschCtx) return;
+    const { kind, id } = activeReschCtx;
+    const d1 = document.getElementById("resch-date-1").value.trim();
+    const d2 = document.getElementById("resch-date-2").value.trim();
+    const guests = Math.max(1, parseInt(document.getElementById("resch-guests").value || "2", 10));
+    const notes = document.getElementById("resch-notes").value.trim();
+    const btn = document.getElementById("save-resch-btn");
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+
+    try {
+      if (currentUser && userToken) {
+        const url = kind === "service"
+          ? `${API_BASE}/api/user/bookings/${encodeURIComponent(id)}`
+          : `${API_BASE}/api/user/enquiries/${encodeURIComponent(id)}`;
+        const body = kind === "service"
+          ? { action: "reschedule", check_in: d1, check_out: d2, guests, notes }
+          : { action: "reschedule", travel_dates: d1, num_travelers: guests, notes };
+        const res = await fetch(url, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", "X-User-Token": userToken },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Could not reschedule booking.");
+        if (kind === "service") {
+          cloudServiceBookings = cloudServiceBookings.map(x => x.id === id ? data.booking : x);
+        } else {
+          cloudBookings = cloudBookings.map(x => x.id === id ? data.enquiry : x);
+        }
+      } else {
+        if (kind === "service") {
+          const list = getLocalServiceBookings().map(x =>
+            x.id === id ? { ...x, check_in: d1, check_out: d2, guests, notes, status: x.status === "Cancelled" ? "Requested" : (x.status || "Requested") } : x
+          );
+          saveLocalServiceBookings(list);
+        } else {
+          const list = getLocalLeads().map(x =>
+            x.id === id ? { ...x, travel_dates: d1, num_travelers: guests, notes, status: x.status === "Cancelled" ? "New Lead" : (x.status || "New Lead") } : x
+          );
+          saveLocalLeads(list);
+        }
+      }
+      renderBookings();
+      close();
+      showAcctToast(`Booking ${id} rescheduled!`);
+    } catch (err) {
+      showAcctToast(err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Save Changes";
+    }
+  });
+}
+
+window.openRescheduleModal = function (kind, id) {
+  const modal = document.getElementById("reschedule-modal");
+  if (!modal) return;
+  const list = kind === "service"
+    ? (currentUser ? cloudServiceBookings : getLocalServiceBookings())
+    : (currentUser ? cloudBookings : getLocalLeads());
+  const item = list.find(x => x.id === id);
+  if (!item) return;
+
+  activeReschCtx = { kind, id };
+  const isRoom = kind === "service" && item.booking_type === "room";
+  document.getElementById("resch-modal-title").textContent = "Reschedule Booking";
+  document.getElementById("resch-modal-subtitle").textContent = `${item.id} — ${kind === "service" ? item.item_title : item.destination_name}`;
+
+  const d1Input = document.getElementById("resch-date-1");
+  const d1Lbl = document.getElementById("resch-date-1-lbl");
+  const d2Wrap = document.getElementById("resch-date-2-wrap");
+  const d2Input = document.getElementById("resch-date-2");
+  if (kind === "service") {
+    d1Lbl.textContent = isRoom ? "Check-In Date *" : "Journey Date *";
+    d1Input.type = "date";
+    d1Input.value = (item.check_in || "").slice(0, 10);
+    d2Wrap.style.display = isRoom ? "block" : "none";
+    d2Input.value = (item.check_out || "").slice(0, 10);
+    document.getElementById("resch-guests").value = item.guests || 2;
+  } else {
+    d1Lbl.textContent = "Travel Dates *";
+    d1Input.type = "text";
+    d1Input.value = item.travel_dates || "";
+    d2Wrap.style.display = "none";
+    d2Input.value = "";
+    document.getElementById("resch-guests").value = item.num_travelers || 2;
+  }
+  document.getElementById("resch-notes").value = item.notes || "";
+  modal.style.display = "flex";
+};
+
+window.cancelAccountBooking = async function (kind, id) {
+  if (!confirm(`Cancel booking ${id}? You can reschedule it later anytime.`)) return;
+  try {
+    if (currentUser && userToken) {
+      const url = kind === "service"
+        ? `${API_BASE}/api/user/bookings/${encodeURIComponent(id)}`
+        : `${API_BASE}/api/user/enquiries/${encodeURIComponent(id)}`;
+      const res = await fetch(url, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "X-User-Token": userToken },
+        body: JSON.stringify({ action: "cancel" })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Could not cancel booking.");
+      if (kind === "service") {
+        cloudServiceBookings = cloudServiceBookings.map(x => x.id === id ? data.booking : x);
+      } else {
+        cloudBookings = cloudBookings.map(x => x.id === id ? data.enquiry : x);
+      }
+    } else {
+      if (kind === "service") {
+        saveLocalServiceBookings(getLocalServiceBookings().map(x => x.id === id ? { ...x, status: "Cancelled" } : x));
+      } else {
+        saveLocalLeads(getLocalLeads().map(x => x.id === id ? { ...x, status: "Cancelled" } : x));
+      }
+    }
+    renderBookings();
+    showAcctToast(`Booking ${id} cancelled.`);
+  } catch (err) {
+    showAcctToast(err.message);
+  }
+};
+
+window.printBookingReceipt = function (kind, id) {
+  const list = kind === "service"
+    ? (currentUser ? cloudServiceBookings : getLocalServiceBookings())
+    : (currentUser ? cloudBookings : getLocalLeads());
+  const item = list.find(x => x.id === id);
+  if (!item) return;
+
+  const isSvc = kind === "service";
+  const title = isSvc ? (item.item_title || "Service Booking") : (item.destination_name || "India Trip Itinerary");
+  const subtitle = isSvc
+    ? `${item.from_location ? `${item.from_location} → ` : ""}${item.destination_name || ""}`
+    : `Local Guide: ${item.agent_name || "Verified Guide"} (${item.agency_name || "Travel Hub Partner"})`;
+  const dates = isSvc
+    ? (item.check_in ? (item.check_out ? `${item.check_in} to ${item.check_out}` : item.check_in) : "Flexible")
+    : (item.travel_dates || "Flexible");
+  const guests = isSvc ? (item.guests || 2) : (item.num_travelers || 2);
+  const amount = isSvc ? `₹${Number(item.total_estimate || 0).toLocaleString("en-IN")}` : "Quoted directly by guide";
+  const customer = isSvc ? (item.customer_name || (currentUser && currentUser.name) || "Traveler") : (item.traveler_name || (currentUser && currentUser.name) || "Traveler");
+  const phone = isSvc ? (item.customer_phone || (currentUser && currentUser.phone) || "") : (item.traveler_phone || (currentUser && currentUser.phone) || "");
+  const status = item.status || (isSvc ? "Requested" : "New Lead");
+  const logoUrl = `${window.location.origin}${window.location.pathname.replace(/account\.html.*$/, "")}logo.png`;
+
+  const dests = getDestinations();
+  const matchedDest = !isSvc && item.destination_id ? dests.find(d => d.id === item.destination_id) : null;
+  const highlightsHtml = matchedDest && Array.isArray(matchedDest.highlights) && matchedDest.highlights.length
+    ? `<div class="sec"><h3>Key Viewpoints &amp; Highlights</h3><ul>${matchedDest.highlights.map(h => `<li>${esc(h)}</li>`).join("")}</ul></div>`
+    : "";
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Travel Hub Receipt — ${esc(item.id)}</title>
+<style>
+  body{font-family:Inter,Arial,sans-serif;background:#FAF8F2;color:#0E3B2E;margin:0;padding:28px;}
+  .sheet{max-width:720px;margin:0 auto;background:#FFFFFF;border:1px solid #DDD6C4;border-radius:16px;padding:28px 32px;}
+  .head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #C59B27;padding-bottom:16px;margin-bottom:20px;}
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand img{width:46px;height:46px;object-fit:contain;}
+  .brand h1{margin:0;font-family:Georgia,serif;font-size:22px;color:#0E3B2E;}
+  .brand span{font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#8A6A12;}
+  .badge{background:#F4EFE4;border:1px solid #C59B27;color:#0E3B2E;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;}
+  h2{font-family:Georgia,serif;margin:0 0 4px;font-size:21px;color:#0E3B2E;}
+  .sub{color:#526860;font-size:13.5px;margin:0 0 18px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;}
+  .box{background:#FAF8F2;border:1px solid #E5DEC9;border-radius:10px;padding:10px 14px;}
+  .lbl{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#8A6A12;font-weight:700;}
+  .val{font-size:14px;font-weight:600;color:#0E3B2E;margin-top:3px;}
+  .sec{border-top:1px solid #EFEADF;padding-top:14px;margin-top:14px;font-size:13.5px;color:#2E423B;}
+  .sec h3{font-family:Georgia,serif;margin:0 0 8px;font-size:15px;color:#0E3B2E;}
+  .sec ul{margin:0;padding-left:18px;}
+  .total{display:flex;justify-content:space-between;align-items:center;background:#F4EFE4;border:1px solid #DDD6C4;border-radius:10px;padding:14px 16px;margin-top:18px;}
+  .total strong{font-size:19px;color:#0E3B2E;}
+  .foot{margin-top:20px;font-size:12px;color:#5C7069;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+  .print-btn{background:#0E3B2E;color:#FFFFFF;border:none;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer;}
+  @media print { body{background:#FFFFFF;padding:0;} .sheet{border:none;padding:0;} .no-print{display:none !important;} }
+</style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="head">
+      <div class="brand">
+        <img src="${esc(logoUrl)}" alt="Travel Hub">
+        <div><h1>Travel Hub</h1><span>Official Booking Receipt &amp; Itinerary</span></div>
+      </div>
+      <div class="badge">${esc(status)}</div>
+    </div>
+    <h2>${esc(title)}</h2>
+    <p class="sub">${esc(subtitle)}</p>
+    <div class="grid">
+      <div class="box"><div class="lbl">Booking ID</div><div class="val">${esc(item.id)}</div></div>
+      <div class="box"><div class="lbl">Travel Dates</div><div class="val">${esc(dates)}</div></div>
+      <div class="box"><div class="lbl">Traveler</div><div class="val">${esc(customer)} ${phone ? `(${esc(phone)})` : ""}</div></div>
+      <div class="box"><div class="lbl">Guests / Travelers</div><div class="val">${esc(guests)}</div></div>
+    </div>
+    ${item.notes ? `<div class="sec"><h3>Special Notes</h3><p style="margin:0;">${esc(item.notes)}</p></div>` : ""}
+    ${item.agent_notes ? `<div class="sec"><h3>Partner / Guide Reply</h3><p style="margin:0;">${esc(item.agent_notes)}</p></div>` : ""}
+    ${highlightsHtml}
+    <div class="total">
+      <span>Estimated Total <small style="color:#5C7069;">(Travel Hub Fee: ₹0 / 0%)</small></span>
+      <strong>${esc(amount)}</strong>
+    </div>
+    <div class="foot">
+      <span>Generated on ${esc(new Date().toLocaleDateString("en-IN"))} &bull; Direct 0% Commission Platform</span>
+      <button class="print-btn no-print" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  const w = window.open("", "_blank", "width=820,height=900");
+  if (!w) {
+    showAcctToast("Please allow pop-ups to print or save your PDF receipt.");
+    return;
+  }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 350);
+};
 
 function renderBookings() {
   const wrap = document.getElementById("acct-bookings-list");
@@ -615,7 +861,9 @@ function renderBookings() {
   const svcCards = svcList.map(item => {
     const isRoom = item.booking_type === "room";
     const typeLabel = isRoom ? "Room Booking" : "Transport";
-    const typeCls = isRoom ? "st-cyan" : "st-green";
+    const bkStatus = item.status || "Requested";
+    const isCancelled = bkStatus.toLowerCase() === "cancelled";
+    const badgeCls = isCancelled ? "st-danger" : (isRoom ? "st-cyan" : "st-green");
     const safeUrl = item.whatsapp_url && item.whatsapp_url.startsWith("https://") ? item.whatsapp_url : "";
     const routeTxt = item.from_location ? `${item.from_location} → ${item.destination_name}` : item.destination_name;
     const datesTxt = item.check_in
@@ -629,7 +877,7 @@ function renderBookings() {
             <h3>${esc(item.item_title || typeLabel)}</h3>
             <p class="acct-booking-guide">${esc(routeTxt)} &bull; ${esc(item.provider_name || "Travel Hub Verified")}</p>
           </div>
-          <span class="acct-status-tag ${typeCls}">${typeLabel}</span>
+          <span class="acct-status-tag ${badgeCls}">${esc(typeLabel)} &bull; ${esc(bkStatus)}</span>
         </div>
         <div class="acct-booking-meta">
           <span>Dates: <strong>${esc(datesTxt)}</strong></span>
@@ -638,8 +886,10 @@ function renderBookings() {
         </div>
         ${item.notes ? `<p class="acct-booking-notes"><strong>Notes:</strong> ${esc(item.notes)}</p>` : ""}
         <div class="acct-booking-actions">
-          <a href="./#${isRoom ? "tab-stays" : "tab-transport"}" class="btn-contact" style="text-decoration:none;">Browse ${isRoom ? "More Rooms" : "Transport"}</a>
-          ${safeUrl ? `<a href="${esc(safeUrl)}" target="_blank" rel="noopener" class="btn-primary" style="text-decoration:none;">Confirm on WhatsApp &rarr;</a>` : ""}
+          <button type="button" class="btn-contact" onclick="openRescheduleModal('service', '${esc(item.id)}')">Reschedule</button>
+          <button type="button" class="btn-contact" onclick="printBookingReceipt('service', '${esc(item.id)}')">Print / PDF</button>
+          ${!isCancelled && bkStatus.toLowerCase() !== "completed" ? `<button type="button" class="acct-danger-btn" onclick="cancelAccountBooking('service', '${esc(item.id)}')">Cancel</button>` : ""}
+          ${safeUrl && !isCancelled ? `<a href="${esc(safeUrl)}" target="_blank" rel="noopener" class="btn-primary" style="text-decoration:none;">WhatsApp &rarr;</a>` : ""}
         </div>
       </article>
     `;
@@ -647,6 +897,7 @@ function renderBookings() {
 
   const guideCards = guideList.map(item => {
     const status = item.status || "New";
+    const isCancelled = status.toLowerCase() === "cancelled";
     const safeUrl = item.whatsapp_url && item.whatsapp_url.startsWith("https://")
       ? item.whatsapp_url
       : "";
@@ -672,8 +923,11 @@ function renderBookings() {
         ${item.agent_notes ? `<p class="acct-booking-agent-notes"><strong>Guide Reply:</strong> ${esc(item.agent_notes)}</p>` : ""}
 
         <div class="acct-booking-actions">
-          <a href="${placeHref}" class="btn-contact" style="text-decoration:none;">View Place Page</a>
-          ${safeUrl ? `<a href="${esc(safeUrl)}" target="_blank" rel="noopener" class="btn-primary" style="text-decoration:none;">Chat on WhatsApp &rarr;</a>` : ""}
+          <button type="button" class="btn-contact" onclick="openRescheduleModal('enquiry', '${esc(item.id)}')">Reschedule</button>
+          <button type="button" class="btn-contact" onclick="printBookingReceipt('enquiry', '${esc(item.id)}')">Print / PDF</button>
+          ${!isCancelled && status.toLowerCase() !== "booked" ? `<button type="button" class="acct-danger-btn" onclick="cancelAccountBooking('enquiry', '${esc(item.id)}')">Cancel</button>` : ""}
+          <a href="${placeHref}" class="btn-contact" style="text-decoration:none;">Place Page</a>
+          ${safeUrl && !isCancelled ? `<a href="${esc(safeUrl)}" target="_blank" rel="noopener" class="btn-primary" style="text-decoration:none;">WhatsApp &rarr;</a>` : ""}
         </div>
       </article>
     `;

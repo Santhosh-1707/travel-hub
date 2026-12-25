@@ -307,10 +307,17 @@ def run_tests():
     sb_list = client.get("/api/user/bookings", headers={"X-User-Token": u_token})
     assert sb_list.status_code == 200 and len(sb_list.json()) == 2
 
+    # Supabase readiness public config check (must expose no secrets)
+    cfg = client.get("/api/config")
+    assert cfg.status_code == 200
+    cfg_json = cfg.json()
+    assert "database_provider" in cfg_json and "auth_provider" in cfg_json
+    assert "service_role" not in str(cfg_json).lower()
+
     u_del = client.delete("/api/user/profile", headers={"X-User-Token": u_token})
     assert u_del.status_code == 200
     assert u_del.json()["status"] == "deleted"
-    print(f"✓ [11/12] My Account, Wallet, Devices, Room & Transport Bookings, Edit & Delete Passed")
+    print(f"✓ [11/12] My Account, Wallet, Devices, Room/Transport, Supabase Config & Delete Passed")
 
     # 12. Test Agent Self-Delete Account
     del_res = client.delete("/api/agent/profile", headers={"X-Agent-Token": token})

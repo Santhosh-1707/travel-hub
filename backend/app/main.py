@@ -44,6 +44,7 @@ from .db import (
     create_user_record,
     authenticate_user,
     get_user_record,
+    get_user_by_email,
     update_user_profile,
     delete_user_record,
     create_user_token,
@@ -58,6 +59,13 @@ from .db import (
     add_user_wallet_txn,
     save_service_booking,
     get_service_bookings_for_user,
+)
+from .supabase_auth import (
+    is_supabase_auth_configured,
+    get_supabase_public_config,
+    supabase_signup,
+    supabase_login,
+    supabase_delete_auth_user,
 )
 
 # Initialize local DB if no external DB is needed at import time
@@ -131,10 +139,20 @@ def health_check():
         "status": "healthy",
         "app": "Travel Hub",
         "database": get_database_info(),
+        "auth_provider": "supabase" if is_supabase_auth_configured() else "local",
         "gemini_api_configured": bool(os.environ.get("GEMINI_API_KEY")),
         "destinations_count": len(DESTINATIONS),
         "agents_count": len(agents_list),
         "enquiries_logged": get_enquiries_count(),
+    }
+
+
+@app.get("/api/config")
+def public_config():
+    """Returns only non-secret public runtime flags for the frontend."""
+    return {
+        "database_provider": get_database_info()["provider"],
+        **get_supabase_public_config(),
     }
 
 
@@ -300,7 +318,23 @@ def submit_enquiry(
 
 @app.post("/api/user/register")
 def register_user(req: UserRegisterRequest, request: Request):
-    """Creates a traveler account and returns an authenticated session."""
+    """Creates a traveler account (using Supabase Auth when configured) and returns an active session."""
+    auth_uid = ""
+    if is_supabase_auth_configured():
+        try:
+            sb = supabase_signup(
+                email=req.email,
+                password=req.password,
+                name=req.name,
+                phone=req.phone,
+                home_city=req.home_city or "",
+            )
+            auth_uid = sb.get("auth_user_id", "")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail="Could not reach Supabase Auth.") from exc
+
     try:
         user = create_user_record(
             name=req.name,
@@ -308,6 +342,7 @@ def register_user(req: UserRegisterRequest, request: Request):
             phone=req.phone,
             password=req.password,
             home_city=req.home_city or "",
+            auth_user_id=auth_uid,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -316,20 +351,54 @@ def register_user(req: UserRegisterRequest, request: Request):
     ip = request.headers.get("x-forwarded-for") or (request.client.host if request.client else "")
     session = create_user_session(user["id"], ua, ip)
     token = create_user_token(user["id"], session_id=session["id"])
-    return {"status": "success", "token": token, "user": user, "session_id": session["id"]}
+    return {
+        "status": "success",
+        "token": token,
+        "user": user,
+        "session_id": session["id"],
+        "auth_provider": "supabase" if auth_uid else "local",
+    }
 
 
 @app.post("/api/user/login")
 def login_user(req: UserLoginRequest, request: Request):
-    """Authenticates a traveler by email or phone + password."""
-    user = authenticate_user(req.identifier, req.password)
+    """Authenticates a traveler via Supabase Auth (when configured) or email/phone + password."""
+    user = None
+    ident = (req.identifier or "").strip()
+    auth_provider = "local"
+
+    if is_supabase_auth_configured() and "@" in ident:
+        sb_user = supabase_login(ident, req.password)
+        if sb_user:
+            auth_provider = "supabase"
+            user = get_user_by_email(sb_user["email"])
+            if not user:
+                meta = sb_user.get("user_metadata") or {}
+                user = create_user_record(
+                    name=meta.get("name") or ident.split("@")[0],
+                    email=sb_user["email"],
+                    phone=meta.get("phone") or "",
+                    password=req.password,
+                    home_city=meta.get("home_city") or "",
+                    auth_user_id=sb_user["auth_user_id"],
+                )
+
+    if not user:
+        user = authenticate_user(ident, req.password)
+
     if not user:
         raise HTTPException(status_code=401, detail="Invalid email/phone or password")
     ua = request.headers.get("user-agent", "")
     ip = request.headers.get("x-forwarded-for") or (request.client.host if request.client else "")
     session = create_user_session(user["id"], ua, ip)
     token = create_user_token(user["id"], session_id=session["id"])
-    return {"status": "success", "token": token, "user": user, "session_id": session["id"]}
+    return {
+        "status": "success",
+        "token": token,
+        "user": user,
+        "session_id": session["id"],
+        "auth_provider": auth_provider,
+    }
 
 
 @app.get("/api/user/me")
@@ -363,6 +432,12 @@ def update_my_user_profile(
 def delete_my_user_profile(x_user_token: Optional[str] = Header(None, alias="X-User-Token")):
     """Permanently deletes the signed-in traveler's account and their saved enquiries."""
     user = _require_authenticated_user(x_user_token)
+    auth_uid = user.get("auth_user_id", "")
+    if auth_uid:
+        try:
+            supabase_delete_auth_user(auth_uid)
+        except Exception:
+            pass
     deleted = delete_user_record(user["id"])
     if not deleted:
         raise HTTPException(status_code=404, detail="Account not found")

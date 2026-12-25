@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS enquiries (
 _USERS_SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
+    auth_user_id TEXT DEFAULT '',
     name TEXT NOT NULL,
     email TEXT UNIQUE NOT NULL,
     phone TEXT NOT NULL,
@@ -161,16 +162,33 @@ def _load_local_env() -> None:
 
 
 def _get_postgres_url() -> Optional[str]:
-    """Return the configured Vercel/Neon PostgreSQL connection URL, if any."""
+    """Return the configured PostgreSQL URL (preferring Supabase over Neon)."""
     _load_local_env()
-    for key in (
+    has_supabase = bool(
+        (os.environ.get("SUPABASE_URL") or os.environ.get("NEXT_PUBLIC_SUPABASE_URL") or "").strip()
+    )
+    ordered_keys = (
+        "SUPABASE_DB_URL",
+        "SUPABASE_POSTGRES_URL",
+        "SUPABASE_POSTGRES_PRISMA_URL",
+        "POSTGRES_URL",
+        "POSTGRES_PRISMA_URL",
+        "POSTGRES_URL_NON_POOLING",
+        "DATABASE_URL",
+        "TRAVEL_HUB_DB_DATABASE_URL",
+        "TRAVEL_HUB_DB_POSTGRES_URL",
+        "TRAVEL_HUB_DB_POSTGRES_PRISMA_URL",
+    ) if has_supabase else (
+        "SUPABASE_DB_URL",
+        "SUPABASE_POSTGRES_URL",
         "TRAVEL_HUB_DB_DATABASE_URL",
         "TRAVEL_HUB_DB_POSTGRES_URL",
         "TRAVEL_HUB_DB_POSTGRES_PRISMA_URL",
         "DATABASE_URL",
         "POSTGRES_URL",
         "POSTGRES_PRISMA_URL",
-    ):
+    )
+    for key in ordered_keys:
         val = (os.environ.get(key) or "").strip()
         if val.startswith(("postgres://", "postgresql://")):
             return val
@@ -179,9 +197,16 @@ def _get_postgres_url() -> Optional[str]:
 
 def get_database_info() -> Dict[str, Any]:
     """Describe the active database backend without exposing credentials."""
+    _load_local_env()
     pg_url = _get_postgres_url()
     if pg_url:
-        return {"backend": "postgres", "provider": "vercel-neon", "configured": True}
+        is_supa = (
+            "supabase" in pg_url.lower()
+            or bool((os.environ.get("SUPABASE_DB_URL") or os.environ.get("SUPABASE_POSTGRES_URL") or "").strip())
+            or bool((os.environ.get("SUPABASE_URL") or os.environ.get("NEXT_PUBLIC_SUPABASE_URL") or "").strip())
+        )
+        provider = "supabase" if is_supa else "vercel-neon"
+        return {"backend": "postgres", "provider": provider, "configured": True}
     return {"backend": "sqlite", "provider": "local", "configured": True}
 
 
@@ -224,6 +249,17 @@ def _ensure_enquiries_columns(cursor, is_pg: bool) -> None:
             cursor.execute("ALTER TABLE enquiries ADD COLUMN updated_at TEXT DEFAULT ''")
         if "user_id" not in existing:
             cursor.execute("ALTER TABLE enquiries ADD COLUMN user_id TEXT DEFAULT ''")
+
+
+def _ensure_users_columns(cursor, is_pg: bool) -> None:
+    """Safely add auth_user_id column for Supabase Auth linking."""
+    if is_pg:
+        cursor.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_user_id TEXT DEFAULT ''")
+    else:
+        cursor.execute("PRAGMA table_info(users)")
+        existing = {row[1] for row in cursor.fetchall()}
+        if "auth_user_id" not in existing:
+            cursor.execute("ALTER TABLE users ADD COLUMN auth_user_id TEXT DEFAULT ''")
 
 
 def _seed_default_agents(cursor, is_pg: bool) -> None:
@@ -288,6 +324,7 @@ def init_db() -> None:
         cursor.execute(_ENQUIRIES_SCHEMA_SQL)
         _ensure_enquiries_columns(cursor, is_pg)
         cursor.execute(_USERS_SCHEMA_SQL)
+        _ensure_users_columns(cursor, is_pg)
         cursor.execute(_USER_WALLET_SCHEMA_SQL)
         cursor.execute(_USER_SESSIONS_SCHEMA_SQL)
         cursor.execute(_SERVICE_BOOKINGS_SCHEMA_SQL)
@@ -445,14 +482,30 @@ def get_user_record(user_id: str) -> Optional[Dict[str, Any]]:
         conn.close()
 
 
+def get_user_by_email(email: str) -> Optional[Dict[str, Any]]:
+    _ensure_initialized()
+    clean_email = (email or "").strip().lower()
+    if not clean_email:
+        return None
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"SELECT * FROM users WHERE LOWER(email) = {_ph()}", (clean_email,))
+        row = cursor.fetchone()
+        return _sanitize_user_row(row) if row else None
+    finally:
+        conn.close()
+
+
 def create_user_record(
     name: str,
     email: str,
     phone: str,
     password: str,
     home_city: str = "",
+    auth_user_id: str = "",
 ) -> Dict[str, Any]:
-    """Create a traveler account in Postgres or SQLite."""
+    """Create a traveler account in Supabase/Neon Postgres or SQLite."""
     _ensure_initialized()
     clean_email = (email or "").strip().lower()
     if "@" not in clean_email or "." not in clean_email.split("@")[-1]:
@@ -471,11 +524,12 @@ def create_user_record(
         cursor.execute(
             f"""
             INSERT INTO users (
-                id, name, email, phone, home_city, password_hash, created_at, updated_at
-            ) VALUES ({', '.join([ph] * 8)})
+                id, auth_user_id, name, email, phone, home_city, password_hash, created_at, updated_at
+            ) VALUES ({', '.join([ph] * 9)})
             """,
             (
                 user_id,
+                (auth_user_id or "").strip(),
                 name.strip(),
                 clean_email,
                 phone.strip(),

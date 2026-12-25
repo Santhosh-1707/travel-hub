@@ -309,47 +309,10 @@ function initScrollEffects() {
   initScrollReveal();
 }
 
-let scrollRevealObserver = null;
-
 function initScrollReveal() {
-  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const targetSelector =
-    ".tailor-card, .mosaic-card, .deal-card, .featured-strip-head, .featured-route-card, " +
-    ".recommendation-card, .cost-breakdown-card, .agents-section, .alternatives-section, " +
-    ".tip-card, .trust-banner, .site-footer";
-  const targets = document.querySelectorAll(targetSelector);
-
-  if (prefersReduced || !("IntersectionObserver" in window)) {
-    targets.forEach(el => el.classList.add("is-revealed"));
-    return;
+  if (typeof window.refreshScrollMotion === "function") {
+    window.refreshScrollMotion();
   }
-
-  if (!scrollRevealObserver) {
-    scrollRevealObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-revealed");
-            scrollRevealObserver.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.08, rootMargin: "0px 0px -28px 0px" }
-    );
-  }
-
-  targets.forEach((el, idx) => {
-    if (el.dataset.revealReady === "1") return;
-    el.dataset.revealReady = "1";
-    el.classList.add("scroll-reveal");
-    if (el.classList.contains("tailor-card")) {
-      el.classList.add("reveal-left");
-    } else if (el.classList.contains("mosaic-card") || el.classList.contains("featured-route-card") || el.classList.contains("tip-card")) {
-      el.classList.add("reveal-scale");
-      el.style.setProperty("--reveal-delay", `${(idx % 4) * 75}ms`);
-    }
-    scrollRevealObserver.observe(el);
-  });
 }
 
 function applyStaggerAnimation(container, selector) {

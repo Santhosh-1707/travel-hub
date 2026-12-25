@@ -7814,3 +7814,71 @@ input::placeholder {
   color: #FCE9B0 !important;
   border: 1px solid rgba(197, 155, 39, 0.5) !important;
 }
+
+/* =====================================================================
+   BIDIRECTIONAL SCROLL-IN & SCROLL-BACK ANIMATION + FINAL 2 PILL FIXES
+   ===================================================================== */
+.scroll-reveal {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    transform 0.56s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.scroll-reveal.from-below {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0) scale(0.98);
+}
+
+.scroll-reveal.from-above {
+  opacity: 0;
+  transform: translate3d(0, -24px, 0) scale(0.985);
+}
+
+.scroll-reveal.reveal-left.from-below {
+  transform: translate3d(-22px, 18px, 0);
+}
+
+.scroll-reveal.reveal-left.from-above {
+  transform: translate3d(-22px, -18px, 0);
+}
+
+.scroll-reveal.reveal-scale.from-below {
+  transform: translate3d(0, 22px, 0) scale(0.96);
+}
+
+.scroll-reveal.reveal-scale.from-above {
+  transform: translate3d(0, -18px, 0) scale(0.97);
+}
+
+.scroll-reveal.is-revealed {
+  opacity: 1 !important;
+  transform: translate3d(0, 0, 0) scale(1) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal,
+  .scroll-reveal.from-below,
+  .scroll-reveal.from-above,
+  .scroll-reveal.reveal-left,
+  .scroll-reveal.reveal-scale {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* Final 2 small pill contrast fixes spotted during Heritage review */
+.dest-item-state-pill {
+  background: rgba(14, 59, 46, 0.92) !important;
+  color: #FCE9B0 !important;
+  border: 1px solid rgba(197, 155, 39, 0.6) !important;
+}
+
+.auth-spot-region {
+  color: #FCE9B0 !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em !important;
+}

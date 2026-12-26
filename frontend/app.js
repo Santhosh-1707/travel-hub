@@ -1183,7 +1183,7 @@ function renderAgentCardHTML(agent, destinationId) {
           <button class="btn-contact" data-agent-id="${safeAgentId}" data-dest-id="${safeDestId}" onclick="openEnquiryModalFromBtn(this)">
             Book Trip
           </button>
-          <a class="btn-whatsapp-sm" href="https://wa.me/${encodeURIComponent(agent.whatsapp)}?text=${encodeURIComponent(`Namaste ${agent.name}! I found your profile on Travel Hub. Looking to plan an adventure tour.`)}" target="_blank" rel="noopener">
+          <a class="btn-whatsapp-sm" href="https://wa.me/${encodeURIComponent(agent.whatsapp)}?text=${encodeURIComponent(`Hello ${agent.name}! I found your profile on Travel Hub. Looking to plan an adventure tour.`)}" target="_blank" rel="noopener">
             ${ICONS.whatsapp}
             <span>WhatsApp</span>
           </a>
@@ -1426,7 +1426,7 @@ function renderDestinationsGrid(destinations) {
     const isSaved = wishlist.includes(d.id);
     const isCompared = compareIds.includes(d.id);
     const waHref = matchingAgent
-      ? `https://wa.me/${encodeURIComponent(matchingAgent.whatsapp)}?text=${encodeURIComponent(`Namaste ${matchingAgent.name}! I saw ${d.name} on Travel Hub and would like a direct quote.`)}`
+      ? `https://wa.me/${encodeURIComponent(matchingAgent.whatsapp)}?text=${encodeURIComponent(`Hello ${matchingAgent.name}! I saw ${d.name} on Travel Hub and would like a direct quote.`)}`
       : "";
 
     return `
@@ -1967,7 +1967,7 @@ function initModal() {
 
     let whatsappUrl = "";
     if (agent.whatsapp) {
-      const rawMsg = `Namaste ${agent.name}! I am ${name}. Found your profile on Travel Hub.\nTrip: ${destName}\nTravelers: ${travelers}\nDates: ${date || 'Flexible'}\nNotes: ${notes || 'Looking for quote'}`;
+      const rawMsg = `Hello ${agent.name}! I am ${name}. Found your profile on Travel Hub.\nTrip: ${destName}\nTravelers: ${travelers}\nDates: ${date || 'Flexible'}\nNotes: ${notes || 'Looking for quote'}`;
       whatsappUrl = `https://wa.me/${agent.whatsapp}?text=${encodeURIComponent(rawMsg)}`;
     }
 

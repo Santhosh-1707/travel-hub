@@ -318,7 +318,7 @@
 
     const prefix = type === "room" ? "STAY" : "TRN";
     let bookingId = `${prefix}-${Math.floor(100000 + Math.random() * 900000)}`;
-    let waUrl = `https://wa.me/919000000000?text=${encodeURIComponent(`Namaste Travel Hub! Request ${bookingId} for ${payload.item_title} (${payload.destination_name}), Est. ₹${total.toLocaleString("en-IN")}.`)}`;
+    let waUrl = `https://wa.me/919000000000?text=${encodeURIComponent(`Hello Travel Hub! Request ${bookingId} for ${payload.item_title} (${payload.destination_name}), Est. ₹${total.toLocaleString("en-IN")}.`)}`;
     let createdAt = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
 
     try {

@@ -404,7 +404,7 @@ def submit_enquiry(
 
     total_travelers = max(1, enquiry.adults_count + enquiry.children_count) if (enquiry.adults_count or enquiry.children_count) else enquiry.num_travelers
     msg = (
-        f"Namaste {agent.name}! I found your profile on Travel Hub.\n"
+        f"Hello {agent.name}! I found your profile on Travel Hub.\n"
         f"I am planning a trip to *{dest_name}* for {total_travelers} people ({enquiry.adults_count} Adults, {enquiry.children_count} Children).\n"
         f"Traveler Name: {enquiry.traveler_name}\n"
         f"Dates: {enquiry.travel_dates or 'Flexible'}\n"
@@ -655,7 +655,7 @@ def submit_service_booking(
     route_line = f"Route: {req.from_location} -> {req.destination_name}\n" if req.from_location else f"Destination: {req.destination_name}\n"
     dates_line = f"Dates: {req.check_in or 'Flexible'}" + (f" to {req.check_out}" if req.check_out else "") + "\n"
     msg = (
-        f"Namaste Travel Hub Desk! New {label} Booking Request ({booking_id}).\n"
+        f"Hello Travel Hub Desk! New {label} Booking Request ({booking_id}).\n"
         f"Option: {req.item_title}\n"
         f"{route_line}{dates_line}"
         f"Units: {req.quantity} | Guests: {req.guests}\n"

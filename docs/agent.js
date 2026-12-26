@@ -704,7 +704,7 @@ function renderLeads() {
     const phoneDigits = String(lead.traveler_phone || "").replace(/\D/g, "");
     const waDigits = phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits;
     const replyMsg = encodeURIComponent(
-      `Namaste ${lead.traveler_name}! This is ${currentAgent.name} from ${currentAgent.agency_name} regarding your Travel Hub enquiry (${lead.id}) for ${lead.destination_name}.`
+      `Hello ${lead.traveler_name}! This is ${currentAgent.name} from ${currentAgent.agency_name} regarding your Travel Hub enquiry (${lead.id}) for ${lead.destination_name}.`
     );
     const currentStatus = lead.status || "New Lead";
     const statusClass = currentStatus.toLowerCase().replace(/\s+/g, "-");
@@ -1041,7 +1041,7 @@ function renderPartnerBookings() {
     const roomNote = b.room_number ? ` Room #: ${b.room_number}.` : "";
     const statusVerb = b.status === "Confirmed" ? "CONFIRMED" : (b.status === "Cancelled" ? "CANCELLED" : (b.status === "Completed" ? "COMPLETED" : "updated"));
     const replyMsg = encodeURIComponent(
-      `Namaste ${b.customer_name}! Your Travel Hub ${isRoom ? "Room" : "Transport"} booking (${b.id}) for ${b.item_title} is ${statusVerb}.${roomNote} ${b.provider_phone ? `Contact: ${b.provider_phone}.` : ""}`
+      `Hello ${b.customer_name}! Your Travel Hub ${isRoom ? "Room" : "Transport"} booking (${b.id}) for ${b.item_title} is ${statusVerb}.${roomNote} ${b.provider_phone ? `Contact: ${b.provider_phone}.` : ""}`
     );
     const adultCount = Number(b.adults_count || b.guests || 2);
     const childCount = Number(b.children_count || 0);

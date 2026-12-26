@@ -45,7 +45,7 @@
         <button type="button" class="th-chat-close" id="th-chat-close" aria-label="Close chat">&times;</button>
       </div>
       <div class="th-chat-body" id="th-chat-body">
-        <div class="th-chat-msg is-bot">Namaste! I'm your <strong>Travel Hub AI</strong> assistant. Ask me about India trip routes, ₹ budgets, best seasons, packing lists, hotels, or cancellation policy.</div>
+        <div class="th-chat-msg is-bot">Hello! I'm your <strong>Travel Hub AI</strong> assistant. Ask me about India trip routes, ₹ budgets, best seasons, packing lists, hotels, or cancellation policy.</div>
         <div class="th-chat-chips" id="th-chat-chips">
           <button type="button" data-q="Best 3-day Tamil Nadu trip under ₹18,000?">Tamil Nadu 3-day trip</button>
           <button type="button" data-q="Best month to visit Manali for snow?">Manali snow season</button>

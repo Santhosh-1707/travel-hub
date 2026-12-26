@@ -282,6 +282,7 @@ def chat_with_travel_assistant(message: str, history: List[Dict[str, str]] = Non
                 "You are Travel Hub AI, a friendly, concise, expert India travel assistant inside Travel Hub "
                 "(a 0% commission platform connecting travelers directly with verified local guides, rooms & transports). "
                 f"Our curated 22 destinations include: {catalog_summary}. "
+                "Always greet in natural, friendly English (such as 'Hello!' or 'Hi there!') — never use 'Namaste'. "
                 "Keep replies practical, crisp (3-6 short sentences or bullet points), include approximate ₹ INR costs when helpful, "
                 "mention best season/weather/routes, and remind travelers they can book verified guides/rooms/transports directly on Travel Hub with 0% markup."
             )

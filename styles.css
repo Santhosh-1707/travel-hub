@@ -9436,3 +9436,22 @@ body:not(:has(#tab-explore.active)) .compare-bar {
     right: 24px !important;
   }
 }
+
+/* Sharp contrast for Owner Admin sign-in card & legal/SEO readability */
+#adm-login-view.planner-form-card {
+  background: #FFFFFF !important;
+  border: 1.5px solid #C59B27 !important;
+  box-shadow: 0 12px 34px rgba(14, 59, 46, 0.1) !important;
+  padding: 26px 28px !important;
+  border-radius: 18px !important;
+}
+
+#adm-login-view .view-header h2 {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  color: #0E3B2E !important;
+}
+
+#adm-login-view .view-header p,
+#adm-login-view label {
+  color: #344C44 !important;
+}

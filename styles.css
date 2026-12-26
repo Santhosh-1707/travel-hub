@@ -9225,3 +9225,214 @@ body:not(:has(#tab-explore.active)) .compare-bar {
   font-size: 13px;
   color: #465D55;
 }
+
+/* =====================================================================
+   v11.0 FLOATING GEMINI AI CHAT WIDGET & UPI PAYMENT MODAL
+   ===================================================================== */
+
+.th-chat-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 24px;
+  z-index: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: #0E3B2E;
+  color: #FCE9B0;
+  border: 1.5px solid #C59B27;
+  font-family: 'Inter', sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(14, 59, 46, 0.28);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.th-chat-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 32px rgba(14, 59, 46, 0.34);
+}
+
+.th-chat-drawer {
+  position: fixed;
+  right: 20px;
+  bottom: 84px;
+  width: min(370px, calc(100vw - 24px));
+  height: min(500px, calc(100dvh - 130px));
+  z-index: 920;
+  background: #FAF8F2;
+  border: 1.5px solid #C59B27;
+  border-radius: 18px;
+  box-shadow: 0 22px 54px rgba(14, 59, 46, 0.26);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.th-chat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: #0E3B2E;
+  color: #FFFFFF;
+}
+
+.th-chat-head strong {
+  display: block;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 16px;
+  color: #FCE9B0;
+}
+
+.th-chat-head span {
+  font-size: 11px;
+  color: #DCE8E2;
+}
+
+.th-chat-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(252, 233, 176, 0.4);
+  background: transparent;
+  color: #FCE9B0;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.th-chat-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.th-chat-msg {
+  padding: 10px 13px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  max-width: 88%;
+}
+
+.th-chat-msg.is-bot {
+  align-self: flex-start;
+  background: #FFFFFF;
+  color: #0E3B2E;
+  border: 1px solid #DDD6C4;
+}
+
+.th-chat-msg.is-user {
+  align-self: flex-end;
+  background: #0E3B2E;
+  color: #FFFFFF;
+}
+
+.th-chat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.th-chat-chips button {
+  border: 1px solid #C59B27;
+  background: #F4EFE4;
+  color: #0E3B2E;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.th-chat-form {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #FFFFFF;
+  border-top: 1px solid #E5DEC9;
+}
+
+.th-chat-form input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #CFC6B0;
+  border-radius: 10px;
+  padding: 9px 11px;
+  font-size: 13px;
+  color: #0E3B2E;
+  background: #FAF8F2;
+}
+
+.th-chat-form button {
+  background: #0E3B2E;
+  color: #FFFFFF;
+  border: none;
+  border-radius: 10px;
+  padding: 0 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .th-chat-fab {
+    right: 14px;
+    bottom: 84px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+  }
+  body:has(#tab-place-detail.active) .th-chat-fab {
+    bottom: 146px;
+  }
+  .th-chat-drawer {
+    right: 12px;
+    bottom: 138px;
+  }
+}
+
+.pay-qr-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #FAF8F2;
+  border: 1px solid #DDD6C4;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+
+.pay-qr-card img {
+  width: 96px;
+  height: 96px;
+  border-radius: 8px;
+  border: 1px solid #0E3B2E;
+  background: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.pay-qr-card strong {
+  display: block;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 24px;
+  color: #0E3B2E;
+  margin: 2px 0;
+}
+
+.pay-qr-card small {
+  font-size: 12px;
+  color: #526860;
+}
+
+/* Keep scroll-to-top arrow clear above floating Ask AI button */
+@media (min-width: 768px) {
+  .scroll-top-btn {
+    bottom: 80px !important;
+    right: 24px !important;
+  }
+}

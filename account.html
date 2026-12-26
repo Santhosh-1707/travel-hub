@@ -342,11 +342,51 @@
     </div>
   </div>
 
+  <!-- UPI / Razorpay Test Payment Modal -->
+  <div class="modal-overlay" id="payment-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="pay-modal-title">
+    <div class="modal-sheet modal-sheet-sm">
+      <div class="modal-drag-bar"></div>
+      <div class="modal-header">
+        <div>
+          <h3 id="pay-modal-title">Complete Booking Payment</h3>
+          <p class="modal-subtitle" id="pay-modal-subtitle">UPI QR / Razorpay Test Checkout (0% Travel Hub fee)</p>
+        </div>
+        <button type="button" class="close-modal-btn" id="close-pay-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="pay-qr-card">
+        <img id="pay-qr-img" src="" alt="UPI Payment QR Code">
+        <div>
+          <span class="mini-lbl">Amount Payable</span>
+          <strong id="pay-amount-display">₹0</strong>
+          <small>UPI ID: <code>travelhub@upi</code> (Demo / Test)</small>
+        </div>
+      </div>
+      <form id="payment-form" class="modal-form">
+        <div class="form-group">
+          <label for="pay-method">Payment Method</label>
+          <select id="pay-method" class="form-select">
+            <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
+            <option value="Razorpay Test">Razorpay Test Checkout</option>
+            <option value="Card Demo">Debit / Credit Card (Demo)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="pay-ref">UTR / Transaction Reference (optional for demo)</label>
+          <input type="text" id="pay-ref" placeholder="Auto-generated if left blank" class="form-input">
+        </div>
+        <button type="submit" class="btn-primary" id="pay-submit-btn">Mark Booking as Paid</button>
+        <p class="key-hint" style="margin:0;text-align:center;">Demo/test mode — no real money is charged here. Live Razorpay keys can be attached via <code>RAZORPAY_KEY_ID</code>.</p>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div class="toast" id="acct-toast" role="status" aria-live="polite"></div>
 
   <script src="./static_data.js"></script>
+  <script src="./custom_select.js"></script>
   <script src="./account.js"></script>
+  <script src="./ai_chat.js"></script>
   <script>
     (function () {
       try {

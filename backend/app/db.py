@@ -332,6 +332,10 @@ def _ensure_enquiries_columns(cursor, is_pg: bool) -> None:
         cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS user_id TEXT DEFAULT ''")
         cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS adults_count INTEGER DEFAULT 2")
         cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS children_count INTEGER DEFAULT 0")
+        cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS payment_status TEXT DEFAULT 'Unpaid'")
+        cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS payment_ref TEXT DEFAULT ''")
+        cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS payment_method TEXT DEFAULT ''")
+        cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS paid_amount INTEGER DEFAULT 0")
     else:
         cursor.execute("PRAGMA table_info(enquiries)")
         existing = {row[1] for row in cursor.fetchall()}
@@ -345,6 +349,14 @@ def _ensure_enquiries_columns(cursor, is_pg: bool) -> None:
             cursor.execute("ALTER TABLE enquiries ADD COLUMN adults_count INTEGER DEFAULT 2")
         if "children_count" not in existing:
             cursor.execute("ALTER TABLE enquiries ADD COLUMN children_count INTEGER DEFAULT 0")
+        if "payment_status" not in existing:
+            cursor.execute("ALTER TABLE enquiries ADD COLUMN payment_status TEXT DEFAULT 'Unpaid'")
+        if "payment_ref" not in existing:
+            cursor.execute("ALTER TABLE enquiries ADD COLUMN payment_ref TEXT DEFAULT ''")
+        if "payment_method" not in existing:
+            cursor.execute("ALTER TABLE enquiries ADD COLUMN payment_method TEXT DEFAULT ''")
+        if "paid_amount" not in existing:
+            cursor.execute("ALTER TABLE enquiries ADD COLUMN paid_amount INTEGER DEFAULT 0")
 
 
 def _ensure_users_columns(cursor, is_pg: bool) -> None:
@@ -362,11 +374,14 @@ def _ensure_agents_columns(cursor, is_pg: bool) -> None:
     """Safely add partner_types column to pre-existing agents tables."""
     if is_pg:
         cursor.execute("ALTER TABLE agents ADD COLUMN IF NOT EXISTS partner_types TEXT DEFAULT 'guide'")
+        cursor.execute("ALTER TABLE agents ADD COLUMN IF NOT EXISTS is_approved INTEGER DEFAULT 1")
     else:
         cursor.execute("PRAGMA table_info(agents)")
         existing = {row[1] for row in cursor.fetchall()}
         if "partner_types" not in existing:
             cursor.execute("ALTER TABLE agents ADD COLUMN partner_types TEXT DEFAULT 'guide'")
+        if "is_approved" not in existing:
+            cursor.execute("ALTER TABLE agents ADD COLUMN is_approved INTEGER DEFAULT 1")
 
 
 def _ensure_service_bookings_columns(cursor, is_pg: bool) -> None:
@@ -377,6 +392,10 @@ def _ensure_service_bookings_columns(cursor, is_pg: bool) -> None:
         cursor.execute("ALTER TABLE service_bookings ADD COLUMN IF NOT EXISTS children_count INTEGER DEFAULT 0")
         cursor.execute("ALTER TABLE service_bookings ADD COLUMN IF NOT EXISTS room_number TEXT DEFAULT ''")
         cursor.execute("ALTER TABLE service_bookings ADD COLUMN IF NOT EXISTS provider_phone TEXT DEFAULT ''")
+        cursor.execute("ALTER TABLE service_bookings ADD COLUMN IF NOT EXISTS payment_status TEXT DEFAULT 'Unpaid'")
+        cursor.execute("ALTER TABLE service_bookings ADD COLUMN IF NOT EXISTS payment_ref TEXT DEFAULT ''")
+        cursor.execute("ALTER TABLE service_bookings ADD COLUMN IF NOT EXISTS payment_method TEXT DEFAULT ''")
+        cursor.execute("ALTER TABLE service_bookings ADD COLUMN IF NOT EXISTS paid_amount INTEGER DEFAULT 0")
     else:
         cursor.execute("PRAGMA table_info(service_bookings)")
         existing = {row[1] for row in cursor.fetchall()}
@@ -390,6 +409,14 @@ def _ensure_service_bookings_columns(cursor, is_pg: bool) -> None:
             cursor.execute("ALTER TABLE service_bookings ADD COLUMN room_number TEXT DEFAULT ''")
         if "provider_phone" not in existing:
             cursor.execute("ALTER TABLE service_bookings ADD COLUMN provider_phone TEXT DEFAULT ''")
+        if "payment_status" not in existing:
+            cursor.execute("ALTER TABLE service_bookings ADD COLUMN payment_status TEXT DEFAULT 'Unpaid'")
+        if "payment_ref" not in existing:
+            cursor.execute("ALTER TABLE service_bookings ADD COLUMN payment_ref TEXT DEFAULT ''")
+        if "payment_method" not in existing:
+            cursor.execute("ALTER TABLE service_bookings ADD COLUMN payment_method TEXT DEFAULT ''")
+        if "paid_amount" not in existing:
+            cursor.execute("ALTER TABLE service_bookings ADD COLUMN paid_amount INTEGER DEFAULT 0")
 
 
 def _seed_default_agents(cursor, is_pg: bool) -> None:
@@ -552,6 +579,14 @@ def create_agent_token(agent_id: str, ttl_seconds: int = 7 * 24 * 3600) -> str:
 
 def verify_agent_token(token: str) -> Optional[str]:
     return _verify_token(token, "agent")
+
+
+def create_admin_token(ttl_seconds: int = 24 * 3600) -> str:
+    return _create_token("admin_owner", "admin", ttl_seconds)
+
+
+def verify_admin_token(token: str) -> Optional[str]:
+    return _verify_token(token, "admin")
 
 
 def create_user_token(user_id: str, ttl_seconds: int = 7 * 24 * 3600, session_id: Optional[str] = None) -> str:
@@ -992,7 +1027,6 @@ def authenticate_user(identifier: str, password: str) -> Optional[Dict[str, Any]
     finally:
         conn.close()
 
-
 # ---------- Room & Transport Service Bookings ----------
 
 def save_service_booking(record: Dict[str, Any]) -> Dict[str, Any]:
@@ -1167,7 +1201,6 @@ def authenticate_agent(identifier: str, password: str) -> Optional[Dict[str, Any
         return None
     finally:
         conn.close()
-
 
 def create_agent_record(payload: Dict[str, Any], password: str) -> Dict[str, Any]:
     """Register a new local guide/agent account in Postgres or SQLite."""
@@ -1866,7 +1899,125 @@ def lookup_booking_verification(booking_id: str) -> Optional[Dict[str, Any]]:
                 "room_number": "",
                 "masked_traveler": _mask_name(r.get("traveler_name") or "Traveler"),
             }
-        return None
+    finally:
+        conn.close()
+
+
+# ---------- Payments & Owner Admin Helpers ----------
+
+def confirm_booking_payment(
+    booking_kind: str,
+    booking_id: str,
+    user_id: str,
+    payment_method: str,
+    payment_ref: str,
+    amount: int,
+) -> Optional[Dict[str, Any]]:
+    _ensure_initialized()
+    ph = _ph()
+    kind = (booking_kind or "service").strip().lower()
+    table = "service_bookings" if kind == "service" else "enquiries"
+    clean_ref = (payment_ref or "").strip() or f"PAY-{uuid.uuid4().hex[:8].upper()}"
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"SELECT * FROM {table} WHERE id = {ph} AND user_id = {ph}", (booking_id, user_id))
+        existing = cursor.fetchone()
+        if not existing:
+            return None
+        row = dict(existing)
+        paid_val = int(amount) if int(amount or 0) > 0 else int(row.get("total_estimate") or 0)
+        cursor.execute(
+            f"""
+            UPDATE {table}
+            SET payment_status = {ph}, payment_ref = {ph}, payment_method = {ph}, paid_amount = {ph}
+            WHERE id = {ph} AND user_id = {ph}
+            """,
+            ("Paid", clean_ref, (payment_method or "UPI").strip(), paid_val, booking_id, user_id),
+        )
+        conn.commit()
+        cursor.execute(f"SELECT * FROM {table} WHERE id = {ph}", (booking_id,))
+        updated = cursor.fetchone()
+        return dict(updated) if updated else None
+    finally:
+        conn.close()
+
+
+def set_partner_approval(agent_id: str, is_approved: bool) -> Optional[Dict[str, Any]]:
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"UPDATE agents SET is_approved = {ph} WHERE id = {ph}",
+            (1 if is_approved else 0, agent_id),
+        )
+        if cursor.rowcount == 0:
+            return None
+        conn.commit()
+        cursor.execute(f"SELECT * FROM agents WHERE id = {ph}", (agent_id,))
+        row = cursor.fetchone()
+        return _sanitize_agent_row(row) if row else None
+    finally:
+        conn.close()
+
+
+def delete_review_record(review_id: str) -> bool:
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"DELETE FROM destination_reviews WHERE id = {ph}", (review_id,))
+        deleted = cursor.rowcount > 0
+        conn.commit()
+        return deleted
+    finally:
+        conn.close()
+
+
+def get_admin_overview() -> Dict[str, Any]:
+    _ensure_initialized()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM agents ORDER BY created_at DESC")
+        partners = [_sanitize_agent_row(r) for r in cursor.fetchall()]
+        cursor.execute("SELECT * FROM enquiries ORDER BY created_at DESC LIMIT 200")
+        enquiries = [dict(r) for r in cursor.fetchall()]
+        cursor.execute("SELECT * FROM service_bookings ORDER BY created_at DESC LIMIT 200")
+        service_bookings = [dict(r) for r in cursor.fetchall()]
+        cursor.execute("SELECT id, destination_id, author_name, rating, comment, created_at FROM destination_reviews ORDER BY created_at DESC LIMIT 200")
+        reviews = [dict(r) for r in cursor.fetchall()]
+        cursor.execute("SELECT * FROM partner_stays ORDER BY created_at DESC LIMIT 200")
+        stays = [_sanitize_stay_row(r) for r in cursor.fetchall()]
+        cursor.execute("SELECT * FROM partner_transports ORDER BY created_at DESC LIMIT 200")
+        transports = [_sanitize_transport_row(r) for r in cursor.fetchall()]
+        cursor.execute("SELECT COUNT(*) AS cnt FROM users")
+        u_row = cursor.fetchone()
+        users_count = int(u_row["cnt"] if isinstance(u_row, dict) else u_row[0]) if u_row else 0
+
+        paid_revenue = sum(int(b.get("paid_amount") or 0) for b in service_bookings if b.get("payment_status") == "Paid") + \
+                       sum(int(e.get("paid_amount") or 0) for e in enquiries if e.get("payment_status") == "Paid")
+        return {
+            "kpis": {
+                "users_count": users_count,
+                "partners_count": len(partners),
+                "enquiries_count": len(enquiries),
+                "service_bookings_count": len(service_bookings),
+                "stays_count": len(stays),
+                "transports_count": len(transports),
+                "reviews_count": len(reviews),
+                "paid_volume_inr": paid_revenue,
+            },
+            "partners": partners,
+            "enquiries": enquiries,
+            "service_bookings": service_bookings,
+            "stays": stays,
+            "transports": transports,
+            "reviews": reviews,
+        }
     finally:
         conn.close()
 

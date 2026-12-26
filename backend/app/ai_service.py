@@ -260,3 +260,54 @@ def get_travel_recommendation(req: AIRecommendationRequest, custom_api_key: str 
     if api_key:
         return generate_gemini_recommendations(req, api_key)
     return generate_local_recommendations(req)
+
+
+def chat_with_travel_assistant(message: str, history: List[Dict[str, str]] = None) -> Dict[str, Any]:
+    """Live Gemini 3.5 Flash Lite conversational travel assistant grounded in Travel Hub's catalog."""
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    catalog_summary = ", ".join(f"{d.name} ({d.state}, {d.estimated_budget})" for d in DESTINATIONS)
+    if api_key:
+        try:
+            from google import genai
+            from google.genai import types
+
+            client = genai.Client(api_key=api_key)
+            convo_lines = []
+            for h in (history or [])[-6:]:
+                who = "Traveler" if h.get("role") == "user" else "Travel Hub AI"
+                convo_lines.append(f"{who}: {h.get('text', '')}")
+            convo_text = "\n".join(convo_lines)
+
+            system_instruction = (
+                "You are Travel Hub AI, a friendly, concise, expert India travel assistant inside Travel Hub "
+                "(a 0% commission platform connecting travelers directly with verified local guides, rooms & transports). "
+                f"Our curated 22 destinations include: {catalog_summary}. "
+                "Keep replies practical, crisp (3-6 short sentences or bullet points), include approximate ₹ INR costs when helpful, "
+                "mention best season/weather/routes, and remind travelers they can book verified guides/rooms/transports directly on Travel Hub with 0% markup."
+            )
+            prompt = f"{convo_text}\nTraveler: {message}\nTravel Hub AI:" if convo_text else f"Traveler: {message}\nTravel Hub AI:"
+            resp = client.models.generate_content(
+                model="gemini-3.5-flash-lite",
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_instruction,
+                    temperature=0.4,
+                    max_output_tokens=450,
+                ),
+            )
+            reply_text = (resp.text or "").strip()
+            if reply_text:
+                return {"engine": "Google Gemini 3.5 Flash Lite", "reply": reply_text}
+        except Exception as e:
+            pass
+
+    q = (message or "").lower()
+    if any(k in q for k in ["ooty", "kodaikanal", "tamil", "madurai", "munnar"]):
+        reply = "Great South India choice! Ooty & Coonoor (₹14,000–₹26,000, best Oct–Jun) and Kodaikanal (₹12,000–₹24,000) are lovely misty retreats. You can explore rooms, private hill cabs, and verified Tamil-speaking guides right inside Travel Hub with 0% commission."
+    elif any(k in q for k in ["budget", "cost", "price", "cheap"]):
+        reply = "Budget trips in India start around ₹10,000–₹18,000 per person for 3–4 days (like Kodaikanal, Pondicherry, Hampi, or Rishikesh). Mid-range stays with private AC cabs average ₹18,000–₹30,000."
+    elif any(k in q for k in ["cancel", "refund", "policy", "id"]):
+        reply = "Travel Hub policy: Free cancellation up to 12 days before travel date; 50% cancellation fee within 7 days (remaining 50% refunded). Please carry valid government ID proof (Aadhaar / Passport / Driving License) for all guests."
+    else:
+        reply = "I can help with India trip routes, budgets in ₹, best seasons, packing lists, hotels, transports, and local guides across 22 destinations! Ask me something like 'Best 3-day Tamil Nadu trip under ₹18,000?' or 'When should I visit Manali?'"
+    return {"engine": "Travel Hub Quick Assistant", "reply": reply}

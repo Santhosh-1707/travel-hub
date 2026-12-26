@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS public.agents (
     bio TEXT DEFAULT '',
     experience_years INTEGER DEFAULT 1,
     partner_types TEXT DEFAULT 'guide',
+    is_approved INTEGER DEFAULT 1,
     password_hash TEXT DEFAULT '',
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -94,7 +95,11 @@ CREATE TABLE IF NOT EXISTS public.enquiries (
     status TEXT DEFAULT 'New Lead',
     agent_notes TEXT DEFAULT '',
     updated_at TEXT DEFAULT '',
-    user_id TEXT DEFAULT ''
+    user_id TEXT DEFAULT '',
+    payment_status TEXT DEFAULT 'Unpaid',
+    payment_ref TEXT DEFAULT '',
+    payment_method TEXT DEFAULT '',
+    paid_amount INTEGER DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS public.user_wallet_txns (
@@ -143,6 +148,10 @@ CREATE TABLE IF NOT EXISTS public.service_bookings (
     partner_id TEXT DEFAULT '',
     room_number TEXT DEFAULT '',
     provider_phone TEXT DEFAULT '',
+    payment_status TEXT DEFAULT 'Unpaid',
+    payment_ref TEXT DEFAULT '',
+    payment_method TEXT DEFAULT '',
+    paid_amount INTEGER DEFAULT 0,
     created_at TEXT NOT NULL
 );
 

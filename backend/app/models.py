@@ -201,3 +201,29 @@ class DestinationReviewRequest(BaseModel):
     author_name: str
     rating: int = Field(..., ge=1, le=5)
     comment: str = Field(..., min_length=3, max_length=600)
+
+
+class AIChatMessage(BaseModel):
+    role: str = "user"  # "user" or "assistant"
+    text: str
+
+
+class AIChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=1000)
+    history: List[AIChatMessage] = Field(default_factory=list)
+
+
+class AdminLoginRequest(BaseModel):
+    passcode: str
+
+
+class AdminPartnerStatusRequest(BaseModel):
+    is_approved: bool
+
+
+class PaymentConfirmRequest(BaseModel):
+    booking_kind: str  # "service" or "enquiry"
+    booking_id: str
+    payment_method: str = "UPI"  # "UPI", "Razorpay Test", "Card Demo"
+    payment_ref: Optional[str] = ""
+    amount: int = Field(default=0, ge=0, le=10000000)

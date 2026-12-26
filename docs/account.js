@@ -320,7 +320,79 @@ function initActions() {
   initWalletAndDeviceActions();
   initRescheduleModal();
   initReceiptModal();
+  initPaymentModal();
 }
+
+let activePayCtx = null;
+
+function initPaymentModal() {
+  const modal = document.getElementById("payment-modal");
+  if (!modal) return;
+  const close = () => { modal.style.display = "none"; activePayCtx = null; };
+  document.getElementById("close-pay-btn")?.addEventListener("click", close);
+  modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+
+  document.getElementById("payment-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!activePayCtx) return;
+    const { kind, id, amount } = activePayCtx;
+    const method = document.getElementById("pay-method").value || "UPI";
+    const refInput = (document.getElementById("pay-ref").value || "").trim() || `UPI-${Math.floor(100000 + Math.random() * 900000)}`;
+    const btn = document.getElementById("pay-submit-btn");
+    btn.disabled = true;
+    btn.textContent = "Confirming...";
+    try {
+      if (currentUser && userToken) {
+        const res = await fetch(`${API_BASE}/api/user/payments/confirm`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-User-Token": userToken },
+          body: JSON.stringify({ booking_kind: kind, booking_id: id, payment_method: method, payment_ref: refInput, amount })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Could not record payment.");
+        if (kind === "service") {
+          cloudServiceBookings = cloudServiceBookings.map(x => x.id === id ? data.booking : x);
+        } else {
+          cloudBookings = cloudBookings.map(x => x.id === id ? data.booking : x);
+        }
+      } else {
+        if (kind === "service") {
+          saveLocalServiceBookings(getLocalServiceBookings().map(x =>
+            x.id === id ? { ...x, payment_status: "Paid", payment_method: method, payment_ref: refInput, paid_amount: amount } : x
+          ));
+        } else {
+          saveLocalLeads(getLocalLeads().map(x =>
+            x.id === id ? { ...x, payment_status: "Paid", payment_method: method, payment_ref: refInput, paid_amount: amount } : x
+          ));
+        }
+      }
+      renderBookings();
+      close();
+      showAcctToast(`Payment confirmed (${refInput})! Receipt updated to PAID.`);
+    } catch (err) {
+      showAcctToast(err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Mark Booking as Paid";
+    }
+  });
+}
+
+window.openPaymentModal = function (kind, id) {
+  const list = kind === "service"
+    ? (currentUser ? cloudServiceBookings : getLocalServiceBookings())
+    : (currentUser ? cloudBookings : getLocalLeads());
+  const item = list.find(x => x.id === id);
+  if (!item) return;
+  const amount = kind === "service" ? Math.max(0, Number(item.total_estimate || 0)) : 2000;
+  activePayCtx = { kind, id, amount };
+  document.getElementById("pay-modal-subtitle").textContent = `${id} — ${kind === "service" ? item.item_title : item.destination_name}`;
+  document.getElementById("pay-amount-display").textContent = `₹${amount.toLocaleString("en-IN")}`;
+  document.getElementById("pay-ref").value = "";
+  const upiUri = `upi://pay?pa=travelhub@upi&pn=Travel%20Hub&am=${amount}&cu=INR&tn=${encodeURIComponent(`Travel Hub ${id}`)}`;
+  document.getElementById("pay-qr-img").src = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=6&color=0E3B2E&bgcolor=FFFFFF&data=${encodeURIComponent(upiUri)}`;
+  document.getElementById("payment-modal").style.display = "flex";
+};
 
 function initReceiptModal() {
   const modal = document.getElementById("receipt-preview-modal");
@@ -922,6 +994,14 @@ window.printBookingReceipt = function (kind, id) {
     taxCharge = Math.round(totalNum * 0.05);
     baseCharge = Math.max(0, totalNum - taxCharge);
   }
+  const isPaid = String(item.payment_status || "").toLowerCase() === "paid";
+  const payBadgeHtml = isPaid
+    ? `<span class="status-pill" style="background:#ECFDF5;color:#065F46;border:1px solid #6EE7B7;margin-left:4px;">PAID &bull; ${esc(item.payment_method || "UPI")}</span>`
+    : `<span class="status-pill" style="background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;margin-left:4px;">UNPAID</span>`;
+  const payRowHtml = isPaid
+    ? `<tr><td><strong>Payment Confirmed</strong><span>Method: ${esc(item.payment_method || "UPI")} &bull; Ref: ${esc(item.payment_ref || "—")}</span></td><td>PAID</td><td class="num">&#8377;${Number(item.paid_amount || totalNum || 0).toLocaleString("en-IN")}</td></tr>`
+    : "";
+
   const chargeRowsHtml = hasFixedAmount
     ? `
       <tr>
@@ -1140,7 +1220,7 @@ window.printBookingReceipt = function (kind, id) {
           <div class="doc-kicker">Official Booking Receipt</div>
           <div class="id-pair">Booking ID: <strong>${esc(bookingId)}</strong></div>
           <div class="id-pair">Receipt ID: <strong>${esc(receiptId)}</strong></div>
-          <span class="status-pill">${esc(status)}</span>
+          <span class="status-pill">${esc(status)}</span>${payBadgeHtml}
         </div>
       </div>
 
@@ -1178,6 +1258,7 @@ window.printBookingReceipt = function (kind, id) {
         </thead>
         <tbody>
           ${chargeRowsHtml}
+          ${payRowHtml}
         </tbody>
       </table>
 
@@ -1287,7 +1368,7 @@ function renderBookings() {
             <h3>${esc(item.item_title || typeLabel)}</h3>
             <p class="acct-booking-guide">${esc(routeTxt)} &bull; ${esc(item.provider_name || "Travel Hub Verified")}</p>
           </div>
-          <span class="acct-status-tag ${badgeCls}">${esc(typeLabel)} &bull; ${esc(bkStatus)}</span>
+          <span class="acct-status-tag ${badgeCls}">${esc(typeLabel)} &bull; ${esc(bkStatus)}</span>${String(item.payment_status || "").toLowerCase() === "paid" ? ` <span class="acct-status-tag st-green">PAID</span>` : ""}
         </div>
         <div class="acct-booking-meta">
           <span>Dates: <strong>${esc(datesTxt)}</strong></span>
@@ -1296,10 +1377,11 @@ function renderBookings() {
         </div>
         ${item.notes ? `<p class="acct-booking-notes"><strong>Notes:</strong> ${esc(item.notes)}</p>` : ""}
         <div class="acct-booking-actions">
+          ${!isCancelled && String(item.payment_status || "").toLowerCase() !== "paid" ? `<button type="button" class="btn-primary" style="width:auto;" onclick="openPaymentModal('service', '${esc(item.id)}')">Pay Now</button>` : ""}
           <button type="button" class="btn-contact" onclick="openRescheduleModal('service', '${esc(item.id)}')">Reschedule</button>
           <button type="button" class="btn-contact" onclick="printBookingReceipt('service', '${esc(item.id)}')">Print / PDF</button>
           ${!isCancelled && bkStatus.toLowerCase() !== "completed" ? `<button type="button" class="acct-danger-btn" onclick="cancelAccountBooking('service', '${esc(item.id)}')">Cancel</button>` : ""}
-          ${safeUrl && !isCancelled ? `<a href="${esc(safeUrl)}" target="_blank" rel="noopener" class="btn-primary" style="text-decoration:none;">WhatsApp &rarr;</a>` : ""}
+          ${safeUrl && !isCancelled ? `<a href="${esc(safeUrl)}" target="_blank" rel="noopener" class="btn-contact" style="text-decoration:none;">WhatsApp &rarr;</a>` : ""}
         </div>
       </article>
     `;
@@ -1320,7 +1402,7 @@ function renderBookings() {
             <h3>${esc(item.destination_name || item.destination_id || "India Trip")}</h3>
             <p class="acct-booking-guide">Guide: <strong>${esc(item.agent_name || "Local Guide")}</strong> &bull; ${esc(item.agency_name || "Verified Operator")}</p>
           </div>
-          <span class="acct-status-tag ${statusPillClass(status)}">${esc(status)}</span>
+          <span class="acct-status-tag ${statusPillClass(status)}">${esc(status)}</span>${String(item.payment_status || "").toLowerCase() === "paid" ? ` <span class="acct-status-tag st-green">PAID</span>` : ""}
         </div>
 
         <div class="acct-booking-meta">
@@ -1333,11 +1415,12 @@ function renderBookings() {
         ${item.agent_notes ? `<p class="acct-booking-agent-notes"><strong>Guide Reply:</strong> ${esc(item.agent_notes)}</p>` : ""}
 
         <div class="acct-booking-actions">
+          ${!isCancelled && String(item.payment_status || "").toLowerCase() !== "paid" ? `<button type="button" class="btn-primary" style="width:auto;" onclick="openPaymentModal('enquiry', '${esc(item.id)}')">Pay Advance</button>` : ""}
           <button type="button" class="btn-contact" onclick="openRescheduleModal('enquiry', '${esc(item.id)}')">Reschedule</button>
           <button type="button" class="btn-contact" onclick="printBookingReceipt('enquiry', '${esc(item.id)}')">Print / PDF</button>
           ${!isCancelled && status.toLowerCase() !== "booked" ? `<button type="button" class="acct-danger-btn" onclick="cancelAccountBooking('enquiry', '${esc(item.id)}')">Cancel</button>` : ""}
           <a href="${placeHref}" class="btn-contact" style="text-decoration:none;">Place Page</a>
-          ${safeUrl && !isCancelled ? `<a href="${esc(safeUrl)}" target="_blank" rel="noopener" class="btn-primary" style="text-decoration:none;">WhatsApp &rarr;</a>` : ""}
+          ${safeUrl && !isCancelled ? `<a href="${esc(safeUrl)}" target="_blank" rel="noopener" class="btn-contact" style="text-decoration:none;">WhatsApp &rarr;</a>` : ""}
         </div>
       </article>
     `;

@@ -412,6 +412,7 @@ def run_tests():
         "comment": "Wonderful snow trip and helpful guide!"
     })
     assert rev_post.status_code == 200
+    rev_id = rev_post.json()["review"]["id"]
     rev_get = client.get("/api/reviews/manali")
     assert rev_get.status_code == 200 and any(r["author_name"] == "Meera S." for r in rev_get.json()["reviews"])
 
@@ -425,18 +426,48 @@ def run_tests():
     qr = client.get(f"/api/verify/{p_bk_id}")
     assert qr.status_code == 200 and qr.json()["valid"] is True and qr.json()["room_number"] == "204"
     assert "Arjun" not in qr.json()["masked_traveler"]  # Masked for privacy
-    print(f"✓ [13/14] Reviews, 41 Guides, Room #204 & Public QR Verify Passed ({qr.json()['receipt_id']})")
+    print(f"✓ [13/15] Reviews, 41 Guides, Room #204 & Public QR Verify Passed ({qr.json()['receipt_id']})")
 
-    # 14. Test Agent Self-Delete Account (cascades stays & transports)
+    # 14. Test AI Chat Assistant, Owner Admin Dashboard & UPI Payment Confirmation
+    chat_res = client.post("/api/chat", json={"message": "Best 3-day Tamil Nadu trip under 18000?"})
+    assert chat_res.status_code == 200 and len(chat_res.json()["reply"]) > 10
+
+    adm_page = client.get("/admin")
+    assert adm_page.status_code == 200 and "Owner Admin" in adm_page.text
+    adm_login = client.post("/api/admin/login", json={"passcode": os.environ.get("ADMIN_PASSCODE", "admin123")})
+    assert adm_login.status_code == 200
+    adm_tok = adm_login.json()["token"]
+    ov = client.get("/api/admin/overview", headers={"X-Admin-Token": adm_tok})
+    assert ov.status_code == 200 and ov.json()["kpis"]["partners_count"] >= 41
+    ap = client.patch(f"/api/admin/partners/{new_agent_id}", headers={"X-Admin-Token": adm_tok}, json={"is_approved": False})
+    assert ap.status_code == 200 and ap.json()["partner"]["is_approved"] == 0
+    dr = client.delete(f"/api/admin/reviews/{rev_id}", headers={"X-Admin-Token": adm_tok})
+    assert dr.status_code == 200
+
+    # Traveler payment confirmation test (re-create quick traveler & booking)
+    p_u = client.post("/api/user/register", json={"name": "Pay Tester", "email": f"pay_{_uuid.uuid4().hex[:6]}@example.com", "phone": "+919800001122", "password": "pay123"})
+    p_tok = p_u.json()["token"]
+    pb = client.post("/api/booking", headers={"X-User-Token": p_tok}, json={
+        "booking_type": "room", "item_id": p_stay_id, "item_title": "Test Stay",
+        "destination_name": "Ooty", "total_estimate": 3500, "customer_name": "Pay Tester", "customer_phone": "+919800001122"
+    })
+    pay_res = client.post("/api/user/payments/confirm", headers={"X-User-Token": p_tok}, json={
+        "booking_kind": "service", "booking_id": pb.json()["booking_id"], "payment_method": "UPI", "payment_ref": "UPI-TEST-99", "amount": 3500
+    })
+    assert pay_res.status_code == 200 and pay_res.json()["booking"]["payment_status"] == "Paid"
+    client.delete("/api/user/profile", headers={"X-User-Token": p_tok})
+    print("✓ [14/15] AI Chat, Owner Admin Dashboard & UPI Payment Confirmation Passed")
+
+    # 15. Test Agent Self-Delete Account (cascades stays & transports)
     del_res = client.delete("/api/agent/profile", headers={"X-Agent-Token": token})
     assert del_res.status_code == 200
     assert del_res.json()["deleted_agent_id"] == new_agent_id
     assert not any(s["id"] == p_stay_id for s in client.get("/api/stays").json())
     assert not any(t["id"] == p_trn_id for t in client.get("/api/transports").json())
-    print(f"✓ [14/14] Partner Account Deletion Passed: {new_agent_id}, stays, transports & enquiries removed")
+    print(f"✓ [15/15] Partner Account Deletion Passed: {new_agent_id}, stays, transports & enquiries removed")
 
     print("\n" + "=" * 60)
-    print("🎉 ALL 14 SYSTEM TESTS PASSED CLEANLY! TRAVEL HUB v10.0 READY!")
+    print("🎉 ALL 15 SYSTEM TESTS PASSED CLEANLY! TRAVEL HUB v11.0 SUPER SUITE READY!")
     print("=" * 60)
 
 if __name__ == "__main__":

@@ -28,9 +28,13 @@ from .models import (
     TravelerEnquiryModifyRequest,
     TravelerServiceBookingModifyRequest,
     DestinationReviewRequest,
+    AIChatRequest,
+    AdminLoginRequest,
+    AdminPartnerStatusRequest,
+    PaymentConfirmRequest,
 )
 from .data import DESTINATIONS, AGENTS
-from .ai_service import get_travel_recommendation
+from .ai_service import get_travel_recommendation, chat_with_travel_assistant
 from .db import (
     init_db,
     save_enquiry,
@@ -80,6 +84,12 @@ from .db import (
     get_destination_reviews,
     save_destination_review,
     lookup_booking_verification,
+    create_admin_token,
+    verify_admin_token,
+    confirm_booking_payment,
+    set_partner_approval,
+    delete_review_record,
+    get_admin_overview,
 )
 from .supabase_auth import (
     is_supabase_auth_configured,
@@ -270,6 +280,105 @@ def recommend_travel(
 ):
     """Evaluates travel preferences and pairs recommendations with verified local guides."""
     return get_travel_recommendation(req, custom_api_key=x_gemini_api_key)
+
+
+@app.post("/api/chat")
+def travel_ai_chat(req: AIChatRequest):
+    """Floating Gemini 3.5 Flash Lite travel assistant chat endpoint."""
+    hist = [{"role": m.role, "text": m.text} for m in req.history]
+    return chat_with_travel_assistant(req.message, history=hist)
+
+
+# ================= PAYMENTS (UPI / RAZORPAY TEST) =================
+
+@app.post("/api/user/payments/confirm")
+def confirm_user_payment(
+    req: PaymentConfirmRequest,
+    x_user_token: Optional[str] = Header(None, alias="X-User-Token"),
+):
+    """Marks a traveler's own booking or enquiry as Paid with payment reference (UPI / Razorpay Test)."""
+    user = _require_authenticated_user(x_user_token)
+    updated = confirm_booking_payment(
+        booking_kind=req.booking_kind,
+        booking_id=req.booking_id,
+        user_id=user["id"],
+        payment_method=req.payment_method,
+        payment_ref=req.payment_ref or "",
+        amount=req.amount,
+    )
+    if not updated:
+        raise HTTPException(status_code=404, detail="Booking not found for your account")
+    return {"status": "success", "booking": updated}
+
+
+# ================= OWNER ADMIN DASHBOARD API =================
+
+def _get_admin_passcode() -> str:
+    return (os.environ.get("ADMIN_PASSCODE") or os.environ.get("ADMIN_API_KEY") or "admin123").strip()
+
+
+def _require_authenticated_admin(x_admin_token: Optional[str]) -> str:
+    if not isinstance(x_admin_token, str) or not x_admin_token.strip():
+        raise HTTPException(status_code=401, detail="Admin sign-in required")
+    sub = verify_admin_token(x_admin_token.strip())
+    if not sub:
+        raise HTTPException(status_code=401, detail="Invalid or expired admin session")
+    return sub
+
+
+@app.post("/api/admin/login")
+def login_admin(req: AdminLoginRequest):
+    expected = _get_admin_passcode()
+    if not hmac.compare_digest((req.passcode or "").strip(), expected):
+        raise HTTPException(status_code=401, detail="Invalid admin passcode")
+    return {
+        "status": "success",
+        "token": create_admin_token(),
+        "demo_passcode_active": expected == "admin123",
+    }
+
+
+@app.get("/api/admin/overview")
+def admin_overview(x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token")):
+    _require_authenticated_admin(x_admin_token)
+    return get_admin_overview()
+
+
+@app.patch("/api/admin/partners/{agent_id}")
+def admin_toggle_partner(
+    agent_id: str,
+    req: AdminPartnerStatusRequest,
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    _require_authenticated_admin(x_admin_token)
+    updated = set_partner_approval(agent_id, req.is_approved)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Partner not found")
+    return {"status": "success", "partner": updated}
+
+
+@app.delete("/api/admin/reviews/{review_id}")
+def admin_delete_review(
+    review_id: str,
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    _require_authenticated_admin(x_admin_token)
+    deleted = delete_review_record(review_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Review not found")
+    return {"status": "success", "deleted_id": review_id}
+
+
+@app.delete("/api/admin/partners/{agent_id}")
+def admin_delete_partner(
+    agent_id: str,
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
+):
+    _require_authenticated_admin(x_admin_token)
+    deleted = delete_agent_record(agent_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Partner not found")
+    return {"status": "success", "deleted_id": agent_id}
 
 
 @app.post("/api/enquiry")
@@ -975,6 +1084,16 @@ def serve_user_account_page():
     if os.path.exists(account_file):
         return FileResponse(account_file)
     raise HTTPException(status_code=404, detail="Account page not found")
+
+
+@app.get("/admin")
+@app.get("/admin/")
+@app.get("/admin.html")
+def serve_admin_portal():
+    admin_file = os.path.join(frontend_dir, "admin.html")
+    if os.path.exists(admin_file):
+        return FileResponse(admin_file)
+    raise HTTPException(status_code=404, detail="Admin dashboard not found")
 
 
 @app.get("/service-worker.js")

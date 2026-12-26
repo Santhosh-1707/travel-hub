@@ -223,7 +223,7 @@ Return ONLY valid JSON with this exact schema:
 """
 
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=prompt_text,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
@@ -240,7 +240,7 @@ Return ONLY valid JSON with this exact schema:
         agents = get_agents_for_destination(primary_dest.id)
 
         return {
-            "engine": "Google Gemini 2.5 Flash",
+            "engine": "Google Gemini 3.5 Flash Lite",
             "primary_destination": primary_dest.model_dump(),
             "alternative_destinations": [d.model_dump() for d in alt_dests],
             "ai_narrative": res_json.get("ai_narrative", ""),

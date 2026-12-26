@@ -1564,7 +1564,7 @@ window.STATIC_AGENTS = [
     "experience_years": 10
   },
   {
-    "id": "agent_rk1",
+    "id": "agent_kutch1",
     "name": "Bhavesh Jadeja",
     "agency_name": "White Rann Desert Hosts",
     "destination_id": "rann_of_kutch",

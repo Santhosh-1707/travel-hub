@@ -42,6 +42,8 @@ CREATE TABLE IF NOT EXISTS enquiries (
     traveler_phone TEXT NOT NULL,
     travel_dates TEXT,
     num_travelers INTEGER DEFAULT 2,
+    adults_count INTEGER DEFAULT 2,
+    children_count INTEGER DEFAULT 0,
     notes TEXT,
     whatsapp_url TEXT,
     status TEXT DEFAULT 'New Lead',
@@ -105,6 +107,8 @@ CREATE TABLE IF NOT EXISTS service_bookings (
     check_out TEXT DEFAULT '',
     quantity INTEGER DEFAULT 1,
     guests INTEGER DEFAULT 2,
+    adults_count INTEGER DEFAULT 2,
+    children_count INTEGER DEFAULT 0,
     total_estimate INTEGER DEFAULT 0,
     customer_name TEXT NOT NULL,
     customer_phone TEXT NOT NULL,
@@ -112,6 +116,20 @@ CREATE TABLE IF NOT EXISTS service_bookings (
     status TEXT DEFAULT 'Requested',
     whatsapp_url TEXT DEFAULT '',
     partner_id TEXT DEFAULT '',
+    room_number TEXT DEFAULT '',
+    provider_phone TEXT DEFAULT '',
+    created_at TEXT NOT NULL
+)
+"""
+
+_DESTINATION_REVIEWS_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS destination_reviews (
+    id TEXT PRIMARY KEY,
+    destination_id TEXT NOT NULL,
+    user_id TEXT DEFAULT '',
+    author_name TEXT NOT NULL,
+    rating INTEGER NOT NULL DEFAULT 5,
+    comment TEXT NOT NULL,
     created_at TEXT NOT NULL
 )
 """
@@ -312,6 +330,8 @@ def _ensure_enquiries_columns(cursor, is_pg: bool) -> None:
         cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS agent_notes TEXT DEFAULT ''")
         cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS updated_at TEXT DEFAULT ''")
         cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS user_id TEXT DEFAULT ''")
+        cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS adults_count INTEGER DEFAULT 2")
+        cursor.execute("ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS children_count INTEGER DEFAULT 0")
     else:
         cursor.execute("PRAGMA table_info(enquiries)")
         existing = {row[1] for row in cursor.fetchall()}
@@ -321,6 +341,10 @@ def _ensure_enquiries_columns(cursor, is_pg: bool) -> None:
             cursor.execute("ALTER TABLE enquiries ADD COLUMN updated_at TEXT DEFAULT ''")
         if "user_id" not in existing:
             cursor.execute("ALTER TABLE enquiries ADD COLUMN user_id TEXT DEFAULT ''")
+        if "adults_count" not in existing:
+            cursor.execute("ALTER TABLE enquiries ADD COLUMN adults_count INTEGER DEFAULT 2")
+        if "children_count" not in existing:
+            cursor.execute("ALTER TABLE enquiries ADD COLUMN children_count INTEGER DEFAULT 0")
 
 
 def _ensure_users_columns(cursor, is_pg: bool) -> None:
@@ -349,11 +373,23 @@ def _ensure_service_bookings_columns(cursor, is_pg: bool) -> None:
     """Safely add partner_id column to pre-existing service_bookings tables."""
     if is_pg:
         cursor.execute("ALTER TABLE service_bookings ADD COLUMN IF NOT EXISTS partner_id TEXT DEFAULT ''")
+        cursor.execute("ALTER TABLE service_bookings ADD COLUMN IF NOT EXISTS adults_count INTEGER DEFAULT 2")
+        cursor.execute("ALTER TABLE service_bookings ADD COLUMN IF NOT EXISTS children_count INTEGER DEFAULT 0")
+        cursor.execute("ALTER TABLE service_bookings ADD COLUMN IF NOT EXISTS room_number TEXT DEFAULT ''")
+        cursor.execute("ALTER TABLE service_bookings ADD COLUMN IF NOT EXISTS provider_phone TEXT DEFAULT ''")
     else:
         cursor.execute("PRAGMA table_info(service_bookings)")
         existing = {row[1] for row in cursor.fetchall()}
         if "partner_id" not in existing:
             cursor.execute("ALTER TABLE service_bookings ADD COLUMN partner_id TEXT DEFAULT ''")
+        if "adults_count" not in existing:
+            cursor.execute("ALTER TABLE service_bookings ADD COLUMN adults_count INTEGER DEFAULT 2")
+        if "children_count" not in existing:
+            cursor.execute("ALTER TABLE service_bookings ADD COLUMN children_count INTEGER DEFAULT 0")
+        if "room_number" not in existing:
+            cursor.execute("ALTER TABLE service_bookings ADD COLUMN room_number TEXT DEFAULT ''")
+        if "provider_phone" not in existing:
+            cursor.execute("ALTER TABLE service_bookings ADD COLUMN provider_phone TEXT DEFAULT ''")
 
 
 def _seed_default_agents(cursor, is_pg: bool) -> None:
@@ -427,6 +463,7 @@ def init_db() -> None:
         _ensure_agents_columns(cursor, is_pg)
         cursor.execute(_PARTNER_STAYS_SCHEMA_SQL)
         cursor.execute(_PARTNER_TRANSPORTS_SCHEMA_SQL)
+        cursor.execute(_DESTINATION_REVIEWS_SCHEMA_SQL)
         _seed_default_agents(cursor, is_pg)
         conn.commit()
         _initialized_targets.add(target_key)
@@ -976,6 +1013,8 @@ def save_service_booking(record: Dict[str, Any]) -> Dict[str, Any]:
         record.get("check_out", ""),
         int(record.get("quantity", 1)),
         int(record.get("guests", 2)),
+        int(record.get("adults_count", record.get("guests", 2))),
+        int(record.get("children_count", 0)),
         int(record.get("total_estimate", 0)),
         record.get("customer_name", ""),
         record.get("customer_phone", ""),
@@ -983,6 +1022,8 @@ def save_service_booking(record: Dict[str, Any]) -> Dict[str, Any]:
         record.get("status", "Requested"),
         record.get("whatsapp_url", ""),
         record.get("partner_id", ""),
+        record.get("room_number", ""),
+        record.get("provider_phone", ""),
         created_at,
     )
     conn = get_connection()
@@ -993,9 +1034,10 @@ def save_service_booking(record: Dict[str, Any]) -> Dict[str, Any]:
             INSERT INTO service_bookings (
                 id, user_id, booking_type, item_id, item_title, provider_name,
                 destination_name, from_location, check_in, check_out, quantity,
-                guests, total_estimate, customer_name, customer_phone, notes,
-                status, whatsapp_url, partner_id, created_at
-            ) VALUES ({', '.join([ph] * 20)})
+                guests, adults_count, children_count, total_estimate,
+                customer_name, customer_phone, notes, status, whatsapp_url,
+                partner_id, room_number, provider_phone, created_at
+            ) VALUES ({', '.join([ph] * 24)})
             """,
             values,
         )
@@ -1560,7 +1602,13 @@ def get_service_bookings_for_partner(partner_id: str) -> List[Dict[str, Any]]:
         conn.close()
 
 
-def update_service_booking_status(booking_id: str, partner_id: str, status: str) -> Optional[Dict[str, Any]]:
+def update_service_booking_status(
+    booking_id: str,
+    partner_id: str,
+    status: str,
+    room_number: Optional[str] = None,
+    provider_phone: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
     if status not in ALLOWED_BOOKING_STATUSES:
         raise ValueError(f"Invalid status. Must be one of: {', '.join(sorted(ALLOWED_BOOKING_STATUSES))}")
     _ensure_initialized()
@@ -1569,15 +1617,23 @@ def update_service_booking_status(booking_id: str, partner_id: str, status: str)
     try:
         cursor = conn.cursor()
         cursor.execute(
-            f"UPDATE service_bookings SET status = {ph} WHERE id = {ph} AND partner_id = {ph}",
-            (status, booking_id, partner_id),
+            f"SELECT * FROM service_bookings WHERE id = {ph} AND partner_id = {ph}",
+            (booking_id, partner_id),
         )
-        if cursor.rowcount == 0:
+        existing = cursor.fetchone()
+        if not existing:
             return None
+        row = dict(existing)
+        new_room = room_number.strip() if room_number is not None else (row.get("room_number") or "")
+        new_phone = provider_phone.strip() if provider_phone is not None else (row.get("provider_phone") or "")
+        cursor.execute(
+            f"UPDATE service_bookings SET status = {ph}, room_number = {ph}, provider_phone = {ph} WHERE id = {ph} AND partner_id = {ph}",
+            (status, new_room, new_phone, booking_id, partner_id),
+        )
         conn.commit()
         cursor.execute(f"SELECT * FROM service_bookings WHERE id = {ph}", (booking_id,))
-        row = cursor.fetchone()
-        return dict(row) if row else None
+        updated = cursor.fetchone()
+        return dict(updated) if updated else None
     finally:
         conn.close()
 
@@ -1589,6 +1645,8 @@ def modify_user_service_booking(
     check_in: Optional[str] = None,
     check_out: Optional[str] = None,
     guests: Optional[int] = None,
+    adults_count: Optional[int] = None,
+    children_count: Optional[int] = None,
     notes: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
     """Allow a signed-in traveler to cancel or reschedule their own room/transport booking."""
@@ -1614,16 +1672,19 @@ def modify_user_service_booking(
         elif act == "reschedule":
             new_ci = check_in.strip() if check_in is not None else (row.get("check_in") or "")
             new_co = check_out.strip() if check_out is not None else (row.get("check_out") or "")
-            new_guests = int(guests) if guests is not None else int(row.get("guests") or 2)
+            new_adults = int(adults_count) if adults_count is not None else int(row.get("adults_count") or row.get("guests") or 2)
+            new_children = int(children_count) if children_count is not None else int(row.get("children_count") or 0)
+            new_guests = int(guests) if guests is not None else max(1, new_adults + new_children)
             new_notes = notes.strip() if notes is not None else (row.get("notes") or "")
             next_status = "Requested" if row.get("status") == "Cancelled" else (row.get("status") or "Requested")
             cursor.execute(
                 f"""
                 UPDATE service_bookings
-                SET check_in = {ph}, check_out = {ph}, guests = {ph}, notes = {ph}, status = {ph}
+                SET check_in = {ph}, check_out = {ph}, guests = {ph},
+                    adults_count = {ph}, children_count = {ph}, notes = {ph}, status = {ph}
                 WHERE id = {ph} AND user_id = {ph}
                 """,
-                (new_ci, new_co, new_guests, new_notes, next_status, booking_id, user_id),
+                (new_ci, new_co, new_guests, new_adults, new_children, new_notes, next_status, booking_id, user_id),
             )
         else:
             raise ValueError("action must be 'reschedule' or 'cancel'.")
@@ -1641,6 +1702,8 @@ def modify_user_enquiry(
     action: str,
     travel_dates: Optional[str] = None,
     num_travelers: Optional[int] = None,
+    adults_count: Optional[int] = None,
+    children_count: Optional[int] = None,
     notes: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
     """Allow a signed-in traveler to cancel or reschedule their own guide trip enquiry."""
@@ -1666,16 +1729,20 @@ def modify_user_enquiry(
             )
         elif act == "reschedule":
             new_dates = travel_dates.strip() if travel_dates is not None else (row.get("travel_dates") or "")
-            new_num = int(num_travelers) if num_travelers is not None else int(row.get("num_travelers") or 2)
+            new_adults = int(adults_count) if adults_count is not None else int(row.get("adults_count") or row.get("num_travelers") or 2)
+            new_children = int(children_count) if children_count is not None else int(row.get("children_count") or 0)
+            new_num = int(num_travelers) if num_travelers is not None else max(1, new_adults + new_children)
             new_notes = notes.strip() if notes is not None else (row.get("notes") or "")
             next_status = "New Lead" if row.get("status") == "Cancelled" else (row.get("status") or "New Lead")
             cursor.execute(
                 f"""
                 UPDATE enquiries
-                SET travel_dates = {ph}, num_travelers = {ph}, notes = {ph}, status = {ph}, updated_at = {ph}
+                SET travel_dates = {ph}, num_travelers = {ph},
+                    adults_count = {ph}, children_count = {ph},
+                    notes = {ph}, status = {ph}, updated_at = {ph}
                 WHERE id = {ph} AND user_id = {ph}
                 """,
-                (new_dates, new_num, new_notes, next_status, now_str, enquiry_id, user_id),
+                (new_dates, new_num, new_adults, new_children, new_notes, next_status, now_str, enquiry_id, user_id),
             )
         else:
             raise ValueError("action must be 'reschedule' or 'cancel'.")
@@ -1683,6 +1750,123 @@ def modify_user_enquiry(
         cursor.execute(f"SELECT * FROM enquiries WHERE id = {ph}", (enquiry_id,))
         updated = cursor.fetchone()
         return dict(updated) if updated else None
+    finally:
+        conn.close()
+
+
+# ---------- Destination Reviews & Public QR Verification ----------
+
+def get_destination_reviews(destination_id: str) -> List[Dict[str, Any]]:
+    _ensure_initialized()
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"SELECT id, destination_id, author_name, rating, comment, created_at FROM destination_reviews WHERE destination_id = {ph} ORDER BY created_at DESC",
+            (destination_id,),
+        )
+        return [dict(r) for r in cursor.fetchall()]
+    finally:
+        conn.close()
+
+
+def save_destination_review(
+    destination_id: str,
+    author_name: str,
+    rating: int,
+    comment: str,
+    user_id: str = "",
+) -> Dict[str, Any]:
+    _ensure_initialized()
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    rev_id = f"rev_{uuid.uuid4().hex[:8]}"
+    clean_rating = max(1, min(5, int(rating)))
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(
+            f"""
+            INSERT INTO destination_reviews (id, destination_id, user_id, author_name, rating, comment, created_at)
+            VALUES ({', '.join([ph] * 7)})
+            """,
+            (rev_id, destination_id, user_id, author_name.strip(), clean_rating, comment.strip(), now_str),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {
+        "id": rev_id,
+        "destination_id": destination_id,
+        "author_name": author_name.strip(),
+        "rating": clean_rating,
+        "comment": comment.strip(),
+        "created_at": now_str,
+    }
+
+
+def _mask_name(name: str) -> str:
+    parts = str(name or "Traveler").strip().split()
+    out = []
+    for p in parts:
+        out.append(p[0] + "*" * max(1, min(4, len(p) - 1)) if len(p) > 1 else p)
+    return " ".join(out) or "Traveler"
+
+
+def lookup_booking_verification(booking_id: str) -> Optional[Dict[str, Any]]:
+    """Return a privacy-safe verification summary for QR code scanning."""
+    _ensure_initialized()
+    bid = (booking_id or "").strip()
+    if not bid:
+        return None
+    ph = _ph()
+    conn = get_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute(f"SELECT * FROM service_bookings WHERE UPPER(id) = UPPER({ph})", (bid,))
+        row = cursor.fetchone()
+        if row:
+            r = dict(row)
+            yr = str(r.get("created_at") or "2026")[:4] or "2026"
+            suffix = "".join(c for c in r["id"] if c.isalnum())[-6:].upper()
+            return {
+                "valid": True,
+                "kind": r.get("booking_type") or "room",
+                "booking_id": r["id"],
+                "receipt_id": f"TH-RCP-{yr}-{suffix}",
+                "status": r.get("status") or "Requested",
+                "title": r.get("item_title") or "Service Booking",
+                "destination_name": r.get("destination_name") or "",
+                "dates": f"{r.get('check_in') or 'Flexible'}" + (f" - {r.get('check_out')}" if r.get("check_out") else ""),
+                "adults_count": int(r.get("adults_count") or r.get("guests") or 2),
+                "children_count": int(r.get("children_count") or 0),
+                "provider_name": r.get("provider_name") or "Travel Hub Partner",
+                "room_number": r.get("room_number") or "",
+                "masked_traveler": _mask_name(r.get("customer_name") or "Traveler"),
+            }
+        cursor.execute(f"SELECT * FROM enquiries WHERE UPPER(id) = UPPER({ph})", (bid,))
+        row2 = cursor.fetchone()
+        if row2:
+            r = dict(row2)
+            yr = str(r.get("created_at") or "2026")[:4] or "2026"
+            suffix = "".join(c for c in r["id"] if c.isalnum())[-6:].upper()
+            return {
+                "valid": True,
+                "kind": "guide",
+                "booking_id": r["id"],
+                "receipt_id": f"TH-RCP-{yr}-{suffix}",
+                "status": r.get("status") or "New Lead",
+                "title": r.get("destination_name") or "India Trip Itinerary",
+                "destination_name": r.get("destination_name") or "",
+                "dates": r.get("travel_dates") or "Flexible",
+                "adults_count": int(r.get("adults_count") or r.get("num_travelers") or 2),
+                "children_count": int(r.get("children_count") or 0),
+                "provider_name": f"{r.get('agent_name') or 'Local Guide'} ({r.get('agency_name') or 'Partner'})",
+                "room_number": "",
+                "masked_traveler": _mask_name(r.get("traveler_name") or "Traveler"),
+            }
+        return None
     finally:
         conn.close()
 
@@ -1705,6 +1889,8 @@ def save_enquiry(record: Dict[str, Any]) -> Dict[str, Any]:
         record.get("traveler_phone", ""),
         record.get("travel_dates", ""),
         record.get("num_travelers", 2),
+        int(record.get("adults_count", record.get("num_travelers", 2))),
+        int(record.get("children_count", 0)),
         record.get("notes", ""),
         record.get("whatsapp_url", ""),
         record.get("status", "New Lead"),
@@ -1722,9 +1908,9 @@ def save_enquiry(record: Dict[str, Any]) -> Dict[str, Any]:
                 INSERT INTO enquiries (
                     id, created_at, destination_id, destination_name, agent_id,
                     agent_name, agency_name, traveler_name, traveler_phone,
-                    travel_dates, num_travelers, notes, whatsapp_url, status,
-                    agent_notes, updated_at, user_id
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    travel_dates, num_travelers, adults_count, children_count,
+                    notes, whatsapp_url, status, agent_notes, updated_at, user_id
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (id) DO UPDATE SET
                     created_at = EXCLUDED.created_at,
                     destination_id = EXCLUDED.destination_id,
@@ -1736,6 +1922,8 @@ def save_enquiry(record: Dict[str, Any]) -> Dict[str, Any]:
                     traveler_phone = EXCLUDED.traveler_phone,
                     travel_dates = EXCLUDED.travel_dates,
                     num_travelers = EXCLUDED.num_travelers,
+                    adults_count = EXCLUDED.adults_count,
+                    children_count = EXCLUDED.children_count,
                     notes = EXCLUDED.notes,
                     whatsapp_url = EXCLUDED.whatsapp_url,
                     status = EXCLUDED.status,
@@ -1751,9 +1939,9 @@ def save_enquiry(record: Dict[str, Any]) -> Dict[str, Any]:
                 INSERT OR REPLACE INTO enquiries (
                     id, created_at, destination_id, destination_name, agent_id,
                     agent_name, agency_name, traveler_name, traveler_phone,
-                    travel_dates, num_travelers, notes, whatsapp_url, status,
-                    agent_notes, updated_at, user_id
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    travel_dates, num_travelers, adults_count, children_count,
+                    notes, whatsapp_url, status, agent_notes, updated_at, user_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 values,
             )

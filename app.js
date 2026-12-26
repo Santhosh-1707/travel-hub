@@ -1849,6 +1849,7 @@ window.openPlaceDetail = function(destId, pushHash = true) {
         <small>${a.experience_years} yrs experience &bull; ${a.review_count} listed reviews &bull; ${(a.languages || []).join(", ")}</small>
       </div>
     `).join("");
+    loadLiveDestinationReviews(dest.id, destAgents);
   }
 
   const guideSel = document.getElementById("pp-guide-select");
@@ -1953,7 +1954,9 @@ function initModal() {
     const name = document.getElementById("enq-name").value;
     const phone = document.getElementById("enq-phone").value;
     const date = document.getElementById("enq-date").value;
-    const travelers = parseInt(document.getElementById("enq-travelers").value) || 2;
+    const adults = Math.max(1, parseInt(document.getElementById("enq-travelers").value, 10) || 2);
+    const children = Math.max(0, parseInt(document.getElementById("enq-children")?.value || "0", 10) || 0);
+    const travelers = adults + children;
     const notes = document.getElementById("enq-notes").value;
 
     const agentList = (allAgents && allAgents.length > 0) ? allAgents : (window.STATIC_AGENTS || []);
@@ -1985,6 +1988,8 @@ function initModal() {
           traveler_phone: phone,
           travel_dates: date,
           num_travelers: travelers,
+          adults_count: adults,
+          children_count: children,
           notes: notes
         })
       });
@@ -2011,6 +2016,8 @@ function initModal() {
       traveler_phone: phone,
       travel_dates: date || "Flexible",
       num_travelers: travelers,
+      adults_count: adults,
+      children_count: children,
       notes: notes || "Looking forward to customized packages and quotes.",
       whatsapp_url: whatsappUrl,
       created_at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -2023,6 +2030,8 @@ function initModal() {
     modal.style.display = "none";
     form.reset();
     document.getElementById("enq-travelers").value = "2";
+    const enqChildEl = document.getElementById("enq-children");
+    if (enqChildEl) enqChildEl.value = "0";
     showToast(`Trip booking saved (${enquiryId}). Opening WhatsApp...`);
     if (userToken) {
       syncUserBookingCount();
@@ -2035,6 +2044,75 @@ function initModal() {
     }
   });
 }
+
+async function loadLiveDestinationReviews(destId, destAgents) {
+  const revEl = document.getElementById("pp-reviews-list");
+  if (!revEl) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/reviews/${encodeURIComponent(destId)}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const list = Array.isArray(data.reviews) ? data.reviews : [];
+    if (!list.length) return;
+    const guideCards = (destAgents || []).slice(0, 1).map(a => `
+      <div class="pp-review-card">
+        <div class="pp-review-head">
+          <strong>${escapeHtml(a.name)} (Guide Highlight)</strong>
+          <span class="txt-green">★ ${Number(a.rating).toFixed(1)}</span>
+        </div>
+        <p>${escapeHtml(a.bio || `Specialist in ${(a.specialties || []).slice(0, 2).join(", ")}.`)}</p>
+        <small>${a.experience_years} yrs exp &bull; ${(a.languages || []).join(", ")}</small>
+      </div>
+    `).join("");
+    const userCards = list.map(r => `
+      <div class="pp-review-card is-verified-review">
+        <div class="pp-review-head">
+          <strong>${escapeHtml(r.author_name)}</strong>
+          <span class="txt-green">${"★".repeat(Math.max(1, Math.min(5, Number(r.rating) || 5)))}</span>
+        </div>
+        <p>${escapeHtml(r.comment)}</p>
+        <small>Verified Traveler Review &bull; ${escapeHtml((r.created_at || "").slice(0, 10))}</small>
+      </div>
+    `).join("");
+    revEl.innerHTML = userCards + guideCards;
+    setText("pp-rating-summary", `★ ${Number(data.average_rating || 4.9).toFixed(1)} (${list.length} traveler ${list.length === 1 ? "review" : "reviews"})`);
+  } catch (e) {}
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  const revForm = document.getElementById("pp-review-form");
+  if (!revForm || revForm.dataset.bound === "1") return;
+  revForm.dataset.bound = "1";
+  revForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!activeDetailDestId) return;
+    const btn = document.getElementById("pp-rev-submit");
+    const author_name = document.getElementById("pp-rev-name").value.trim();
+    const rating = parseInt(document.getElementById("pp-rev-rating").value, 10) || 5;
+    const comment = document.getElementById("pp-rev-comment").value.trim();
+    if (!author_name || !comment) return;
+    if (btn) { btn.disabled = true; btn.textContent = "Posting..."; }
+    try {
+      const headers = { "Content-Type": "application/json" };
+      if (userToken) headers["X-User-Token"] = userToken;
+      const res = await fetch(`${API_BASE}/api/reviews/${encodeURIComponent(activeDetailDestId)}`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ author_name, rating, comment })
+      });
+      if (!res.ok) throw new Error("Could not post review.");
+      revForm.reset();
+      showToast("Thank you! Your review is live on Travel Hub.");
+      const agentsPool = (allAgents && allAgents.length) ? allAgents : (window.STATIC_AGENTS || []);
+      const destAgents = agentsPool.filter(a => a.destination_id === activeDetailDestId);
+      await loadLiveDestinationReviews(activeDetailDestId, destAgents);
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Post Review"; }
+    }
+  });
+});
 
 window.openEnquiryModalFromBtn = function(btnEl) {
   const agentId = btnEl.getAttribute("data-agent-id");

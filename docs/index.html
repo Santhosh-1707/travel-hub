@@ -10,6 +10,11 @@
   <meta property="og:title" content="Travel Hub — India Adventure Trips &amp; Verified Local Guides">
   <meta property="og:description" content="Build a personalized day-by-day India itinerary and connect directly with licensed local guides on WhatsApp — 0% platform fee.">
   <meta property="og:url" content="https://travel-hub-green.vercel.app/">
+  <meta property="og:image" content="https://travel-hub-green.vercel.app/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Travel Hub — India Adventure Trips &amp; Verified Local Guides">
+  <meta name="twitter:description" content="Direct India trip planning, verified local guides, rooms &amp; transports with 0% commission.">
+  <meta name="twitter:image" content="https://travel-hub-green.vercel.app/icon-512.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Travel Hub">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -647,6 +652,29 @@
                 <span class="pp-rating-pill" id="pp-rating-summary">&#9733; 4.9 Avg</span>
               </div>
               <div class="pp-reviews-grid" id="pp-reviews-list"></div>
+              <form id="pp-review-form" class="pp-review-form">
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label for="pp-rev-name">Your Name *</label>
+                    <input type="text" id="pp-rev-name" required placeholder="e.g., Arjun Kumar" class="form-input">
+                  </div>
+                  <div class="form-group">
+                    <label for="pp-rev-rating">Star Rating *</label>
+                    <select id="pp-rev-rating" class="form-select">
+                      <option value="5">5 Stars — Exceptional</option>
+                      <option value="4">4 Stars — Great Trip</option>
+                      <option value="3">3 Stars — Good</option>
+                      <option value="2">2 Stars — Fair</option>
+                      <option value="1">1 Star — Needs Improvement</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="pp-rev-comment">Share Your Experience *</label>
+                  <input type="text" id="pp-rev-comment" required minlength="3" maxlength="500" placeholder="Tips about viewpoints, guides, rooms, or best time..." class="form-input">
+                </div>
+                <button type="submit" class="btn-primary" id="pp-rev-submit" style="width:auto;">Post Review</button>
+              </form>
             </div>
 
             <!-- Verified Local Guides -->
@@ -978,14 +1006,18 @@
           <input type="tel" id="enq-phone" required placeholder="e.g., +91 9876543210" class="form-input">
         </div>
 
+        <div class="form-group">
+          <label for="enq-date">Travel Date</label>
+          <input type="date" id="enq-date" class="form-input">
+        </div>
         <div class="form-grid-2">
           <div class="form-group">
-            <label for="enq-date">Travel Date</label>
-            <input type="date" id="enq-date" class="form-input">
+            <label for="enq-travelers">Adults (12+ yrs) *</label>
+            <input type="number" id="enq-travelers" value="2" min="1" max="20" class="form-input">
           </div>
           <div class="form-group">
-            <label for="enq-travelers">Travelers</label>
-            <input type="number" id="enq-travelers" value="2" min="1" max="20" class="form-input">
+            <label for="enq-children">Children (0–11 yrs)</label>
+            <input type="number" id="enq-children" value="0" min="0" max="15" class="form-input">
           </div>
         </div>
 
@@ -1169,9 +1201,13 @@
             <input type="number" id="sb-qty" min="1" max="20" value="1" class="form-input">
           </div>
           <div class="form-group">
-            <label for="sb-guests">Guests / Passengers</label>
+            <label for="sb-guests">Adults (12+ yrs) *</label>
             <input type="number" id="sb-guests" min="1" max="30" value="2" class="form-input">
           </div>
+        </div>
+        <div class="form-group">
+          <label for="sb-children">Children (0–11 yrs)</label>
+          <input type="number" id="sb-children" min="0" max="20" value="0" class="form-input">
         </div>
         <div class="sb-estimate-bar">
           <div>

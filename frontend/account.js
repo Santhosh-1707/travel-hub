@@ -20,8 +20,64 @@ let activeReschCtx = null;
 document.addEventListener("DOMContentLoaded", () => {
   initTabs();
   initActions();
+  checkQrVerificationBanner();
   loadAccountPage();
 });
+
+async function checkQrVerificationBanner() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const verifyRef = (params.get("verify") || "").trim();
+    const bid = (params.get("bid") || "").trim();
+    if (!verifyRef && !bid) return;
+    const main = document.querySelector(".main-content");
+    if (!main) return;
+
+    const card = document.createElement("div");
+    card.className = "qr-verify-banner";
+    card.innerHTML = `<div class="qr-vb-head"><span class="qr-vb-badge">Checking...</span><strong>Verifying Travel Hub Receipt</strong></div><p class="qr-vb-sub">Ref: ${esc(verifyRef || bid)}</p>`;
+    main.prepend(card);
+
+    let data = null;
+    if (bid) {
+      try {
+        const res = await fetch(`${API_BASE}/api/verify/${encodeURIComponent(bid)}`);
+        if (res.ok) data = await res.json();
+      } catch (e) {}
+    }
+
+    if (data && data.valid) {
+      const isCanc = String(data.status || "").toLowerCase() === "cancelled";
+      card.classList.toggle("is-cancelled", isCanc);
+      card.innerHTML = `
+        <div class="qr-vb-head">
+          <span class="qr-vb-badge ${isCanc ? "is-err" : "is-ok"}">${isCanc ? "CANCELLED BOOKING" : "✓ VERIFIED BOOKING"}</span>
+          <a href="./account.html" class="qr-vb-close" aria-label="Dismiss">&times;</a>
+        </div>
+        <h3>${esc(data.title || data.destination_name)}</h3>
+        <div class="qr-vb-grid">
+          <div><span>Receipt ID</span><strong>${esc(data.receipt_id || verifyRef)}</strong></div>
+          <div><span>Booking ID</span><strong>${esc(data.booking_id)}</strong></div>
+          <div><span>Traveler</span><strong>${esc(data.masked_traveler)}</strong></div>
+          <div><span>Dates</span><strong>${esc(data.dates)}</strong></div>
+          <div><span>Members</span><strong>${esc(data.adults_count)} Adults, ${esc(data.children_count)} Children</strong></div>
+          <div><span>Partner</span><strong>${esc(data.provider_name)}</strong></div>
+          ${data.room_number ? `<div><span>Room #</span><strong>${esc(data.room_number)}</strong></div>` : ""}
+          <div><span>Status</span><strong>${esc(data.status)}</strong></div>
+        </div>
+      `;
+    } else {
+      card.classList.add("is-cancelled");
+      card.innerHTML = `
+        <div class="qr-vb-head">
+          <span class="qr-vb-badge is-err">UNVERIFIED / LOCAL RECORD</span>
+          <a href="./account.html" class="qr-vb-close" aria-label="Dismiss">&times;</a>
+        </div>
+        <p class="qr-vb-sub">Booking <strong>${esc(bid || verifyRef)}</strong> was not found in the cloud database. Guest bookings saved only on one browser do not appear on other devices.</p>
+      `;
+    }
+  } catch (e) {}
+}
 
 function esc(val) {
   return String(val ?? "")
@@ -633,7 +689,9 @@ function initRescheduleModal() {
     const { kind, id } = activeReschCtx;
     const d1 = document.getElementById("resch-date-1").value.trim();
     const d2 = document.getElementById("resch-date-2").value.trim();
-    const guests = Math.max(1, parseInt(document.getElementById("resch-guests").value || "2", 10));
+    const adults = Math.max(1, parseInt(document.getElementById("resch-guests").value || "2", 10));
+    const children = Math.max(0, parseInt(document.getElementById("resch-children")?.value || "0", 10));
+    const guests = adults + children;
     const notes = document.getElementById("resch-notes").value.trim();
     const btn = document.getElementById("save-resch-btn");
     btn.disabled = true;
@@ -645,8 +703,8 @@ function initRescheduleModal() {
           ? `${API_BASE}/api/user/bookings/${encodeURIComponent(id)}`
           : `${API_BASE}/api/user/enquiries/${encodeURIComponent(id)}`;
         const body = kind === "service"
-          ? { action: "reschedule", check_in: d1, check_out: d2, guests, notes }
-          : { action: "reschedule", travel_dates: d1, num_travelers: guests, notes };
+          ? { action: "reschedule", check_in: d1, check_out: d2, guests, adults_count: adults, children_count: children, notes }
+          : { action: "reschedule", travel_dates: d1, num_travelers: guests, adults_count: adults, children_count: children, notes };
         const res = await fetch(url, {
           method: "PATCH",
           headers: { "Content-Type": "application/json", "X-User-Token": userToken },
@@ -662,12 +720,12 @@ function initRescheduleModal() {
       } else {
         if (kind === "service") {
           const list = getLocalServiceBookings().map(x =>
-            x.id === id ? { ...x, check_in: d1, check_out: d2, guests, notes, status: x.status === "Cancelled" ? "Requested" : (x.status || "Requested") } : x
+            x.id === id ? { ...x, check_in: d1, check_out: d2, guests, adults_count: adults, children_count: children, notes, status: x.status === "Cancelled" ? "Requested" : (x.status || "Requested") } : x
           );
           saveLocalServiceBookings(list);
         } else {
           const list = getLocalLeads().map(x =>
-            x.id === id ? { ...x, travel_dates: d1, num_travelers: guests, notes, status: x.status === "Cancelled" ? "New Lead" : (x.status || "New Lead") } : x
+            x.id === id ? { ...x, travel_dates: d1, num_travelers: guests, adults_count: adults, children_count: children, notes, status: x.status === "Cancelled" ? "New Lead" : (x.status || "New Lead") } : x
           );
           saveLocalLeads(list);
         }
@@ -708,14 +766,18 @@ window.openRescheduleModal = function (kind, id) {
     d1Input.value = (item.check_in || "").slice(0, 10);
     d2Wrap.style.display = isRoom ? "block" : "none";
     d2Input.value = (item.check_out || "").slice(0, 10);
-    document.getElementById("resch-guests").value = item.guests || 2;
+    document.getElementById("resch-guests").value = item.adults_count || item.guests || 2;
+    const rc = document.getElementById("resch-children");
+    if (rc) rc.value = item.children_count || 0;
   } else {
     d1Lbl.textContent = "Travel Dates *";
     d1Input.type = "text";
     d1Input.value = item.travel_dates || "";
     d2Wrap.style.display = "none";
     d2Input.value = "";
-    document.getElementById("resch-guests").value = item.num_travelers || 2;
+    document.getElementById("resch-guests").value = item.adults_count || item.num_travelers || 2;
+    const rc = document.getElementById("resch-children");
+    if (rc) rc.value = item.children_count || 0;
   }
   document.getElementById("resch-notes").value = item.notes || "";
   modal.style.display = "flex";

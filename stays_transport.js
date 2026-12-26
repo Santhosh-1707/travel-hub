@@ -276,6 +276,8 @@
     document.getElementById("sb-checkout").value = d2;
     document.getElementById("sb-qty").value = "1";
     document.getElementById("sb-guests").value = "2";
+    const childEl = document.getElementById("sb-children");
+    if (childEl) childEl.value = "0";
     document.getElementById("sb-notes").value = "";
     document.getElementById("sb-result-box").style.display = "none";
     document.getElementById("sb-form").style.display = "flex";
@@ -303,12 +305,15 @@
       check_in: document.getElementById("sb-checkin").value,
       check_out: type === "room" ? document.getElementById("sb-checkout").value : "",
       quantity: Math.max(1, parseInt(document.getElementById("sb-qty").value || "1", 10)),
-      guests: Math.max(1, parseInt(document.getElementById("sb-guests").value || "2", 10)),
+      adults_count: Math.max(1, parseInt(document.getElementById("sb-guests").value || "2", 10)),
+      children_count: Math.max(0, parseInt(document.getElementById("sb-children")?.value || "0", 10)),
+      guests: Math.max(1, parseInt(document.getElementById("sb-guests").value || "2", 10)) + Math.max(0, parseInt(document.getElementById("sb-children")?.value || "0", 10)),
       total_estimate: total,
       customer_name: document.getElementById("sb-name").value.trim(),
       customer_phone: document.getElementById("sb-phone").value.trim(),
       notes: document.getElementById("sb-notes").value.trim(),
-      partner_id: item.partner_id || ""
+      partner_id: item.partner_id || "",
+      provider_phone: item.provider_phone || ""
     };
 
     const prefix = type === "room" ? "STAY" : "TRN";

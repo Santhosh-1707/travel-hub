@@ -61,6 +61,8 @@ class EnquiryRequest(BaseModel):
     traveler_email: Optional[str] = None
     travel_dates: Optional[str] = None
     num_travelers: int = 2
+    adults_count: int = Field(default=2, ge=1, le=30)
+    children_count: int = Field(default=0, ge=0, le=20)
     notes: Optional[str] = None
 
 class AgentRegisterRequest(BaseModel):
@@ -134,11 +136,14 @@ class ServiceBookingRequest(BaseModel):
     check_out: Optional[str] = ""
     quantity: int = Field(default=1, ge=1, le=20)
     guests: int = Field(default=2, ge=1, le=30)
+    adults_count: int = Field(default=2, ge=1, le=30)
+    children_count: int = Field(default=0, ge=0, le=20)
     total_estimate: int = Field(default=0, ge=0, le=10000000)
     customer_name: str
     customer_phone: str
     notes: Optional[str] = ""
     partner_id: Optional[str] = ""
+    provider_phone: Optional[str] = ""
 
 
 class PartnerStayRequest(BaseModel):
@@ -169,12 +174,16 @@ class PartnerTransportRequest(BaseModel):
 
 class BookingStatusUpdateRequest(BaseModel):
     status: str
+    room_number: Optional[str] = None
+    provider_phone: Optional[str] = None
 
 
 class TravelerEnquiryModifyRequest(BaseModel):
     action: str = "reschedule"  # "reschedule" or "cancel"
     travel_dates: Optional[str] = None
     num_travelers: Optional[int] = Field(default=None, ge=1, le=30)
+    adults_count: Optional[int] = Field(default=None, ge=1, le=30)
+    children_count: Optional[int] = Field(default=None, ge=0, le=20)
     notes: Optional[str] = None
 
 
@@ -183,4 +192,12 @@ class TravelerServiceBookingModifyRequest(BaseModel):
     check_in: Optional[str] = None
     check_out: Optional[str] = None
     guests: Optional[int] = Field(default=None, ge=1, le=30)
+    adults_count: Optional[int] = Field(default=None, ge=1, le=30)
+    children_count: Optional[int] = Field(default=None, ge=0, le=20)
     notes: Optional[str] = None
+
+
+class DestinationReviewRequest(BaseModel):
+    author_name: str
+    rating: int = Field(..., ge=1, le=5)
+    comment: str = Field(..., min_length=3, max_length=600)

@@ -87,6 +87,8 @@ CREATE TABLE IF NOT EXISTS public.enquiries (
     traveler_phone TEXT NOT NULL,
     travel_dates TEXT,
     num_travelers INTEGER DEFAULT 2,
+    adults_count INTEGER DEFAULT 2,
+    children_count INTEGER DEFAULT 0,
     notes TEXT,
     whatsapp_url TEXT,
     status TEXT DEFAULT 'New Lead',
@@ -130,6 +132,8 @@ CREATE TABLE IF NOT EXISTS public.service_bookings (
     check_out TEXT DEFAULT '',
     quantity INTEGER DEFAULT 1,
     guests INTEGER DEFAULT 2,
+    adults_count INTEGER DEFAULT 2,
+    children_count INTEGER DEFAULT 0,
     total_estimate INTEGER DEFAULT 0,
     customer_name TEXT NOT NULL,
     customer_phone TEXT NOT NULL,
@@ -137,6 +141,18 @@ CREATE TABLE IF NOT EXISTS public.service_bookings (
     status TEXT DEFAULT 'Requested',
     whatsapp_url TEXT DEFAULT '',
     partner_id TEXT DEFAULT '',
+    room_number TEXT DEFAULT '',
+    provider_phone TEXT DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public.destination_reviews (
+    id TEXT PRIMARY KEY,
+    destination_id TEXT NOT NULL,
+    user_id TEXT DEFAULT '',
+    author_name TEXT NOT NULL,
+    rating INTEGER NOT NULL DEFAULT 5,
+    comment TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
 
@@ -147,6 +163,7 @@ ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.agents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.partner_stays ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.partner_transports ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.destination_reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.enquiries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_wallet_txns ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_sessions ENABLE ROW LEVEL SECURITY;

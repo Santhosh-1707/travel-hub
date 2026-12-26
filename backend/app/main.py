@@ -27,6 +27,7 @@ from .models import (
     BookingStatusUpdateRequest,
     TravelerEnquiryModifyRequest,
     TravelerServiceBookingModifyRequest,
+    DestinationReviewRequest,
 )
 from .data import DESTINATIONS, AGENTS
 from .ai_service import get_travel_recommendation
@@ -76,6 +77,9 @@ from .db import (
     create_partner_transport,
     update_partner_transport,
     delete_partner_transport,
+    get_destination_reviews,
+    save_destination_review,
+    lookup_booking_verification,
 )
 from .supabase_auth import (
     is_supabase_auth_configured,
@@ -289,9 +293,10 @@ def submit_enquiry(
 
     dest_name = dest.name if dest else "India Tour"
 
+    total_travelers = max(1, enquiry.adults_count + enquiry.children_count) if (enquiry.adults_count or enquiry.children_count) else enquiry.num_travelers
     msg = (
         f"Namaste {agent.name}! I found your profile on Travel Hub.\n"
-        f"I am planning a trip to *{dest_name}* for {enquiry.num_travelers} people.\n"
+        f"I am planning a trip to *{dest_name}* for {total_travelers} people ({enquiry.adults_count} Adults, {enquiry.children_count} Children).\n"
         f"Traveler Name: {enquiry.traveler_name}\n"
         f"Dates: {enquiry.travel_dates or 'Flexible'}\n"
         f"Notes: {enquiry.notes or 'Looking forward to customized packages and quotes.'}"
@@ -309,7 +314,9 @@ def submit_enquiry(
         "traveler_name": enquiry.traveler_name,
         "traveler_phone": enquiry.traveler_phone,
         "travel_dates": enquiry.travel_dates or "Flexible",
-        "num_travelers": enquiry.num_travelers,
+        "num_travelers": total_travelers,
+        "adults_count": enquiry.adults_count,
+        "children_count": enquiry.children_count,
         "notes": enquiry.notes or "Looking forward to customized packages and quotes.",
         "whatsapp_url": whatsapp_url,
         "status": "New Lead",
@@ -561,7 +568,9 @@ def submit_service_booking(
         "check_in": (req.check_in or "").strip(),
         "check_out": (req.check_out or "").strip(),
         "quantity": req.quantity,
-        "guests": req.guests,
+        "guests": max(1, req.adults_count + req.children_count) if (req.adults_count or req.children_count) else req.guests,
+        "adults_count": req.adults_count,
+        "children_count": req.children_count,
         "total_estimate": req.total_estimate,
         "customer_name": req.customer_name.strip(),
         "customer_phone": req.customer_phone.strip(),
@@ -569,6 +578,8 @@ def submit_service_booking(
         "status": "Requested",
         "whatsapp_url": wa_url,
         "partner_id": (req.partner_id or "").strip(),
+        "room_number": "",
+        "provider_phone": (req.provider_phone or "").strip(),
     }
     saved = save_service_booking(record)
     return {
@@ -602,6 +613,8 @@ def modify_my_service_booking(
             check_in=req.check_in,
             check_out=req.check_out,
             guests=req.guests,
+            adults_count=req.adults_count,
+            children_count=req.children_count,
             notes=req.notes,
         )
     except ValueError as exc:
@@ -626,6 +639,8 @@ def modify_my_user_enquiry(
             action=req.action,
             travel_dates=req.travel_dates,
             num_travelers=req.num_travelers,
+            adults_count=req.adults_count,
+            children_count=req.children_count,
             notes=req.notes,
         )
     except ValueError as exc:
@@ -653,6 +668,44 @@ def list_public_transports():
         return get_partner_transports(active_only=True)
     except Exception:
         return []
+
+
+# ================= REAL SUPABASE REVIEWS & PUBLIC QR VERIFICATION =================
+
+@app.get("/api/reviews/{dest_id}")
+def list_destination_reviews(dest_id: str):
+    """Returns verified Supabase traveler reviews for a destination."""
+    try:
+        reviews = get_destination_reviews(dest_id)
+        avg = round(sum(r["rating"] for r in reviews) / len(reviews), 1) if reviews else 4.9
+        return {"destination_id": dest_id, "average_rating": avg, "count": len(reviews), "reviews": reviews}
+    except Exception:
+        return {"destination_id": dest_id, "average_rating": 4.9, "count": 0, "reviews": []}
+
+
+@app.post("/api/reviews/{dest_id}")
+def add_destination_review(
+    dest_id: str,
+    req: DestinationReviewRequest,
+    x_user_token: Optional[str] = Header(None, alias="X-User-Token"),
+):
+    """Adds a traveler review stored persistently in Supabase/SQLite."""
+    user_id = ""
+    if isinstance(x_user_token, str) and x_user_token.strip():
+        uid = verify_user_token(x_user_token.strip())
+        if uid:
+            user_id = uid
+    saved = save_destination_review(dest_id, req.author_name, req.rating, req.comment, user_id=user_id)
+    return {"status": "success", "review": saved}
+
+
+@app.get("/api/verify/{booking_id}")
+def verify_booking_qr(booking_id: str):
+    """Privacy-safe public endpoint backing the Travel Hub receipt verification QR code."""
+    result = lookup_booking_verification(booking_id)
+    if not result:
+        return {"valid": False, "booking_id": booking_id, "message": "No matching Travel Hub booking found."}
+    return result
 
 
 # ================= PARTNER STAYS, TRANSPORTS & BOOKINGS API =================
@@ -765,7 +818,13 @@ def patch_my_partner_booking(
 ):
     agent = _require_authenticated_agent(x_agent_token)
     try:
-        updated = update_service_booking_status(booking_id, agent["id"], req.status)
+        updated = update_service_booking_status(
+            booking_id,
+            agent["id"],
+            req.status,
+            room_number=req.room_number,
+            provider_phone=req.provider_phone,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not updated:

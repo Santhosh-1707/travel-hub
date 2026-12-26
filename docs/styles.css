@@ -9066,3 +9066,162 @@ body:not(:has(#tab-explore.active)) .compare-bar {
     padding: 10px 14px;
   }
 }
+
+/* =====================================================================
+   v10.0 REVIEWS, QR VERIFICATION, COMPARE 800px FIT & VISUAL POLISH
+   ===================================================================== */
+
+/* Brighten auth showcase pills over photography */
+.auth-glass-pill {
+  background: rgba(14, 59, 46, 0.94) !important;
+  color: #FCE9B0 !important;
+  border: 1px solid #C59B27 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25) !important;
+}
+
+/* Comfortable breathing room under ₹ price in Place Page mobile bar */
+.pp-mobile-bar {
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+.pp-mobile-price strong {
+  padding-bottom: 2px !important;
+}
+
+/* Tighten Compare modal vertically so entire table fits on 1280×800 without scrollbar */
+@media (min-width: 641px) and (max-height: 860px) {
+  #compare-modal .modal-sheet {
+    padding: 16px 22px 18px !important;
+  }
+  #compare-modal .modal-header {
+    padding: 2px 0 10px !important;
+    margin-bottom: 12px !important;
+  }
+  .compare-table thead th {
+    padding: 10px 12px !important;
+  }
+  .compare-table thead th img,
+  .compare-thumb {
+    height: 86px !important;
+  }
+  .compare-table tbody th,
+  .compare-table td {
+    padding: 9px 12px !important;
+  }
+}
+
+/* Live Traveler Reviews Form & Verified Card */
+.pp-review-form {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #EAE4D4;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pp-review-card.is-verified-review {
+  border-color: rgba(197, 155, 39, 0.55) !important;
+  background: #FCFBF7 !important;
+}
+
+/* Public QR Verification Status Banner on account.html */
+.qr-verify-banner {
+  background: #FFFFFF;
+  border: 2px solid #0E3B2E;
+  border-radius: 18px;
+  padding: 18px 20px;
+  margin: 12px 0 20px;
+  box-shadow: 0 10px 28px rgba(14, 59, 46, 0.12);
+}
+
+.qr-verify-banner.is-cancelled {
+  border-color: #B91C1C;
+}
+
+.qr-vb-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.qr-vb-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: #F4EFE4;
+  color: #0E3B2E;
+  border: 1px solid #C59B27;
+}
+
+.qr-vb-badge.is-ok {
+  background: #ECFDF5;
+  color: #065F46;
+  border-color: #6EE7B7;
+}
+
+.qr-vb-badge.is-err {
+  background: #FEF2F2;
+  color: #991B1B;
+  border-color: #FCA5A5;
+}
+
+.qr-vb-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #EFEADF;
+  color: #0E3B2E;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.qr-verify-banner h3 {
+  font-family: 'Playfair Display', Georgia, serif;
+  color: #0E3B2E;
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+
+.qr-vb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.qr-vb-grid > div {
+  background: #FAF8F2;
+  border: 1px solid #E5DEC9;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.qr-vb-grid span {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8A6A12;
+  font-weight: 700;
+}
+
+.qr-vb-grid strong {
+  font-size: 13px;
+  color: #0E3B2E;
+}
+
+.qr-vb-sub {
+  margin: 0;
+  font-size: 13px;
+  color: #465D55;
+}

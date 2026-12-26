@@ -401,16 +401,42 @@ def run_tests():
     assert p_bk_upd.status_code == 200 and p_bk_upd.json()["booking"]["status"] == "Confirmed"
     print(f"✓ [12/13] Unified Partner Hub Passed: stays ({p_stay_id}), transports ({p_trn_id}), routed booking ({p_bk_id} -> Confirmed)")
 
-    # 13. Test Agent Self-Delete Account (cascades stays & transports)
+    # 13. Test Real Reviews, 41 Unique Guides, Room Number & QR Verification Endpoint
+    all_guides = client.get("/api/agents").json()
+    assert len(all_guides) >= 41, f"Expected >=41 unique guides, got {len(all_guides)}"
+    assert any(g["id"] == "agent_kutch1" for g in all_guides)
+
+    rev_post = client.post("/api/reviews/manali", json={
+        "author_name": "Meera S.",
+        "rating": 5,
+        "comment": "Wonderful snow trip and helpful guide!"
+    })
+    assert rev_post.status_code == 200
+    rev_get = client.get("/api/reviews/manali")
+    assert rev_get.status_code == 200 and any(r["author_name"] == "Meera S." for r in rev_get.json()["reviews"])
+
+    # Assign room number & provider phone from Partner Hub and verify QR lookup
+    p_bk_room = client.patch(f"/api/partner/bookings/{p_bk_id}", headers={"X-Agent-Token": token}, json={
+        "status": "Confirmed",
+        "room_number": "204",
+        "provider_phone": "+919876500111"
+    })
+    assert p_bk_room.status_code == 200 and p_bk_room.json()["booking"]["room_number"] == "204"
+    qr = client.get(f"/api/verify/{p_bk_id}")
+    assert qr.status_code == 200 and qr.json()["valid"] is True and qr.json()["room_number"] == "204"
+    assert "Arjun" not in qr.json()["masked_traveler"]  # Masked for privacy
+    print(f"✓ [13/14] Reviews, 41 Guides, Room #204 & Public QR Verify Passed ({qr.json()['receipt_id']})")
+
+    # 14. Test Agent Self-Delete Account (cascades stays & transports)
     del_res = client.delete("/api/agent/profile", headers={"X-Agent-Token": token})
     assert del_res.status_code == 200
     assert del_res.json()["deleted_agent_id"] == new_agent_id
     assert not any(s["id"] == p_stay_id for s in client.get("/api/stays").json())
     assert not any(t["id"] == p_trn_id for t in client.get("/api/transports").json())
-    print(f"✓ [13/13] Partner Account Deletion Passed: {new_agent_id}, stays, transports & enquiries removed")
+    print(f"✓ [14/14] Partner Account Deletion Passed: {new_agent_id}, stays, transports & enquiries removed")
 
     print("\n" + "=" * 60)
-    print("🎉 ALL 13 SYSTEM TESTS PASSED CLEANLY! TRAVELER + UNIFIED PARTNER HUB READY!")
+    print("🎉 ALL 14 SYSTEM TESTS PASSED CLEANLY! TRAVEL HUB v10.0 READY!")
     print("=" * 60)
 
 if __name__ == "__main__":

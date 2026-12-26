@@ -1037,15 +1037,20 @@ function renderPartnerBookings() {
   container.innerHTML = partnerBookings.map(b => {
     const phoneDigits = String(b.customer_phone || "").replace(/\D/g, "");
     const waDigits = phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits;
+    const isRoom = b.booking_type === "room";
+    const roomNote = b.room_number ? ` Room #: ${b.room_number}.` : "";
+    const statusVerb = b.status === "Confirmed" ? "CONFIRMED" : (b.status === "Cancelled" ? "CANCELLED" : (b.status === "Completed" ? "COMPLETED" : "updated"));
     const replyMsg = encodeURIComponent(
-      `Namaste ${b.customer_name}! Confirming your ${b.booking_type === "room" ? "Room" : "Transport"} booking (${b.id}) for ${b.item_title}.`
+      `Namaste ${b.customer_name}! Your Travel Hub ${isRoom ? "Room" : "Transport"} booking (${b.id}) for ${b.item_title} is ${statusVerb}.${roomNote} ${b.provider_phone ? `Contact: ${b.provider_phone}.` : ""}`
     );
+    const adultCount = Number(b.adults_count || b.guests || 2);
+    const childCount = Number(b.children_count || 0);
     return `
       <article class="agent-lead-card">
         <div class="lead-top">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="lead-id">${escapeHtml(b.id)}</span>
-            <span class="spec-chip" style="text-transform:capitalize;">${b.booking_type === "room" ? "Room / Stay" : "Transport"}</span>
+            <span class="spec-chip" style="text-transform:capitalize;">${isRoom ? "Room / Stay" : "Transport"}</span>
             <span class="status-pill status-${String(b.status || "requested").toLowerCase()}">${escapeHtml(b.status || "Requested")}</span>
           </div>
           <span class="lead-time">${escapeHtml(b.created_at || "")}</span>
@@ -1053,15 +1058,17 @@ function renderPartnerBookings() {
         <div class="agent-lead-body">
           <div class="lead-dest">${escapeHtml(b.item_title)} &bull; &#8377;${Number(b.total_estimate || 0).toLocaleString("en-IN")}</div>
           <div class="lead-traveler">
-            <strong>${escapeHtml(b.customer_name)}</strong> (${escapeHtml(b.customer_phone)}) &bull; ${escapeHtml(b.from_location ? `${b.from_location} → ` : "")}${escapeHtml(b.destination_name)} &bull; Dates: ${escapeHtml(b.check_in || "Flexible")}${b.check_out ? ` to ${escapeHtml(b.check_out)}` : ""}
+            <strong>${escapeHtml(b.customer_name)}</strong> (${escapeHtml(b.customer_phone)}) &bull; ${adultCount} Adults, ${childCount} Children &bull; ${escapeHtml(b.from_location ? `${b.from_location} → ` : "")}${escapeHtml(b.destination_name)} &bull; Dates: ${escapeHtml(b.check_in || "Flexible")}${b.check_out ? ` to ${escapeHtml(b.check_out)}` : ""}
           </div>
           <p class="agent-lead-note">${escapeHtml(b.notes || "No special requests.")}</p>
         </div>
-        <div class="agent-lead-controls">
+        <div class="agent-lead-controls" style="flex-wrap:wrap;">
           <select class="form-select lead-status-select" id="bk-status-${escapeHtml(b.id)}">
             ${statuses.map(s => `<option value="${s}" ${s === b.status ? "selected" : ""}>${s}</option>`).join("")}
           </select>
-          <button type="button" class="btn-contact" onclick="savePartnerBookingStatus('${escapeHtml(b.id)}')">Update</button>
+          ${isRoom ? `<input type="text" class="form-input lead-notes-input" id="bk-room-${escapeHtml(b.id)}" value="${escapeHtml(b.room_number || "")}" placeholder="Room # (e.g., 204)">` : ""}
+          <input type="text" class="form-input lead-notes-input" id="bk-phone-${escapeHtml(b.id)}" value="${escapeHtml(b.provider_phone || "")}" placeholder="${isRoom ? "Hotel phone #" : "Driver phone #"}">
+          <button type="button" class="btn-contact" onclick="savePartnerBookingStatus('${escapeHtml(b.id)}')">Save</button>
           ${waDigits ? `<a class="btn-whatsapp-sm" href="https://wa.me/${waDigits}?text=${replyMsg}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
         </div>
       </article>
@@ -1071,17 +1078,22 @@ function renderPartnerBookings() {
 
 window.savePartnerBookingStatus = async function(bookingId) {
   const el = document.getElementById(`bk-status-${bookingId}`);
+  const roomEl = document.getElementById(`bk-room-${bookingId}`);
+  const phoneEl = document.getElementById(`bk-phone-${bookingId}`);
   if (!el) return;
   try {
+    const body = { status: el.value };
+    if (roomEl) body.room_number = roomEl.value.trim();
+    if (phoneEl) body.provider_phone = phoneEl.value.trim();
     const res = await fetch(`${API_BASE}/api/partner/bookings/${encodeURIComponent(bookingId)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", "X-Agent-Token": agentToken },
-      body: JSON.stringify({ status: el.value }),
+      body: JSON.stringify(body),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || "Could not update booking");
     await loadAgentDashboard();
-    showToast(`Booking ${bookingId} marked ${el.value}.`);
+    showToast(`Booking ${bookingId} updated (${el.value}).`);
   } catch (err) {
     showToast(err.message);
   }

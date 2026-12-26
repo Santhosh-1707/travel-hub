@@ -1134,7 +1134,7 @@ AGENTS: List[TouristAgent] = [
     ),
     # Rann of Kutch & Gir Agents (Gujarat)
     TouristAgent(
-        id="agent_rk1",
+        id="agent_kutch1",
         name="Bhavesh Jadeja",
         agency_name="White Rann Desert Hosts",
         destination_id="rann_of_kutch",

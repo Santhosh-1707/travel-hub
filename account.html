@@ -6,6 +6,12 @@
   <title>My Account — Travel Hub</title>
   <meta name="theme-color" content="#FAF8F2">
   <meta name="description" content="Manage your Travel Hub traveler profile, trip bookings, saved wishlist destinations, and packing checklists.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="My Account &amp; Booking Verification — Travel Hub">
+  <meta property="og:description" content="View bookings, reschedule trips, print watermarked official receipts, and verify booking QR codes on Travel Hub.">
+  <meta property="og:url" content="https://travel-hub-green.vercel.app/account.html">
+  <meta property="og:image" content="https://travel-hub-green.vercel.app/icon-512.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="./logo.png">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="manifest" href="./manifest.json">
@@ -295,9 +301,15 @@
             <input type="date" id="resch-date-2" class="form-input">
           </div>
         </div>
-        <div class="form-group">
-          <label for="resch-guests">Guests / Travelers *</label>
-          <input type="number" id="resch-guests" min="1" max="30" required value="2" class="form-input">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="resch-guests">Adults (12+ yrs) *</label>
+            <input type="number" id="resch-guests" min="1" max="30" required value="2" class="form-input">
+          </div>
+          <div class="form-group">
+            <label for="resch-children">Children (0–11 yrs)</label>
+            <input type="number" id="resch-children" min="0" max="20" value="0" class="form-input">
+          </div>
         </div>
         <div class="form-group">
           <label for="resch-notes">Updated Notes (optional)</label>

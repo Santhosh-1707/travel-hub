@@ -1104,6 +1104,6 @@ def serve_service_worker():
     raise HTTPException(status_code=404, detail="Service worker not found")
 
 
-# Fallback mount for direct root asset requests (e.g. /styles.css, /app.js, /agent.js)
+# Fallback mount for direct root and asset requests (e.g. /css/styles.css, /js/app.js, /assets/logo.png)
 if os.path.exists(frontend_dir):
     app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend_root")

@@ -29,7 +29,7 @@ Use this guide when presenting **Travel Hub** to your team, stakeholders, or man
 #### 1. The Mobile-First Experience
 - Point to the sleek mobile mockup frame on the screen.
 - Highlight the **Live Platform Ticker**:
-  - *"We currently feature 12 curated Indian destinations across 11 states and over 21 verified local guides and operators."*
+  - *"We currently feature 22 curated Indian destinations across 16 states and 41 verified local guides and operators."*
 
 #### 2. AI Destination Matcher & Quick Prompts
 - Click on one of the quick prompts, e.g., **"🏔️ Kashmir Valley"** or **"🤿 Andaman Scuba"** or **"🐫 Thar Desert"**.
@@ -62,11 +62,11 @@ Use this guide when presenting **Travel Hub** to your team, stakeholders, or man
 
 ### **Act 3: The Architecture & Technical Depth (45 Seconds)**
 
-- **Dual-Engine AI**: Google Gemini 2.5 Flash with an intelligent heuristic fallback that guarantees 100% uptime with sub-second response times.
+- **Dual-Engine AI**: Google Gemini 3.5 Flash Lite with an intelligent heuristic fallback that guarantees 100% uptime with sub-second response times.
 - **FastAPI Asynchronous Backend**: Clean REST architecture with Pydantic v2 validation.
 - **SQLite Persistence**: Storing traveler leads and booking inquiries.
 - **Progressive Web App (PWA)**: Includes `service-worker.js` offline caching and mobile manifest so travelers can install it on iOS/Android and access itineraries in remote mountain regions without cell reception.
-- **Automated Test Suite**: 7 integration tests passing with 100% reliability (`python test_app.py`).
+- **Automated Test Suite**: 15 integration tests passing with 100% reliability (`python tests/test_app.py`).
 
 ---
 

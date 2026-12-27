@@ -19,9 +19,13 @@ except ImportError:
 
 from .data import AGENTS, DESTINATIONS
 
-_LEGACY_DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bharatyatra.db")
-_PRIMARY_DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "travelhub.db")
-DB_PATH = _PRIMARY_DB_PATH if os.path.exists(_PRIMARY_DB_PATH) or not os.path.exists(_LEGACY_DB_PATH) else _LEGACY_DB_PATH
+_BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_DATA_DIR = os.path.join(_BACKEND_DIR, "data")
+try:
+    os.makedirs(_DATA_DIR, exist_ok=True)
+except OSError:
+    pass
+DB_PATH = os.path.join(_DATA_DIR, "travelhub.db")
 _ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 DEFAULT_DEMO_AGENT_PASSCODE = "agent123"

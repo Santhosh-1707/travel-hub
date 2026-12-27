@@ -8,7 +8,7 @@ An AI-powered mobile web application (PWA) that empowers tourists to discover th
 
 1. **AI Destination Matcher & Itinerary Planner**:
    - Matches party size (*Family, Couple, Friends, Solo*), budget tier (*Budget, Moderate, Luxury*), duration, and travel style.
-   - Dual-engine design: powered by **Google Gemini 2.5 Flash** with an automatic built-in intelligent fallback heuristic engine.
+   - Dual-engine design: powered by **Google Gemini 3.5 Flash Lite** with an automatic built-in intelligent fallback heuristic engine.
    - Generates tailored **Day-by-Day Itineraries** with regional culinary and cultural recommendations.
 
 2. **Verified Local Tourist Agents Directory**:
@@ -25,8 +25,8 @@ An AI-powered mobile web application (PWA) that empowers tourists to discover th
    - Print or save clean travel summary sheets.
 
 5. **Persistent Booking & Lead Tracker**:
-   - Captured enquiries are saved persistently in **Vercel Neon Postgres** (production) or local SQLite (`travelhub.db`, with automatic fallback if legacy `bharatyatra.db` is present) with live status syncing between Travelers and Local Guides.
-   - Includes a **full-page Destination Details & Viewpoints view**, live **Cost Calculator**, **Wishlist**, **Side-by-Side Compare**, **Google Maps viewpoint links**, **Smart Packing Checklist**, and [legal.html](legal.html) Privacy & Terms.
+   - Captured enquiries are saved persistently in **Vercel Neon Postgres** (production) or local SQLite (`travelhub.db`) with live status syncing between Travelers and Local Guides.
+   - Includes a **full-page Destination Details & Viewpoints view**, live **Cost Calculator**, **Wishlist**, **Side-by-Side Compare**, **Google Maps viewpoint links**, **Smart Packing Checklist**, and [legal.html](frontend/legal.html) Privacy & Terms.
 
 6. **Offline PWA & Mobile Native Experience**:
    - Sleek responsive mobile mockup frame for laptop presentations.
@@ -66,13 +66,40 @@ python run_app.py
 
 ## 🧪 Running Automated Tests
 
-Run the complete isolated 11-step integration test suite (uses a temporary SQLite DB, never modifies real data):
+Run the complete isolated integration test suite (uses a temporary SQLite DB, never modifies real data):
 ```bash
-python test_app.py
+python tests/test_app.py
 ```
 Or run the direct module test:
 ```bash
-python test_direct.py
+python tests/test_direct.py
+```
+
+---
+
+## 📁 Project Structure
+
+```text
+├── app.py                  # Vercel FastAPI entry point
+├── run_app.py              # Local server launcher
+├── requirements.txt        # Python dependencies
+├── backend/
+│   ├── app/                # FastAPI backend, AI service, models & auth
+│   └── data/               # Local SQLite database (travelhub.db)
+├── frontend/
+│   ├── *.html              # App pages (index, account, admin, agent, auth, legal)
+│   ├── css/                # Stylesheets (styles.css)
+│   ├── js/                 # Application & feature scripts
+│   ├── assets/             # Logos & PWA icons
+│   ├── manifest.json       # Web app manifest
+│   ├── service-worker.js   # Offline PWA service worker
+│   └── robots.txt / sitemap.xml
+├── docs/                   # GitHub Pages mirror (run `python scripts/sync_docs.py`)
+├── supabase/               # Supabase / Postgres schema SQL
+├── tests/                  # Automated integration & module tests
+├── scripts/                # sync_docs.py & public tunnel launcher scripts
+├── guides/                 # Demo guide, Android APK guide & project report
+└── tools/                  # Local gitignored tunnel binaries & runtime files
 ```
 
 ---
@@ -81,5 +108,5 @@ python test_direct.py
 
 - **Backend**: Python 3 FastAPI (Asynchronous, High-Performance)
 - **Database**: SQLite3 with persistent enquiry logging (`backend/app/db.py`)
-- **AI Service**: Google Gemini 2.5 Flash via `google-genai` SDK + Heuristic Fallback Engine
-- **Frontend**: Mobile-First HTML5, Modern CSS Variables, Vanilla JS, Service Worker (`sw.js`), Web App Manifest
+- **AI Service**: Google Gemini 3.5 Flash Lite via `google-genai` SDK + Heuristic Fallback Engine
+- **Frontend**: Mobile-First HTML5, Modern CSS Variables, Vanilla JS, Service Worker (`service-worker.js`), Web App Manifest

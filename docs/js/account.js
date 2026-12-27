@@ -1072,7 +1072,7 @@ window.printBookingReceipt = function (kind, id) {
   const statusFg = isCancelled ? "#991B1B" : (status === "CONFIRMED" || status === "BOOKED" || status === "COMPLETED" ? "#065F46" : "#0E3B2E");
   const statusBd = isCancelled ? "#FCA5A5" : (status === "CONFIRMED" || status === "BOOKED" || status === "COMPLETED" ? "#6EE7B7" : "#C59B27");
   const issuedOn = new Date().toLocaleDateString("en-GB"); // DD/MM/YYYY
-  const logoUrl = `${window.location.origin}${window.location.pathname.replace(/account\.html.*$/, "")}logo.png`;
+  const logoUrl = `${window.location.origin}${window.location.pathname.replace(/account\.html.*$/, "")}assets/logo.png`;
 
   // Scannable Verification QR Code encoding Booking ID + Receipt ID + Verification link
   const verifyPayload = `https://travel-hub-green.vercel.app/account.html?verify=${encodeURIComponent(receiptId)}&bid=${encodeURIComponent(bookingId)}&loc=${encodeURIComponent(locationText)}&status=${encodeURIComponent(status)}`;

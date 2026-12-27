@@ -1,26 +1,28 @@
 // Travel Hub - PWA Service Worker for Offline Caching
-const CACHE_NAME = 'travelhub-cache-v11.2-google-ready';
+const CACHE_NAME = 'travelhub-cache-v12.1-api-safe';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './auth.html',
   './agent.html',
-  './custom_select.js',
-  './scroll_motion.js',
-  './stays_transport.js',
   './account.html',
-  './account.js',
+  './admin.html',
   './legal.html',
-  './styles.css',
-  './app.js',
-  './auth.js',
-  './agent.js',
-  './static_data.js',
+  './css/styles.css',
+  './js/app.js',
+  './js/auth.js',
+  './js/agent.js',
+  './js/admin.js',
+  './js/ai_chat.js',
+  './js/account.js',
+  './js/custom_select.js',
+  './js/scroll_motion.js',
+  './js/stays_transport.js',
+  './js/static_data.js',
   './manifest.json',
-  './logo.png',
-  './logo.svg',
-  './icon-192.png',
-  './icon-512.png'
+  './assets/logo.png',
+  './assets/icon-192.png',
+  './assets/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -50,8 +52,9 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Only handle GET requests
+  // Only handle GET requests and never cache live API calls
   if (event.request.method !== 'GET') return;
+  if (event.request.url.includes('/api/')) return;
 
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
@@ -74,7 +77,7 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       }).catch(() => {
         // Offline fallback
-        if (event.request.headers.get('accept').includes('text/html')) {
+        if ((event.request.headers.get('accept') || '').includes('text/html')) {
           return caches.match('/');
         }
       });

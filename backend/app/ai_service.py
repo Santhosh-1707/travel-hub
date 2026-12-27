@@ -179,7 +179,7 @@ def generate_local_recommendations(req: AIRecommendationRequest) -> Dict[str, An
     }
 
 def generate_gemini_recommendations(req: AIRecommendationRequest, api_key: str) -> Dict[str, Any]:
-    """Uses Google Gemini 2.5 Flash to generate personalized Indian travel recommendations."""
+    """Uses Google Gemini 3.5 Flash Lite to generate personalized Indian travel recommendations."""
     try:
         from google import genai
         from google.genai import types

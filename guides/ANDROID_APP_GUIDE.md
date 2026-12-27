@@ -41,7 +41,7 @@ This outputs `app-release-signed.apk` and `app-release-bundle.aab`.
 
 ## Part 3: Publish to Google Play Store
 1. Create a **Google Play Console** developer account (`$25` one-time fee).
-2. Upload your signed **`.aab`** file + `512×512` icon (`icon-512.png`) + phone screenshots + privacy policy link (`https://travel-hub-green.vercel.app/legal.html`).
+2. Upload your signed **`.aab`** file + `512×512` icon (`frontend/assets/icon-512.png`) + phone screenshots + privacy policy link (`https://travel-hub-green.vercel.app/legal.html`).
 3. To remove the browser address bar inside the Android app, copy the **SHA-256 fingerprint** from Google Play / PWABuilder into `.well-known/assetlinks.json` and deploy it on Vercel.
 
 ---

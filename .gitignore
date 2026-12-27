@@ -50,3 +50,6 @@ Thumbs.db
 .ssh_key*
 cloudflared.exe
 PUBLIC_URL.txt
+tools/.ssh_key*
+tools/cloudflared.exe
+tools/PUBLIC_URL.txt

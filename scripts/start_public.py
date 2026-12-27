@@ -7,11 +7,17 @@ import subprocess
 import re
 import uvicorn
 
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
 PORT = 8080
-KEY_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".ssh_key")
+TOOLS_DIR = os.path.join(ROOT_DIR, "tools")
+KEY_PATH = os.path.join(TOOLS_DIR, ".ssh_key")
+PUBLIC_URL_PATH = os.path.join(TOOLS_DIR, "PUBLIC_URL.txt")
 
 # Load .env if present
-env_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+env_file = os.path.join(ROOT_DIR, ".env")
 if os.path.exists(env_file):
     try:
         with open(env_file, "r", encoding="utf-8") as f:
@@ -114,7 +120,8 @@ def run_tunnel():
                 print("=" * 65, flush=True)
                 print("Anyone can open this link on their phone or laptop right now!\n", flush=True)
                 
-                with open("PUBLIC_URL.txt", "w", encoding="utf-8") as f:
+                os.makedirs(TOOLS_DIR, exist_ok=True)
+                with open(PUBLIC_URL_PATH, "w", encoding="utf-8") as f:
                     f.write(url_found)
 
                 # Keep reading output so buffer does not block

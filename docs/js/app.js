@@ -7,20 +7,6 @@ const GEMINI_KEY_STORAGE = "travelhub_gemini_key";
 const LEADS_STORAGE_KEY = "travelhub_leads";
 const WISHLIST_STORAGE_KEY = "travelhub_wishlist";
 
-// Backward-compatible migration from legacy storage keys
-(function migrateLegacyKeys() {
-  try {
-    const oldLeads = localStorage.getItem("bharatyatra_leads");
-    if (oldLeads && !localStorage.getItem(LEADS_STORAGE_KEY)) {
-      localStorage.setItem(LEADS_STORAGE_KEY, oldLeads);
-    }
-    const oldKey = localStorage.getItem("bharatyatra_gemini_key");
-    if (oldKey && !localStorage.getItem(GEMINI_KEY_STORAGE)) {
-      localStorage.setItem(GEMINI_KEY_STORAGE, oldKey);
-    }
-  } catch (e) {}
-})();
-
 let currentCustomKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
 let userToken = localStorage.getItem(USER_TOKEN_KEY) || "";
 let currentUser = null;

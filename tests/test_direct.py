@@ -1,3 +1,21 @@
+import os
+import sys
+import tempfile
+
+# Ensure project root is importable when running `python tests/test_direct.py`
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
+import backend.app.db as _db_mod
+
+# Isolate direct test run to a temporary SQLite database so live data is never modified
+_tmp_db_fd, _tmp_db_path = tempfile.mkstemp(prefix="travelhub_direct_", suffix=".db")
+os.close(_tmp_db_fd)
+_db_mod.DB_PATH = _tmp_db_path
+_db_mod._get_postgres_url = lambda: None
+_db_mod.init_db()
+
 from backend.app.data import DESTINATIONS, AGENTS
 from backend.app.ai_service import get_travel_recommendation
 from backend.app.models import AIRecommendationRequest, EnquiryRequest
@@ -51,4 +69,11 @@ def run_all_checks():
     print("\n✅ ALL BACKEND & AI MODULE TESTS COMPLETED SUCCESSFULLY!")
 
 if __name__ == "__main__":
-    run_all_checks()
+    try:
+        run_all_checks()
+    finally:
+        try:
+            if os.path.exists(_tmp_db_path):
+                os.remove(_tmp_db_path)
+        except OSError:
+            pass

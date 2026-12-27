@@ -6,6 +6,12 @@ Tests all FastAPI endpoints, SQLite persistence, AI matcher, and WhatsApp genera
 import sys
 import os
 import tempfile
+
+# Ensure project root is importable when running `python tests/test_app.py`
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
 import backend.app.db as _db_mod
 
 # Isolate tests to a temporary SQLite database so live data is never modified
@@ -62,7 +68,7 @@ def run_tests():
     kashmir = get_destination_details("kashmir")
     assert kashmir["destination"].name == "Srinagar, Gulmarg & Pahalgam"
     assert len(kashmir["agents"]) >= 2
-    print(f"✓ [3/7] Destinations API Passed: 12 Destinations cataloged with regional and category filters")
+    print(f"✓ [3/15] Destinations API Passed: {len(all_dests)} Destinations cataloged with regional and category filters")
 
     # 4. Test Verified Tourist Agents Directory & Search
     all_agents = get_agents()
